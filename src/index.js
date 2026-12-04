@@ -24,7 +24,7 @@ import YAML from 'yaml';
 
 import { launch, login, resolveStore, listStores, setLanguage, gotoRoute, clearOverlays, DOC_LANGUAGES } from './session.js';
 import { REGIONS, SKIP_REGIONS, resolveClip } from './regions.js';
-import { runSteps, openFirstRow } from './steps.js';
+import { runSteps, openFirstRow, openRow, hideElements } from './steps.js';
 import { capture, outputPath, DEFAULT_MASKS, DEFAULT_FREEZE } from './capture.js';
 import { drawAnnotations, clearAnnotations } from './annotate.js';
 
@@ -111,6 +111,27 @@ function dedupe(shots) {
     }
   }
   return [...byId.values()];
+}
+
+/**
+ * `filter:` narrows a list through the app's own URL state, so `openFirstRow`
+ * then opens the right record and a list shot shows the filter chip:
+ *
+ *   filter: {theirReference: {equalTo: docs-lines}}
+ *   filter: {status: {equalAny: [NEW]}}
+ *   filter: {invoiceNumber: {equalTo: 51}}
+ *
+ * The value is the list's GraphQL filter input (InvoiceFilterInput and
+ * friends), written as YAML. The client keeps it in a JSON `?query=` parameter;
+ * it accepts the filter on its own, without sort or paging keys.
+ */
+export function withFilter(shot) {
+  if (shot.filter == null) return shot.route;
+  if (typeof shot.filter !== 'object' || Array.isArray(shot.filter)) {
+    throw new Error(`filter must be a mapping, e.g. filter: {status: {equalAny: [NEW]}} - got ${JSON.stringify(shot.filter)}`);
+  }
+  if (shot.route.includes('?')) throw new Error(`route already has a query string; use either filter: or ?query= in the route`);
+  return `${shot.route}?query=${encodeURIComponent(JSON.stringify({ filter: shot.filter }))}`;
 }
 
 /** A shot the importer left for a human: `clip: "TODO # ..."`. */
@@ -248,11 +269,36 @@ async function main() {
       return storeIds.get(key);
     };
 
+    // Each shot starts from the same browser storage: what it was right after
+    // login and the language switch. The client persists UI choices per user
+    // (the line editor's card/table toggle, column layouts, collapsed panels),
+    // so without this a shot's result depended on which shots ran before it.
+    // Cheaper than a fresh context per shot, which would mean logging in again.
+    const baselines = new Map();
+    const snapshot = async (baseUrl) => {
+      baselines.set(new URL(baseUrl).origin, await page.evaluate(() => JSON.stringify({ ...localStorage })));
+    };
+    const resetStorage = async (baseUrl) => {
+      const origin = new URL(baseUrl).origin;
+      // Storage is per origin: be on this server's origin before touching it.
+      if (new URL(page.url()).origin !== origin) await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+      if (!baselines.has(origin)) {
+        await snapshot(baseUrl);
+        return;
+      }
+      await page.evaluate((saved) => {
+        localStorage.clear();
+        sessionStorage.clear();
+        for (const [k, v] of Object.entries(JSON.parse(saved))) localStorage.setItem(k, v);
+      }, baselines.get(origin));
+    };
+
     for (const language of languages) {
       const first = shots[0];
       const firstServer = first?.server ?? 'remote';
       const firstStore = await storeFor(firstServer, first?.store);
       await setLanguage(page, { ...cfg, baseUrl: serverUrl(firstServer), storeId: firstStore, language });
+      baselines.clear(); // the language lives in storage; re-snapshot per language
 
       for (const shot of shots) {
         const label = `${shot.id} [${language}]`;
@@ -260,11 +306,17 @@ async function main() {
           const server = shot.server ?? 'remote';
           const baseUrl = await useServer(server);
           const storeId = await storeFor(server, shot.store);
-          await gotoRoute(page, { ...cfg, baseUrl, storeId, route: shot.route });
+          await resetStorage(baseUrl);
+          await gotoRoute(page, { ...cfg, baseUrl, storeId, route: withFilter(shot) });
           await clearOverlays(page);
+          const hide = shot.hide ?? (shot.noHide ? [] : cfg.hide ?? []);
+          if (hide.length) await hideElements(page, hide);
 
-          if (shot.openFirstRow) await openFirstRow(page);
+          if (shot.openRow) await openRow(page, shot.openRow);
+          else if (shot.openFirstRow) await openFirstRow(page);
           if (shot.steps) await runSteps(page, shot.steps);
+          // Re-apply: a banner can mount after navigation (it is lazy-loaded).
+          if (hide.length) await hideElements(page, hide);
 
           if (Array.isArray(shot.annotate)) {
             await drawAnnotations(page, shot.annotate, cfg.annotationStyle);
@@ -278,7 +330,7 @@ async function main() {
             docsRoot: cfg.docsRoot ? path.resolve(ROOT, cfg.docsRoot) : ROOT,
           });
 
-          await capture(page, {
+          const captured = await capture(page, {
             outFile,
             clipSelector: resolveClip(shot),
             region: shot.region,
@@ -286,11 +338,16 @@ async function main() {
             masks: shot.masks ?? (shot.noMask ? [] : DEFAULT_MASKS),
             freeze: shot.freeze ?? (shot.noFreeze ? [] : DEFAULT_FREEZE),
             fullPage: shot.fullPage ?? false,
+            scale: shot.scale ?? cfg.scale ?? 1,
+            maxWidth: cfg.maxWidth ?? 1500,
           });
 
           await clearAnnotations(page);
           results.ok++;
-          console.log(`  ok   ${label} -> ${path.relative(ROOT, outFile)}`);
+          console.log(
+            `  ok   ${label} -> ${path.relative(ROOT, outFile)} (${captured.width}px, ${captured.scale}x)` +
+              (captured.note ? `\n       note: ${captured.note}` : '')
+          );
         } catch (err) {
           await clearAnnotations(page).catch(() => {});
           results.failed.push({ label, error: err.message });

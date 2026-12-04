@@ -1,0 +1,1078 @@
+# Outbound shipment screenshots for the new (Solid) web client.
+
+# Written by authoring agents (tools/author/BRIEF.md) and reviewed against the old images,
+# 2026-12-04. The comment above each shot is its review status and note.
+
+# These target the LOCAL e2e stack, not the demo server: store GRY, the e2e reference data,
+# plus the docs records from tools/seed-docs.mjs (docs-lines, docs-picked, docs-master-list).
+# See README "Local server". Run node tools/seed-docs.mjs before shooting.
+
+# Known failures: the three foreign-currency shots need a docs-foreign-currency record at FEAT,
+# which needs an external customer joined to FEAT in the e2e datafile (central data).
+
+shots:
+
+  # ok: Additional info section of the side panel on New shipment #45, with a box around the Picked date
+  # field (the old image used a highlight band). Crops to the section only, not the surrounding page as
+  # the old one did.
+  - id: os-picked-date-field
+    file: content/docs/distribution/outbound-shipments/backdating/images/os_picked_date_field.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 45}}
+    openFirstRow: true
+    region: panel-part
+    clip: '[data-testid="panel-section-additional-info"]'
+    pad: 6
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - openDetailPanel: true
+      - waitFor: '[data-testid="picked-date-field"]'
+    annotate:
+      - type: box
+        around: ':has(> [data-testid="picked-date-field"])'
+    store: GRY
+    tags: [distribution]
+  # partial: Line-removal confirmation on docs-lines, left unconfirmed. The e2e data has stocktakes
+  # dated today, so the stocktake-conflict warning is always appended (the docs describe it as a
+  # separate, later warning). The typed date (03/12/2026) is hard-coded and needs a relative-date step
+  # to stay valid.
+  - id: os-picked-date-confirm
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/backdating/images/os_picked_date_confirm.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-lines}}
+    openFirstRow: true
+    store: GRY
+    region: modal
+    scale: 2 # the old image was zoomed in on this control
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - openDetailPanel: true
+      - waitFor: '[data-testid="picked-date-field"]'
+      - fill: {selector: '[data-testid="picked-date-field"]', text: '03/12/2026'}
+      - press: Enter
+      - waitFor: 'dialog[open]'
+      - networkIdle: true
+      - blur: true
+
+  # partial: On desktop the new client has no Scan start/stop button: a continuous scanner listens on
+  # arrival and the header shows a 'Scanner ready' status chip (ringed here). The Scan button only
+  # exists on camera devices. Recipe enables the manual-input stand-in in Settings > Devices first.
+  # Docs text (Scan button, Ctrl+S, click again to stop) needs rewriting.
+  - id: os-scan-button
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/barcode scanning/images/os_scan_button.png
+    route: distribution/outbound-shipment
+    store: GRY
+    region: content-top
+    steps:
+      - click: '[data-testid="nav-settings"]'
+      - click: '[data-testid="accordion-trigger-devices"]'
+      - click: 'label:has([data-testid="mock-scanner-toggle"])'
+      - click: '[data-testid="nav-distribution/outbound-shipment"]'
+      - waitFor: '[data-testid="table-row"]'
+      - openRow: '[data-testid="cell-theirReference"]:text-is("docs-lines")'
+      - waitFor: '[data-testid="scan-status"]'
+      - hide: 'div[popover]:has([data-testid="manual-scan-input"], [data-testid="manual-scan-expand"])'
+    annotate:
+      - type: ring
+        around: '[data-testid="scan-status"]'
+
+  # partial: Scan via the manual-input stand-in on empty #51 opens the line editor, but the server has
+  # no barcodes (barcodeMatches is empty for every e2e GTIN), so it shows the No matching item state,
+  # not a matched item with the batch narrowed. Seed a barcode (e.g. GTIN 467896543223 on 030453) and
+  # the same recipe should show the match.
+  - id: add-item-by-barcode
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/barcode scanning/images/add-item-by-barcode.png
+    route: distribution/outbound-shipment
+    store: GRY
+    region: modal
+    steps:
+      - click: '[data-testid="nav-settings"]'
+      - click: '[data-testid="accordion-trigger-devices"]'
+      - click: 'label:has([data-testid="mock-scanner-toggle"])'
+      - click: '[data-testid="nav-distribution/outbound-shipment"]'
+      - waitFor: '[data-testid="table-row"]'
+      - openRow: '[data-testid="cell-invoiceNumber"]:text-is("51")'
+      - waitFor: '[data-testid="scan-status"]'
+      - waitFor: '[data-testid="manual-scan-input"]'
+      - fill: {selector: '[data-testid="manual-scan-input"] input, input[data-testid="manual-scan-input"]', text: '467896543223'}
+      - press: Enter
+      - waitFor: 'dialog[open]'
+      - networkIdle: true
+      - hide: 'div[popover]:has([data-testid="manual-scan-input"], [data-testid="manual-scan-expand"])'
+      - blur: true
+  # ok: Crops to the Distribution group in the drawer with an arrow at the Outbound Shipments leaf. The
+  # default 24px annotation pad lets slivers of the Inventory/Dispensary items and the table edge in;
+  # the arrow tail sits over the table edge.
+  - id: gotoos2
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/gotoos2.png
+    route: distribution/outbound-shipment
+    store: GRY
+    region: nav-part
+    clip: 'li:has(> [data-testid="nav-distribution"])'
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-distribution/outbound-shipment"] > *'
+        from: above-right
+        length: 60
+
+  # ok: Filters dropdown open, options Name/Status/Invoice number/Reference/Created/Shipped. Unlike the
+  # old image the crop shows only the menu, not the page title and Filters button above it.
+  - id: os-filter
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_filter.png
+    route: distribution/outbound-shipment
+    store: GRY
+    region: menu
+    pad: 70
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[data-testid^="filter-option-"]'
+
+  # ok: Four New rows ticked (anchored on the status chip's --status-new style, so Shipped rows are
+  # skipped), arrow to the Delete button in the actions footer. The live temperature-breach banner
+  # across the top is seed data; a human may want it gone.
+  - id: delete-outbound-shipment
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/delete-outbound-shipment.png
+    route: distribution/outbound-shipment
+    filter: {status: {equalAny: [NEW]}} # only New shipments can be deleted
+    store: GRY
+    region: full
+    steps:
+      - selectRows: 4
+      - waitFor: '[data-testid="actions-footer"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="delete-lines-button"]'
+        from: above-right
+        length: 90
+
+  # ok: Header band with arrow to New shipment. Old image also showed the filter bar and the first table
+  # rows; content-top stops at the header. pad 0 is needed or the temperature-breach banner shows at
+  # the top.
+  - id: os-click-new-shipment
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_click_new_shipment.png
+    route: distribution/outbound-shipment
+    store: GRY
+    region: content-top
+    pad: 0
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="new-shipment-button"]'
+        from: left
+        length: 80
+
+  # ok: Customer modal from New shipment with 'E2E' typed; list shows E2E test customers instead of Kamo
+  # etc. Nothing is selected, so no shipment is created.
+  - id: os-select-customer
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_select_customer.png
+    route: distribution/outbound-shipment
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-shipment-button"]'
+      - waitFor: '[data-testid="customer-search-modal"]'
+      - fill: {selector: '[data-testid="customer-search-modal"] [data-testid="customer-search-input"]', text: 'E2E'}
+      - networkIdle: true
+
+  # ok: Empty New shipment #51 (seeded) stands in for the just-created state, so nothing was created.
+  # Full screen; the new client has an extra Received crumb and a Scan chip only when a scanner is on.
+  - id: os-created
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_created.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    store: GRY
+    region: full
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+
+  # ok: Round 2 (agent G): clip is now a list (customer field plus its open listbox) with a top pad for
+  # the label, so the crop is just the field and dropdown like the old image. Options are e2e names.
+  - id: os-change-customer
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_change_customer.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    store: GRY
+    region: modal-part
+    scale: 2 # the old image was zoomed in on this control
+    # The field (with its label above it) and its open dropdown.
+    clip: ['[data-testid="customer-search-input"]', '[role="listbox"]']
+    pad: {top: 36, right: 16, bottom: 12, left: 16}
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - click: '[data-testid="customer-search-input"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      - networkIdle: true
+      - networkIdle: true
+
+  # failed: Needs seed: a New outbound at FEAT (issue-in-foreign-currency on) to an EXTERNAL customer (a
+  # name with no store, e.g. join FEAT to a facility customer), reference docs-foreign-currency,
+  # currency AUD 0.7783. FEAT's customers are all stores, so change-currency-button is disabled. Recipe
+  # is written against that reference.
+  - id: os-change-foreign-currency
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_change_foreign_currency.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-foreign-currency}}
+    openFirstRow: true
+    store: FEAT
+    region: modal
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - openDetailPanel: true
+      - click: '[data-testid="change-currency-button"]'
+      - waitFor: '[data-testid="currency-modal"]'
+      - click: '[data-testid="currency-modal"] [role="combobox"], [data-testid="currency-modal"] button[aria-haspopup]'
+      - waitFor: '[role="option"]'
+    pad: {bottom: 200}
+
+  # failed: Needs seed: a New outbound at FEAT (issue-in-foreign-currency on) to an EXTERNAL customer (a
+  # name with no store, e.g. join FEAT to a facility customer), reference docs-foreign-currency,
+  # currency AUD 0.7783. FEAT's customers are all stores, so change-currency-button is disabled. Recipe
+  # is written against that reference.
+  - id: os-change-exchange-rate
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_change_exchange_rate.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-foreign-currency}}
+    openFirstRow: true
+    store: FEAT
+    region: modal
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - openDetailPanel: true
+      - click: '[data-testid="change-currency-button"]'
+      - waitFor: '[data-testid="currency-modal"]'
+      - blur: true
+
+  # failed: Needs the docs-foreign-currency seed (FEAT, external customer, AUD) WITH at least one
+  # allocated line, so the line editor shows the foreign-currency sell price column. Recipe opens the
+  # first line's editor.
+  - id: os-line-with-foreign-currency
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os-line-with-foreign-currency.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-foreign-currency}}
+    openFirstRow: true
+    store: FEAT
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-row"] >> nth=0 >> [data-testid="cell-itemName"]'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - blur: true
+
+  # ok: Status crumbs of a New shipment, New highlighted. The new client has an extra Received step (7
+  # statuses vs 6), which the docs table will need to mention.
+  - id: os-statussequence2
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_statussequence2.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-lines}}
+    openFirstRow: true
+    store: GRY
+    region: control
+    clip: '[data-testid="status-crumbs"]'
+    pad: 6
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+
+  # ok: Unblocked by the docs-picked seed (#57). Verified in the cold replay: status crumbs with Picked
+  # highlighted. (Previously: failed.)
+  - id: os-statussequence3
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_statussequence3.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-picked}}
+    openFirstRow: true
+    store: GRY
+    region: control
+    clip: '[data-testid="status-crumbs"]'
+    pad: 6
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+  # ok: Hover popover (Status history) over the crumbs of Shipped shipment #55, so four stages carry
+  # dates (old image: Picked). New client has 7 stages (adds Received) and the title reads Status
+  # history, not Order History; docs text may need a tweak.
+  - id: os-statussequence-hover
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_statussequence_hover.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 55}}
+    openFirstRow: true
+    region: control
+    clip: ['[data-testid="status-history"]', '[data-testid="status-crumbs"]']
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - hover: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="status-history"] [data-testid="status-history-step"]'
+    store: GRY
+    tags: [distribution]
+
+  # ok: Confirm split-button dropdown open with button below it (pad 70). The new client lists only the
+  # reachable statuses (Confirm Allocated/Picked/Shipped), not greyed New/Delivered/Verified as the old
+  # image did.
+  - id: os-confirmbutton-skipstatuses
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_confirmbutton_skipstatuses.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-lines}}
+    openFirstRow: true
+    store: GRY
+    region: menu
+    clip: ['[role="menu"]', '[data-testid="status-change-button-main"]'] # the menu and the button it opens from
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - click: '[data-testid="status-change-button-dropdown"]'
+      - waitFor: '[data-testid^="status-change-button-option-"]'
+  # ok: Opens New, empty shipment #51 by invoice number (openFirstRow lands on a Shipped one). The
+  # content crop includes the e2e temperature-breach banner at the top; arrow points at Add item as in
+  # the old image.
+  - id: additembutton
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/additembutton.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    region: content
+    steps:
+      - waitFor: '[data-testid="nothing-here"]'
+      - networkIdle: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="add-item-button"]'
+        from: below-left
+        length: 90
+    store: GRY
+    tags: [distribution]
+
+  # ok: Both callouts point at list options from the right. The new dialog is narrow, so the captions
+  # sit on the dimmed backdrop and pad 290 makes the crop close to the full viewport; check whether a
+  # wide crop is acceptable.
+  - id: adding-an-item-all
+    file: content/docs/images/adding-an-item-all.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    region: modal
+    pad: 290 # the dialog is narrow; the captions sit on the backdrop to its right
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - click: '[data-testid="item-search-input"]'
+      - waitFor: '[role="option"] [data-testid="item-option-code"]'
+    annotate:
+      - type: arrow
+        to: '[role="listbox"] [role="option"]:nth-child(3)'
+        from: right
+        length: 150
+        text: Click an item to select it
+      - type: arrow
+        to: '[role="listbox"] [role="option"]:nth-child(7)'
+        from: right
+        length: 150
+        text: Scroll to see more items
+    store: GRY
+    tags: [distribution]
+  # ok: Round 2 (agent G): caption moved beside the field (arrow from right, length 70) with a per-side
+  # pad (right 250 only) and the backdrop line-table header hidden, so the caption sits on plain
+  # backdrop instead of the table header; crop is now dialog plus a right margin. Arrow head slightly
+  # overlaps the field's chevron.
+  - id: adding-an-item-name
+    tags: [distribution]
+    file: content/docs/images/adding-an-item-name.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    store: GRY
+    region: modal
+    # The caption runs right of the field, past the narrow dialog's edge;
+    # only the right side needs room, and the line table's header behind the
+    # backdrop is hidden so the caption sits on plain backdrop.
+    pad: {top: 8, right: 250, bottom: 8, left: 8}
+    hide: 'thead:not(dialog thead)'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: 'amox'}
+      - waitFor: '[role="option"] [data-testid="item-option-name"]'
+      - networkIdle: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="item-search-input"]'
+        from: right
+        length: 70
+        text: Start typing to filter by name
+
+  # ok: Round 2 (agent G): same fix as adding-an-item-name (arrow from right, pad right 250 only,
+  # backdrop header hidden). Data oddity to check: item 030063 is named 'Acetylsalicylic Acid 100mg
+  # tabs hehe' in the e2e data.
+  - id: adding-an-item-code
+    tags: [distribution]
+    file: content/docs/images/adding-an-item-code.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    store: GRY
+    region: modal
+    pad: {top: 8, right: 250, bottom: 8, left: 8}
+    hide: 'thead:not(dialog thead)'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '03'}
+      - waitFor: '[role="option"] [data-testid="item-option-code"]'
+      - networkIdle: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="item-search-input"]'
+        from: right
+        length: 70
+        text: Type a code to filter the list
+
+  # ok: Header row of the line editor for 030453 Amoxicillin. The new row also holds Issue, Units and
+  # Available (700 Tab) plus view controls; there is no separate read-only Unit field as in the old
+  # image.
+  - id: additem-headers
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/additem_headers.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    region: modal-part
+    clip: 'dialog[open] div[class*="_headerRow_"]'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '030453'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] div[class*="_availableStat_"]' # move focus off the Issue field
+    store: GRY
+    tags: [distribution]
+
+  # ok: Issue field plus the Units (allocate-in) select. The select defaults to the unit name (Tab), not
+  # Any, and the label is no longer [units] in packs of; the docs text needs updating to match.
+  - id: os-issuequantityinunits
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_issuequantityinunits.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    region: control
+    scale: 2 # the old image was zoomed in on this control
+    clip: 'dialog[open] div[class*="_issueGroup_"]'
+    pad: 10
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '030453'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] div[class*="_availableStat_"]' # move focus off the Issue field
+    store: GRY
+    tags: [distribution]
+
+  # ok: Table view of the batch grid with 50 issued (5 packs of 10). The view toggle is forced to table
+  # via a click-only-when-card selector trick, because the view persists in localStorage across shots.
+  # No expired batches or total row in the new grid (totals are in the modal footer).
+  - id: os-additem-listofbatches
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_listofbatches.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    region: modal-part
+    clip: 'dialog[open] div[class*="_batchGrid_"]'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '030453'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      # The card/table view persists in localStorage for the whole run, so a plain
+      # toggle click flips it either way. Click the toggle only while it is in
+      # card view (aria-pressed=true); otherwise the selector's first match is a
+      # harmless footer span later in DOM order.
+      - click: 'dialog[open] [data-testid="table-view-toggle"][aria-pressed="true"], dialog[open] [data-testid="outbound-total-units"]'
+      - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
+      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '50'}
+      - click: 'dialog[open] div[class*="_availableStat_"]' # move focus off the Issue field
+      - networkIdle: true
+    store: GRY
+    tags: [distribution]
+
+  # partial: Table view of vaccine ZZ_ALLOC_VAC (3 doses/unit) with 12 doses issued: VVM status, Doses
+  # per Unit, Available (doses), Doses issued shown. The batch grid scrolls sideways, so In store
+  # (doses) is cut off at the right edge; hiding later columns does not reflow it. Data names are e2e
+  # test data.
+  - id: os-additem-listofbatches-with-doses
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_listofbatches_with_doses.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    region: modal-part
+    clip: 'dialog[open] div[class*="_batchGrid_"]'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_VAC'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_VAC"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="table-view-toggle"]'
+      - waitFor: 'dialog[open] table [data-testid="cell-dosesPerUnit"]'
+      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '12'}
+      - blur: true
+      - networkIdle: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: VVM status picker opened on the Stage1 row of ZZ_ALLOC_VAC in table view, options listed. Old
+  # image showed the closed pickers next to the Issue field; this shows the picker open, which arguably
+  # matches the docs text better. Stage1 text is selected (highlighted) in the open combobox.
+  - id: os-edit-vvm-status
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_edit_vvm_status.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    region: modal-part
+    clip: ['dialog[open] [data-testid="table-row"]:has([data-testid="cell-batch"]:has-text("e2e-sa-vac-s1")) [data-testid="cell-vvmStatus"]', 'dialog[open] [data-testid="header-batch"]', '[role="listbox"]']
+    pad: 16
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_VAC'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_VAC"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="table-view-toggle"]'
+      - waitFor: 'dialog[open] table [data-testid="cell-vvmStatus"]'
+      - click: 'dialog[open] [data-testid="table-row"]:has([data-testid="cell-batch"]:has-text("e2e-sa-vac-s1")) [data-testid="cell-vvmStatus"] [role="combobox"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      - hide: ['dialog[open] [data-testid="outbound-unallocated-units"]', 'dialog[open] [data-testid="outbound-total-units"]']
+    store: GRY
+    tags: [distribution]
+
+  # ok: Round 2 (agent G): uses item 201116 (one expired batch plus one in-date) and switches to table
+  # view explicitly, so the tick column, the Expired badge, the skipped-expired banner and 11 issued
+  # from the in-date row all match the story. Docs say two expired rows; here there is one.
+  - id: os-additem-issueunits
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_issueunits.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      # 201116 Bandage has an expired batch and an in-date one at GRY, so
+      # FEFO skips the expired row, as the docs example describes.
+      - fill: {selector: '[data-testid="item-search-input"]', text: '201116'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("201116"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      # Card view is the client default (storage resets per shot); the docs
+      # show the table with its auto-allocate tick column.
+      - click: 'dialog[open] [data-testid="table-view-toggle"]'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-canAllocate"]'
+      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '11'}
+      - networkIdle: true
+      - blur: true
+
+  # ok: ZZ_ALLOC_MIX, 80 units in table view: allocated across three batches (packs of 10, 10 and 1),
+  # expired batch skipped with the expired notice, on-hold batches greyed at the bottom. Matches the
+  # docs intent (old example was 150 across 3 batches); the docs number 150 would need changing to 80.
+  - id: os-additem-issueunitsthreebatches
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_issueunitsthreebatches.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_MIX'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_MIX"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="table-view-toggle"]'
+      - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
+      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '80'}
+      - blur: true
+      - networkIdle: true
+    store: GRY
+    tags: [distribution]
+  # ok: Add item modal on New shipment #45, item 201116 with 150 units requested (105 available): shows
+  # the placeholder (unallocated) notice and the expired-stock notice, like the old image. The Units
+  # select keeps a focus ring after the Tab; the new modal has no title bar.
+  - id: os-warning-placeholder
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_warning_placeholder.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 45}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '201116'}
+      - waitFor: '[role="option"]'
+      - click: '[role="option"]'
+      - waitFor: 'dialog[open] [data-testid="issue-quantity-input"]'
+      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '150'}
+      - press: Tab
+      - waitFor: '[data-testid="outbound-placeholder-notice"]'
+      - waitFor: '[data-testid="outbound-skipped-stock-warning-expired"]'
+    store: GRY
+    tags: [distribution]
+
+  # ok: ZZ_ALLOC_PACK (pack sizes 4/3/10), 2 units requested, rounded up to 1 pack of 4 with the
+  # pack-size warning. The docs text example (3 rounded to 12) needs updating to 2 rounded to 4, or a
+  # seed item with only pack sizes 5+ and 12.
+  - id: os-warning-pack-sizes
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_warning_pack_sizes.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_PACK'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_PACK"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="table-view-toggle"]'
+      - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
+      # 2 units: the smallest pack is 4 (FEFO first), so it rounds up to 4.
+      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '2'}
+      - press: Tab
+      - waitFor: '[data-testid="outbound-over-allocated-warning"]'
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: Zero-allocation confirmation in the dialog footer after the first Save click (nothing saved; the
+  # first click only raises it). OK is disabled until the line is dirty, so the recipe types 5 then 0.
+  # The notice is info-blue, not orange, and sits beside Cancel/Save instead of beside Issue; the docs
+  # say OK where the button now reads Save.
+  - id: os-warning-no-quantity
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_warning_no_quantity.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    region: modal-part
+    # The zero-allocation confirmation sits in the dialog footer beside the
+    # buttons. The FIRST OK only raises it (confirmThen in
+    # OutboundLineEditModal.tsx); nothing is saved until a second OK.
+    clip: 'dialog[open] div[class*="_bottom_"]'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      # OK stays disabled until the line is dirty: type a quantity, then 0.
+      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '5'}
+      - press: Tab
+      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '0'}
+      - press: Tab
+      - click: 'dialog[open] [data-testid="dialog-button-ok"]'
+      - waitFor: 'dialog[open] div[class*="_bottom_"] [class*="_alert_"]'
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: Units (allocate-in) dropdown open on 850804: Sachet, Packs of 1, Packs of 12. The old crop also
+  # showed the Item field; the new Item field is too wide to include without a huge crop.
+  - id: os-additem-switchtopack-1
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_switchtopack_1.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    region: modal-part
+    clip: ['dialog[open] [data-testid="issue-quantity-input"]', 'dialog[open] [data-testid="allocate-in-select"]', '[role="listbox"]']
+    pad: {top: 48, right: 16, bottom: 16, left: 16}
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="allocate-in-select"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+    store: GRY
+    tags: [distribution]
+
+  # ok: 850804 after switching to Packs of 12 in table view: only the pack-12 batch keeps the
+  # auto-allocation check mark, as the docs describe. Save & next is absent and Save disabled while
+  # nothing is entered (client behaviour).
+  - id: os-additem-switchtopack-2
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_switchtopack_2.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="table-view-toggle"]'
+      - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
+      - click: 'dialog[open] [data-testid="allocate-in-select"]'
+      - click: '[role="listbox"] [role="option"]:last-child'
+      - waitForHidden: '[role="listbox"]'
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: Shown in the Add item modal (item 850804, 20 units, batches of pack 1 and 12) rather than the
+  # Edit item modal: there is no New shipment with lines to edit. Same documentation intent (issuing in
+  # units before switching to packs); reviewer should accept or wait for seeded lines. Units select has
+  # a focus ring.
+  - id: os-issuepacks-1
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_issuepacks_1.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 45}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - waitFor: '[role="option"]'
+      - click: '[role="option"]'
+      - waitFor: 'dialog[open] [data-testid="issue-quantity-input"]'
+      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '20'}
+      - press: Tab
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+    store: GRY
+    tags: [distribution]
+  # ok: Add item on empty #51 (850804, batches of pack 1 and 12), 20 issued, Units lens open, arrow to
+  # Packs of 12. The batch rows are hidden so the caption sits on blank space; item field is cut at the
+  # left as in the old crop. Minutes estimated.
+  - id: os-issuepacks-2
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_issuepacks_2.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    store: GRY
+    region: modal-part
+    clip: ['[role="listbox"]', '[data-testid="issue-quantity-input"]', '[data-testid="allocate-in-select"]']
+    pad: {top: 16, right: 24, bottom: 24, left: 380}
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '20'}
+      - press: Tab
+      - networkIdle: true
+      - click: '[data-testid="allocate-in-select"]'
+      - waitFor: '[role="option"][data-key^="packs-"]'
+      # Clear the batch cards from behind the caption (the old image had a
+      # quiet table there); the dropdown and Issue row are untouched.
+      - hide: 'dialog[open] [data-testid="table-row"]'
+    annotate:
+      - type: arrow
+        to: '[role="option"][data-key="packs-12"]'
+        from: left
+        length: 120
+        text: Click the 'Packs of 12'
+
+  # partial: Add item on #51, 24 units then Packs of 12: Issue reads 2, total 24 kept, tick moves to the
+  # pack-12 batch. But the 24 stays allocated on the pack-1 batch (re-entering 2 does not reallocate),
+  # so the docs line that other pack sizes are not auto-allocated is not shown; a human should decide,
+  # or check whether this is a client bug. Minutes estimated.
+  - id: os-issuepacks-3
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_issuepacks_3.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 51}}
+    openFirstRow: true
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="table-view-toggle"]'
+      - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
+      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '24'}
+      - press: Tab
+      - networkIdle: true
+      - click: '[data-testid="allocate-in-select"]'
+      - click: '[role="option"][data-key="packs-12"]'
+      - waitForHidden: '[role="option"][data-key="packs-12"]'
+      # Re-enter the pack count so allocation reruns in the new lens (the
+      # switch alone converts the figure but leaves the per-batch split).
+      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '2'}
+      - press: Tab
+      - networkIdle: true
+      - blur: true
+
+  # ok: Edit line for 088882 on seeded docs-lines, table view, 30 packs on the first of three batches.
+  # All three batches are near expiry (none expired), new modal has no title or total row (totals in
+  # the footer). Minutes estimated.
+  - id: os-additem-manualallocation-1
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_manualallocation_1.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-lines}}
+    openFirstRow: true
+    store: GRY
+    region: modal
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-itemCode"]:text-is("088882")'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="table-view-toggle"]'
+      - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
+      - blur: true
+
+  # ok: Edit line on the seeded 037020 placeholder (50 units, only batch on hold): placeholder notice,
+  # Unallocated: 50, on-hold batch row. Old image was Add item with an expired batch and no hold; same
+  # intent. Minutes estimated.
+  - id: os-additem-placeholder
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_placeholder.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-lines}}
+    openFirstRow: true
+    store: GRY
+    region: modal
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-itemCode"]:text-is("037020")'
+      - waitFor: 'dialog[open] [data-testid="outbound-placeholder-notice"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="table-view-toggle"]'
+      - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
+      - blur: true
+
+  # ok: Round 2 (agent G): now opens the seeded docs-lines shipment; the 037020 placeholder row shows
+  # Unallocated with the tinted, accented row the docs describe. Docs text mentions blue; the new tint
+  # is teal.
+  - id: os-placeholderlines
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_placeholderlines.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-lines}}
+    openFirstRow: true
+    store: GRY
+    region: content
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+
+  # ok: Round 2 (agent G): breach banner now hidden by default; clip is the union of Add item and Add
+  # from master list on the seeded docs-lines shipment, per-side pad, arrow below-left. The Activity
+  # label and a sliver of Export/Print are in the crop.
+  - id: os-add-from-master-list-button
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os-add-from-master-list-button.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-lines}}
+    openFirstRow: true
+    store: GRY
+    region: control
+    clip: ['[data-testid="add-item-button"]', '[data-testid="add-from-master-list-button"]']
+    pad: {top: 12, right: 40, bottom: 44, left: 12}
+    steps:
+      - waitFor: '[data-testid="add-from-master-list-button"]'
+      - networkIdle: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="add-from-master-list-button"]'
+        from: below-left
+        length: 30
+
+  # ok: master-list-picker-modal on New shipment #45. The new picker is a combobox that opens its option
+  # list on open, so the lists (District Store, Health Centre) show as a dropdown under an empty field
+  # rather than as a plain list; modal is cancelled, not saved.
+  - id: add-item-master-lists
+    file: content/docs/images/add-item-master-lists.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 45}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="add-from-master-list-button"]'
+      - click: '[data-testid="add-from-master-list-button"]'
+      - waitFor: '[data-testid="master-list-picker-modal"] [role="option"]'
+    store: GRY
+    tags: [distribution]
+
+  # partial: The outbound master-list add has no confirmation in the new client (D46: picker Save
+  # commits). Captured the identical are-you-sure prompt from Draft internal order E2E-IO-PAGE-19 at
+  # GRY, closed unconfirmed. Fine for the inbound/PO uses of this shared image; the outbound docs text
+  # (Click OK on the prompt) needs rewording. Minutes estimated.
+  - id: add-item-master-list-prompt
+    file: content/docs/images/add-item-master-list-prompt.png
+    route: replenishment/internal-order
+    store: GRY
+    region: modal
+    openRow: '[data-testid="cell-theirReference"]:text-is("E2E-IO-PAGE-19")'
+    steps:
+      - waitFor: '[data-testid="add-item-button-dropdown"]'
+      - click: '[data-testid="add-item-button-dropdown"]'
+      - click: '[data-testid="add-item-button-option-master-list"], [data-testid="add-item-button-option-add-from-master-list"]'
+      - waitFor: '[data-testid^="master-list-row-"]'
+      - click: '[data-testid^="master-list-row-"]'
+      - waitFor: '[data-testid="confirmation-modal"]'
+      - blur: true
+
+  # ok: Unblocked by the docs-master-list seed (#58): New shipment with one Unallocated zero-quantity
+  # line per District Store item. Verified in the cold replay. Includes the e2e item 030063 named "...
+  # hehe" from the e2e datafile. (Previously: failed.)
+  - id: os-after-master-list
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os-after-master-list.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-master-list}}
+    openFirstRow: true
+    store: GRY
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-batch"]'
+
+  # ok: Round 2 (agent G): now opens the seeded docs-lines New shipment and ticks the first line; the
+  # selection footer shows Delete. Full-viewport crop like the old image.
+  - id: delete-os-line
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/delete_os_line.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-lines}}
+    openFirstRow: true
+    store: GRY
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - selectRows: 1
+      - waitFor: '[data-testid="delete-lines-button"]'
+      - blur: true
+
+  # ok: Shipped #55, two lines ticked, Return selected lines, Next step with all zeros: zero-quantity
+  # alert shows (step 1 only validates, nothing saved). Alert sits in the footer, not above the table
+  # as in the old image. Minutes estimated.
+  - id: os-selectquantity-warning
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_selectquantity_warning.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 55}}
+    openFirstRow: true
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="select-row-checkbox"]'
+      - selectRows: 2
+      - click: '[data-testid="return-lines-button"]'
+      - waitFor: '[data-testid="return-from-shipment-modal"] [data-testid="table-row"]'
+      - click: '[data-testid="return-from-shipment-modal"] [data-testid="dialog-button-ok"]'
+      - waitFor: '[data-testid="zero-quantity-alert"]'
+      - blur: true
+
+  # ok: New: shipped #55, two lines selected, Return selected lines, quantities 2 and 1, Next step (not
+  # saved), reason step with the first row's reason list open (the step auto-focuses and opens it). Old
+  # image had the second row open; names are e2e test items.
+  - id: os-return-lines-modal
+    tags: [distribution]
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_return_lines_modal.png
+    route: distribution/outbound-shipment
+    filter: {invoiceNumber: {equalTo: 55}}
+    openFirstRow: true
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - selectRows: 2
+      - click: '[data-testid="return-lines-button"]'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - networkIdle: true
+      - fill: {selector: 'dialog[open] [data-testid="table-row"]:nth-child(1) [data-testid="cell-numberOfPacksReturned"] input', text: '2'}
+      - fill: {selector: 'dialog[open] [data-testid="table-row"]:nth-child(2) [data-testid="cell-numberOfPacksReturned"] input', text: '1'}
+      # Next step only moves the wizard on; nothing is saved until OK.
+      - click: 'dialog[open] [data-testid="dialog-button-ok"]'
+      - waitFor: 'dialog[open] [data-testid="cell-returnReasonInput"]'
+      # The reason step focuses the first row's picker, which opens its list.
+      - waitFor: '[role="listbox"] [role="option"]'
+      - networkIdle: true
+
+  # ok: Same editor with 5 packs typed into the second batch (e2e-expiry-boundary-out); Issue and total
+  # update to 35, focus left on the edited field like the old image. Not saved. Minutes estimated.
+  - id: os-additem-manualallocation-2
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_manualallocation_2.png
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-lines}}
+    openFirstRow: true
+    store: GRY
+    region: modal
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-itemCode"]:text-is("088882")'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="table-view-toggle"]'
+      - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
+      - fill: {selector: 'dialog[open] [data-testid="table-row"]:has([data-testid="cell-batch"]:has-text("e2e-expiry-boundary-out")) [data-testid="cell-numberOfPacks"] input', text: '5'}
+      - networkIdle: true

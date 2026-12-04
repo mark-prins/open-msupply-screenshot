@@ -53,9 +53,11 @@ const NAV_SECTIONS = new Set([
 function navAnnotation(route) {
   const [section, ...rest] = route.split('/');
   if (!NAV_SECTIONS.has(section)) return null;
-  const to = rest.length
-    ? '[data-testid="drawer"] button[data-selected="true"]'
-    : `[data-testid="nav-${section}"]`;
+  // Leaves are <a data-testid="nav-<section>/<page>">. Aim at the leaf's inner
+  // element: the <a> spans the drawer's full width, so an arrow aimed at it
+  // lands on the drawer's right edge instead of the label.
+  const leaf = rest.filter((part) => !part.startsWith('{')).join('/');
+  const to = leaf ? `[data-testid="nav-${section}/${leaf}"] > *` : `[data-testid="nav-${section}"]`;
   return [{ type: 'arrow', to, from: 'above-right', length: 100 }];
 }
 

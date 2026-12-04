@@ -84,7 +84,10 @@ export const REGIONS = {
     // Same idea: the detail footer is the one that contains the status crumbs.
     // The app footer is a <footer> element with its own test id, so it can't
     // match `div[class^="_footer_"]` either way.
-    selector: 'div[class^="_footer_"]:has([data-testid="status-crumbs"])',
+    // The table footer that carries the status crumbs (verified 2026-12-04 on
+    // the e2e stack; the hashed-class prefix match also worked but the test
+    // id survives a CSS-module rename).
+    selector: '[data-testid="table-footer"]:has([data-testid="status-crumbs"])',
     description: 'Detail status bar (hold, status crumbs, confirm button).',
     hint:
       'Only exists on DETAIL views. For the purple store/user/sync bar at the ' +

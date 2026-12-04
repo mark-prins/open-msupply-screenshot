@@ -70,11 +70,37 @@ carries a `steps:` list that runs after the page loads and before the capture.
 Every shot executes in this fixed order:
 
 ```
-navigate to route → dismiss stray overlays → openFirstRow → steps → annotate → capture
+reset browser storage → navigate to route → dismiss stray overlays → hide banners
+  → openRow / openFirstRow → steps → hide banners again → annotate → capture
 ```
 
 So `openFirstRow` has already opened a record by the time `steps` run, and the
 annotation overlay is drawn on whatever state the steps leave behind.
+
+### Opening the right record
+
+`openFirstRow: true` opens whatever sorts first, which is often the wrong kind
+of record (a Shipped shipment when the shot needs an editable one). Narrow the
+list first with `filter:`, through the app's own URL state, so the record you
+want is the first row:
+
+```yaml
+route: distribution/outbound-shipment
+filter: {theirReference: {equalTo: docs-lines}}
+openFirstRow: true
+```
+
+`filter` is the list's GraphQL filter input written as YAML (`equalTo`,
+`equalAny: [NEW]`, `like`…). Filter on record data – a seeded `docs-…`
+reference or an invoice number – rather than on status alone, which shifts as
+soon as another New record appears. On a list shot the filter chip shows in
+the capture, which is right when the docs are about filtering.
+
+Where a table has no URL filter (a table inside a dialog), `openRow:
+'<selector>'` opens the first row matching a selector instead. A selector that
+is not itself a `table-row` is narrowed to the rows containing it, and the row
+is opened by its number or code cell, because the centre of a row can land on
+an interactive control.
 
 ### The common case: a modal
 
@@ -109,7 +135,11 @@ the capture can race the dialog's render.
 | `wait: 400` | milliseconds — for animation the selectors can't see; **not** for data loading |
 | `scrollTo: '<selector>'` | scroll into view |
 | `openDetailPanel: true` | open the right-hand "More" panel (needed for `panel` shots) |
-| `selectRows: 2` | tick the first N table rows — for bulk-action-bar shots |
+| `selectRows: 2` | tick the first N table rows – for bulk-action-bar shots |
+| `selectRows: {count: 2, where: '<row selector>'}` | tick the first N rows that match – e.g. only New ones |
+| `openRow: '<selector>'` | open the first list row matching a selector (also a shot-level field); prefer `filter:` + `openFirstRow` where the list has a URL filter |
+| `blur: true` | move focus off the active control, so no focus ring is captured |
+| `hide: '<selector>'` or a list | hide elements, and the wrappers they are the only child of, for this shot |
 | `textClick: 'Log in'` | click by visible text — **avoid**, see below |
 
 Steps chain, so a deeper state is just a longer list:
@@ -200,7 +230,7 @@ against the live demo at 1440x900 on 2026-09-10 (client `v0.0.368-rc0`):
 | `filter-bar` | `div[class^="_toolbar_"]:has([data-testid="filters-menu"])` — search/filter bar above a table |
 | `detail-header` | `… > header div[class^="_toolbar_"]` — the field row; **detail views only** |
 | `tab` | `div[class^="_list_"]:has(> [data-testid^="tab-"])` |
-| `footer` | `div[class^="_footer_"]:has([data-testid="status-crumbs"])` — hold, status crumbs, confirm |
+| `footer` | `[data-testid="table-footer"]:has([data-testid="status-crumbs"])` – hold, status crumbs, confirm |
 | `footer-app` | `[data-testid="app-footer"]` — store, user, sync |
 | `nav` | `[data-testid="drawer"]` |
 | `panel` | `[data-testid="detail-panel"]` |
@@ -219,7 +249,20 @@ nothing, so set `openFirstRow: true`. `panel` is closed until a step opens it.
 When a region isn't found the error says which of these applies.
 
 `pad` widens the crop; it defaults to 24px when a shot has annotations so a ring
-drawn just outside a button is not sliced off.
+drawn just outside a button is not sliced off. It can be set per side, and sides
+left out are 0, so a caption beside a narrow dialog does not force a huge crop
+all round:
+
+```yaml
+pad: {top: 8, right: 280, bottom: 8, left: 8}
+```
+
+`clip` can be a list. The crop is then the union of every element's box – for
+"the field and its open dropdown" or "the menu and the button that opened it":
+
+```yaml
+clip: ['[role="menu"]', '[data-testid="status-change-button-main"]']
+```
 
 ### Targeting one cell, one row
 
@@ -317,6 +360,53 @@ as not-a-web-client-screen. Of those 632:
 Promote entries from `shots/generated/` into `shots/` as you verify them; the
 importer never touches `shots/` itself.
 
+## Local server (recommended)
+
+The Open mSupply monorepo's e2e harness boots a throwaway sqlite server and the
+Solid frontend, restores the committed e2e reference datafile and seeds stock
+and documents through the API. Identical data every run, no demo outages, and
+shots that open dialogs or tick rows cannot disturb anyone.
+
+```bash
+cd ../open-msupply-internal/frontend
+KEEP_SERVER=1 E2E_SERVERS=1 E2E_RUN_TAG=docshots pnpm e2e:local browser-warning
+# prints: server http://localhost:<port>, FE http://localhost:<fe-port> left running
+```
+
+Then, in this repo, with the e2e datafile's own login (`Admin` / `pass`, store `GRY`):
+
+```bash
+export OMS_URL=http://localhost:<fe-port> OMS_USERNAME=Admin OMS_PASSWORD=pass
+node tools/seed-docs.mjs          # documents the screenshots need; safe to re-run
+yarn shoot --file shots/distribution.yaml --lang en
+```
+
+`tools/seed-docs.mjs` adds the records the e2e seed does not have, each tagged
+with a `docs-…` reference so a recipe can open it with
+`filter: {theirReference: {equalTo: docs-…}}` + `openFirstRow`. Today, all
+outbound shipments at GRY:
+
+| Reference | State |
+|---|---|
+| `docs-lines` | New, four allocated lines and a placeholder line |
+| `docs-picked` | Picked, two lines |
+| `docs-master-list` | New, one placeholder line per District Store master-list item |
+
+Add to its `OUTBOUND` list as shots need more.
+
+Known data limits: names are e2e test data (`E2E Facility Customer`,
+`Zz E2E Items …`, batches `e2e-…`), and the footer shows a growing
+"records queued" count.
+
+### Writing recipes with an agent
+
+`tools/author/` holds a prototype for having Claude write the recipes:
+
+- `bundle.mjs --route <route>` writes one context file per stub (the stub, the
+  catalogue entry, the docs text around the image, the old image's path).
+- `BRIEF.md` is the instruction file an authoring agent follows.
+- `contact-sheet.mjs <batch dir>` builds an old-versus-new review page.
+
 ## Which server
 
 | | |
@@ -333,8 +423,26 @@ runner resolves the id from the store code. Which store matters:
   remote site they redirect to the Dashboard.
 - `sync` is not a route — sync lives in the app footer.
 
+## Image size
+
+The docs site gives images `max-width: 100%` and nothing else, so **an image
+is displayed at its pixel width** until it reaches the content column (754px at
+a 1440px window). The PNG's size is therefore how big the screenshot looks.
+
+| Setting | Where | Default | Does |
+|---|---|---|---|
+| `scale` | `config.json`, or per shot | `1` | `1`: one pixel per CSS pixel, the size it is in the app. `2`: twice that, for a deliberately zoomed-in shot of a small control. |
+| `maxWidth` | `config.json` | `1500` | A `scale: 2` shot wider than this is captured at scale 1 instead, with a note in the log. |
+
+The browser still renders at `deviceScaleFactor: 2`; a scale-1 image is
+downsampled from that, which keeps small text crisper than rendering at 1x.
+Full-window shots come out 1440px wide and the column shows them at about
+half size, so they stay sharp on retina screens. The log prints each image's
+width and scale.
+
 ## Determinism
 
+- Output size: see [Image size](#image-size).
 - Fixed 1440x900 viewport at `deviceScaleFactor: 2`. The client is responsive
   and collapses the drawer below roughly 1000px, which matches none of the
   documented screenshots.
@@ -347,6 +455,13 @@ runner resolves the id from the store code. Which store matters:
 - Solid-colour masking (`masks: [...]`) is still available per shot, but
   nothing is masked by default: Playwright paints masked elements magenta,
   which is right for visual-regression tests and wrong for documentation.
+- Browser storage is reset before every shot to what it was right after login.
+  The client persists UI choices per user (the line editor's card/table
+  toggle, column layouts), so without this a shot's result depended on which
+  shots ran before it.
+- Page banners listed in `config.json` `hide` (the cold-chain breach band the
+  e2e data raises on every screen) are hidden. Override per shot with
+  `hide: [...]`, or keep them with `noHide: true`.
 - `clearOverlays` dismisses the unexpected-error modal and the "A new version is
   available" stale-bundle modal, both of which appear unprompted on the demos.
 
