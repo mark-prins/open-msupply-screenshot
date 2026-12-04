@@ -1,0 +1,15 @@
+Dispensary prescription (Dispensing) screenshots for the new (Solid) web client.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/prescription.md) and reviewed
+against the old images, 2026-12-04. The comment above each shot is its review status and note.
+Includes ports of the 15 prescription shots that were verified against the demo server in
+shots/dispensary.yaml (now removed from there).
+
+These target the LOCAL e2e stack on the monorepo's develop frontend, not the demo server:
+store GRY, the e2e reference data, plus the docs records from tools/seed-docs.mjs
+(patients DOCS-PAT-01..04, prescriptions docs-rx-*). Run node tools/seed-docs.mjs first.
+`file:` paths point at content/docs/dispensary/dispensing/images/, where the images moved.
+
+Known failures: insurance and payment shots need insurance providers in the e2e datafile
+(no API creates them); prescribed quantity needs editPrescribedQuantityOnPrescription on;
+shots of a completed delete or backdate need records the recipe may change.

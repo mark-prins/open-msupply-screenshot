@@ -128,7 +128,7 @@ the capture can race the dialog's render.
 | `fill: {selector, text}` | type into a field |
 | `select: {selector, option}` | open a dropdown, then click `option` inside its `[role="menu"]` |
 | `check: '<selector>'` | tick a checkbox |
-| `press: Escape` | press a key |
+| `press: Escape` | press a key. Avoid `Enter` inside a dialog: line editors treat it as Save |
 | `waitFor: '<selector>'` | wait until visible |
 | `waitForHidden: '<selector>'` | wait until gone |
 | `networkIdle: true` | wait for in-flight requests to finish — use after a click that loads data |
@@ -392,7 +392,17 @@ outbound shipments at GRY:
 | `docs-picked` | Picked, two lines |
 | `docs-master-list` | New, one placeholder line per District Store master-list item |
 
-Add to its `OUTBOUND` list as shots need more.
+And at GRY, which is a dispensary-mode store: patients `DOCS-PAT-01`–`04` with
+realistic names, and prescriptions (route `dispensary/prescription`):
+
+| Reference | State |
+|---|---|
+| `docs-rx-lines` | Picked, three lines (adding lines moves a prescription to Picked) |
+| `docs-rx-empty` | New, no clinician, no lines |
+| `docs-rx-picked` / `docs-rx-verified` / `docs-rx-cancelled` | in that status |
+| `docs-rx-patient-changed` / `docs-rx-clinician-changed` | the result of a header-picker change, which saves at once |
+
+Add to its `OUTBOUND` / `PATIENTS` / `PRESCRIPTIONS` lists as shots need more.
 
 Known data limits: names are e2e test data (`E2E Facility Customer`,
 `Zz E2E Items …`, batches `e2e-…`), and the footer shows a growing
@@ -406,6 +416,12 @@ Known data limits: names are e2e test data (`E2E Facility Customer`,
   catalogue entry, the docs text around the image, the old image's path).
 - `BRIEF.md` is the instruction file an authoring agent follows.
 - `contact-sheet.mjs <batch dir>` builds an old-versus-new review page.
+- `batches/<batch>.md` holds per-batch notes (store, seeded records, version
+  differences) an agent reads after the brief.
+- `bundle.mjs --include-done` also bundles shots that already have a recipe,
+  with that recipe attached, for porting.
+- `promote.mjs <batch dir> shots/<file>.yaml --header <file>` merges a batch's
+  recipes into one shot file, with each shot's review note as a comment.
 
 ## Which server
 

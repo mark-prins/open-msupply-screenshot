@@ -173,7 +173,7 @@ async function main() {
   shots = shots.filter((s) => !pendingReview(s));
 
   if (args.list) {
-    for (const s of shots) console.log(`${s.id.padEnd(44)} ${s.region.padEnd(14)} ${s.route}`);
+    for (const s of shots) console.log(`${s.id.padEnd(44)} ${(s.region ?? 'clip').padEnd(14)} ${s.route}`);
     console.log(
       `\n${shots.length} ready, ${pending.length} pending review, ` +
         `${skipped.length} skipped (not a web-client screen)`
