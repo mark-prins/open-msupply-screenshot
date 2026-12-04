@@ -10,6 +10,7 @@
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { REGIONS } from './regions.js';
+import { STORE_ID } from './storeId.js';
 
 /**
  * Text that changes between runs and would otherwise make every capture
@@ -49,47 +50,110 @@ function freezeInPage(rules) {
 
 export async function capture(
   page,
-  { outFile, clipSelector, region, pad = 0, masks = [], freeze = [], fullPage = false }
+  { outFile, clipSelector, region, pad = 0, masks = [], freeze = [], fullPage = false, scale = 1, maxWidth = 1500 }
 ) {
   await fs.mkdir(path.dirname(outFile), { recursive: true });
+  const dpr = await page.evaluate(() => window.devicePixelRatio).catch(() => 1);
+  // Playwright's screenshot `scale` is 'css' (one pixel per CSS pixel) or
+  // 'device' (devicePixelRatio pixels per CSS pixel); see outputScale().
+  const shoot = (cssWidth) => outputScale({ cssWidth, scale, maxWidth, dpr });
 
   if (freeze.length) await page.evaluate(freezeInPage, freeze).catch(() => {});
   const maskLocators = masks.map((m) => page.locator(m));
 
   if (!clipSelector) {
-    await page.screenshot({ path: outFile, fullPage, mask: maskLocators, animations: 'disabled' });
-    return outFile;
+    const out = shoot(page.viewportSize().width);
+    await page.screenshot({ path: outFile, fullPage, mask: maskLocators, animations: 'disabled', scale: out.mode });
+    return { outFile, ...out };
   }
+
+  // `clip` may be a list: the crop is the union of every element's box, for
+  // "the field and its open dropdown" or "the menu and the button under it".
+  const selectors = Array.isArray(clipSelector) ? clipSelector : [clipSelector];
+  const sides = normalisePad(pad);
 
   // Restrict to VISIBLE matches before taking the first. Loose prefix
   // selectors can match an element inside a closed <dialog> or a
   // screen-reader-only node that appears earlier in the DOM; without this
   // filter `.first()` would lock onto it and wait out the timeout.
-  const locator = page.locator(clipSelector).filter({ visible: true }).first();
-  try {
-    await locator.waitFor({ state: 'visible', timeout: 10000 });
-  } catch {
-    throw new Error(describeMissingRegion(page, region, clipSelector));
+  const locators = selectors.map((sel) => page.locator(sel).filter({ visible: true }).first());
+  for (const [i, locator] of locators.entries()) {
+    try {
+      await locator.waitFor({ state: 'visible', timeout: 10000 });
+    } catch {
+      throw new Error(describeMissingRegion(page, region, selectors[i]));
+    }
   }
 
-  if (!pad) {
-    await locator.screenshot({ path: outFile, mask: maskLocators, animations: 'disabled' });
-    return outFile;
+  if (locators.length === 1 && !sides.top && !sides.right && !sides.bottom && !sides.left) {
+    const box = await locators[0].boundingBox();
+    const out = shoot(box?.width ?? 0);
+    await locators[0].screenshot({ path: outFile, mask: maskLocators, animations: 'disabled', scale: out.mode });
+    return { outFile, ...out };
   }
 
-  // Padded clip: element screenshots cannot bleed outside the element, so fall
-  // back to a viewport screenshot with an explicit clip rectangle.
-  const box = await locator.boundingBox();
-  if (!box) throw new Error(`Could not measure "${clipSelector}"`);
+  // Padded or multi-element clip: element screenshots cannot bleed outside the
+  // element, so take a viewport screenshot with an explicit clip rectangle.
+  const boxes = [];
+  for (const [i, locator] of locators.entries()) {
+    const b = await locator.boundingBox();
+    if (!b) throw new Error(`Could not measure "${selectors[i]}"`);
+    boxes.push(b);
+  }
   const vp = page.viewportSize();
-  const clip = {
-    x: Math.max(0, box.x - pad),
-    y: Math.max(0, box.y - pad),
-    width: Math.min(vp.width - Math.max(0, box.x - pad), box.width + pad * 2),
-    height: Math.min(vp.height - Math.max(0, box.y - pad), box.height + pad * 2),
-  };
-  await page.screenshot({ path: outFile, clip, mask: maskLocators, animations: 'disabled' });
-  return outFile;
+  const x0 = Math.max(0, Math.min(...boxes.map((b) => b.x)) - sides.left);
+  const y0 = Math.max(0, Math.min(...boxes.map((b) => b.y)) - sides.top);
+  const x1 = Math.min(vp.width, Math.max(...boxes.map((b) => b.x + b.width)) + sides.right);
+  const y1 = Math.min(vp.height, Math.max(...boxes.map((b) => b.y + b.height)) + sides.bottom);
+  const clip = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+  const out = shoot(clip.width);
+  await page.screenshot({ path: outFile, clip, mask: maskLocators, animations: 'disabled', scale: out.mode });
+  return { outFile, ...out };
+}
+
+/**
+ * How big the PNG is, which on the docs site is how big it LOOKS.
+ *
+ * The docs give images `max-width: 100%` and nothing else, so an image is
+ * displayed at its pixel width until it hits the content column (754px at a
+ * 1440px window). A 2x capture of a small dialog therefore shows at twice the
+ * size it has in the app, and a status-crumb strip is stretched to the full
+ * column. So:
+ *
+ *   scale: 1 (default)  one pixel per CSS pixel - the size it is in the app.
+ *                       Full-window shots are 1440px wide, which the column
+ *                       shows at ~0.5x, so they stay sharp on retina screens.
+ *   scale: 2            twice that - a deliberately zoomed-in shot of a small
+ *                       control, as several of the old images were.
+ *
+ * The browser always renders at deviceScaleFactor 2; a scale-1 shot is
+ * downsampled from that by Chromium, which keeps small text crisper than
+ * rendering at 1x. Anything wider than `maxWidth` at scale 2 falls back to 1.
+ */
+export function outputScale({ cssWidth, scale = 1, maxWidth = 1500, dpr = 2 }) {
+  if (scale !== 1 && scale !== 2) throw new Error(`scale must be 1 or 2, got ${JSON.stringify(scale)}`);
+  if (scale === 1) return { mode: 'css', scale: 1, width: Math.round(cssWidth) };
+  if (dpr < 2) return { mode: 'css', scale: 1, width: Math.round(cssWidth), note: `scale 2 needs deviceScaleFactor 2 (have ${dpr})` };
+  const width = Math.round(cssWidth * 2);
+  if (width > maxWidth) {
+    return { mode: 'css', scale: 1, width: Math.round(cssWidth), note: `scale 2 would be ${width}px wide (max ${maxWidth}); captured at scale 1` };
+  }
+  return { mode: 'device', scale: 2, width };
+}
+
+/**
+ * `pad: 24` or `pad: {top: 8, right: 280, bottom: 60, left: 8}`. Sides left
+ * out of the object are 0, so `pad: {right: 280}` widens one side only - for a
+ * caption that sits beside a narrow dialog.
+ */
+export function normalisePad(pad = 0) {
+  if (typeof pad === 'number') return { top: pad, right: pad, bottom: pad, left: pad };
+  if (pad && typeof pad === 'object') {
+    const bad = Object.keys(pad).filter((k) => !['top', 'right', 'bottom', 'left'].includes(k));
+    if (bad.length) throw new Error(`pad: unknown side(s) ${bad.join(', ')} - use top, right, bottom, left`);
+    return { top: pad.top ?? 0, right: pad.right ?? 0, bottom: pad.bottom ?? 0, left: pad.left ?? 0 };
+  }
+  throw new Error(`pad must be a number or {top, right, bottom, left}, got ${JSON.stringify(pad)}`);
 }
 
 /**
@@ -100,7 +164,7 @@ export async function capture(
  */
 function describeMissingRegion(page, region, clipSelector) {
   const def = region ? REGIONS[region] : null;
-  const where = page.url().replace(/^https?:\/\/[^/]+\/[0-9A-F]{32}\//i, '');
+  const where = page.url().replace(new RegExp(`^https?://[^/]+/${STORE_ID}/`, 'i'), '');
   const lines = [
     `Region "${region ?? 'clip'}" was not visible on ${where}.`,
     `  selector: ${clipSelector}`,

@@ -20,6 +20,7 @@ import YAML from 'yaml';
 
 import { launch, login, resolveStore, gotoRoute } from './session.js';
 import { REGIONS } from './regions.js';
+import { STORE_ID } from './storeId.js';
 import { renderAnnotations, DEFAULT_STYLE } from './annotate.js';
 import { overlayMain } from './overlay.js';
 
@@ -80,7 +81,7 @@ export async function attachRecorder(page, { route, store, server, onSave }) {
           shot.steps.pop();
           shot.openFirstRow = true;
         } else {
-          shot.steps.push({ step: { '#navigated': evt.path.replace(/^\/[0-9A-F]{32}\//i, '') }, stable: true, auto: true });
+          shot.steps.push({ step: { '#navigated': evt.path.replace(new RegExp(`^/${STORE_ID}/`, 'i'), '') }, stable: true, auto: true });
         }
         break;
       }

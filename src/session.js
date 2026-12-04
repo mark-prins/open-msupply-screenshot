@@ -8,6 +8,7 @@
  */
 
 import { chromium } from 'playwright';
+import { STORE_URL_RE } from './storeId.js';
 
 /** Locales the documentation is published in. */
 export const DOC_LANGUAGES = ['en', 'fr', 'es', 'pt'];
@@ -124,7 +125,7 @@ export async function login(page, { baseUrl, username, password }) {
     await Promise.any([
       page.locator('[data-testid^="store-select-option-"]').first().waitFor({ state: 'visible', timeout: 30000 }),
       page.locator('[data-testid="drawer"]').waitFor({ state: 'visible', timeout: 30000 }),
-      page.waitForURL(/\/[0-9A-F]{32}(\/|$)/i, { timeout: 30000 }),
+      page.waitForURL(STORE_URL_RE, { timeout: 30000 }),
     ]);
   } catch {
     const message = await readLoginError(page);
@@ -161,7 +162,7 @@ export async function resolveStore(page, { baseUrl, storeCode }) {
   // still need the picker.
   if (!storeCode) {
     const redirected = await page
-      .waitForURL(/\/[0-9A-F]{32}(\/|$)/i, { timeout: 4000 })
+      .waitForURL(STORE_URL_RE, { timeout: 4000 })
       .then(() => true)
       .catch(() => false);
     if (redirected) return new URL(page.url()).pathname.split('/')[1];
@@ -190,7 +191,7 @@ export async function resolveStore(page, { baseUrl, storeCode }) {
   }
   await option.click();
 
-  await page.waitForURL(/\/[0-9A-F]{32}(\/|$)/i, { timeout: 20000 });
+  await page.waitForURL(STORE_URL_RE, { timeout: 20000 });
   const storeId = new URL(page.url()).pathname.split('/')[1];
   if (!storeId) throw new Error('Could not determine the store id after selecting a store.');
   return storeId;

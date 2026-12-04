@@ -4,3 +4,6 @@ shots/generated/
 .auth/
 .DS_Store
 package-lock.json
+
+# Authoring batches: bundles, captures, results, review sheets
+work/
