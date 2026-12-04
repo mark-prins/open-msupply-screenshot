@@ -10,6 +10,7 @@
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { REGIONS } from './regions.js';
+import { STORE_ID } from './storeId.js';
 
 /**
  * Text that changes between runs and would otherwise make every capture
@@ -100,7 +101,7 @@ export async function capture(
  */
 function describeMissingRegion(page, region, clipSelector) {
   const def = region ? REGIONS[region] : null;
-  const where = page.url().replace(/^https?:\/\/[^/]+\/[0-9A-F]{32}\//i, '');
+  const where = page.url().replace(new RegExp(`^https?://[^/]+/${STORE_ID}/`, 'i'), '');
   const lines = [
     `Region "${region ?? 'clip'}" was not visible on ${where}.`,
     `  selector: ${clipSelector}`,
