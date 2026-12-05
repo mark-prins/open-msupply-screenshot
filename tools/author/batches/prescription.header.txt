@@ -1,0 +1,17 @@
+Dispensary prescription (Dispensing) screenshots for the new (Solid) web client.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/prescription.md) and reviewed
+against the old images, 2026-12-04. The comment above each shot is its review status and note.
+Includes ports of the 15 prescription shots that were verified against the demo server in
+shots/dispensary.yaml (now removed from there).
+
+These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the
+e2e reference data plus tools/overlay.json, which adds the insurance providers, then
+tools/seed-docs.mjs): store GRY, patients DOCS-PAT-01..04, prescriptions docs-rx-*.
+`file:` paths point at content/docs/dispensary/dispensing/images/, where the images moved.
+
+Known failures: the two delete-result shots (prescription-delete-step-3,
+prescription-delete-lines-step-3) are manual: the new client shows no notification after a
+delete, so there is nothing to capture. They delete the throwaway docs-rx-delete-* records.
+Prescribed quantity needs editPrescribedQuantityOnPrescription on at GRY, which would add the
+field to every dispensing line editor shot; backdate stock levels needs a stock history seed.

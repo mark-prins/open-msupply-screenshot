@@ -12,7 +12,11 @@
  * reserves stock.
  *
  * Recipes find these records by their reference, not their number:
- *   openRow: '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-is("docs-lines"))'
+ *   filter: {theirReference: {equalTo: docs-lines}}
+ *   openFirstRow: true
+ *
+ * Outbound shipments (docs-lines, docs-picked, docs-master-list), patients
+ * DOCS-PAT-01..04, prescriptions (docs-rx-*) and inbound shipments (docs-in-*).
  */
 
 const BASE = process.env.OMS_URL;
@@ -64,7 +68,7 @@ async function gql(query, variables = {}) {
     body: JSON.stringify({ query, variables }),
   });
   const body = await res.json();
-  if (body.errors) throw new Error(body.errors.map((e) => e.message).join('; '));
+  if (body.errors) throw new Error(body.errors.map((e) => `${e.message}${e.extensions?.details ? ` (${e.extensions.details})` : ""}`).join("; "));
   return body.data;
 }
 const ok = (r, typename, what) => {
@@ -169,4 +173,635 @@ for (const doc of OUTBOUND) {
     ok(r.updateOutboundShipment, 'InvoiceNode', `status ${doc.status}`);
   }
   console.log(`made  ${doc.ref}: outbound #${created.insertOutboundShipment.invoiceNumber} (${doc.lines?.length ?? 0} lines, ${doc.placeholders?.length ?? 0} placeholders${doc.masterList ? `, master list ${doc.masterList}` : ''}${doc.status ? `, ${doc.status}` : ''})`);
+}
+
+// ---------------------------------------------------------------------------
+// Dispensary: patients with realistic names (the e2e ones are E2EFirstNN
+// E2ELastNN) and prescriptions in each status. GRY is a dispensary-mode store.
+
+const PATIENTS = [
+  { code: 'DOCS-PAT-01', firstName: 'Maria', lastName: 'Santos', gender: 'FEMALE', dateOfBirth: '1985-03-14', phone: '021 555 0142' },
+  { code: 'DOCS-PAT-02', firstName: 'James', lastName: 'Okoro', gender: 'MALE', dateOfBirth: '1972-11-02' },
+  { code: 'DOCS-PAT-03', firstName: 'Lena', lastName: 'Fischer', gender: 'FEMALE', dateOfBirth: '2019-06-21' },
+  { code: 'DOCS-PAT-04', firstName: 'Tomasi', lastName: 'Fifita', gender: 'MALE', dateOfBirth: '1990-01-30' },
+];
+
+/** Clinician names are from the e2e reference data. */
+const PRESCRIPTIONS = [
+  {
+    // Adding lines moves a prescription to Picked on the server, so a
+    // prescription with lines is never New; docs-rx-empty is the New one.
+    ref: 'docs-rx-lines',
+    patient: 'DOCS-PAT-01',
+    clinician: 'Amy Aaronson',
+    lines: [
+      { item: '030453', batch: 'e2e-030453-a', packs: 21, note: 'Take 1 tablet three times a day with food' },
+      { item: '088882', batch: 'e2e-ob-fefo-late', packs: 12 },
+      { item: '030062', batch: 'e2e-030062-a', packs: 10, note: 'Take 1 tablet at night' },
+    ],
+  },
+  // Just created: no clinician, no lines.
+  { ref: 'docs-rx-empty', patient: 'DOCS-PAT-02' },
+  {
+    ref: 'docs-rx-picked',
+    patient: 'DOCS-PAT-03',
+    clinician: 'Dana Devi',
+    lines: [
+      { item: '050457', batch: 'e2e-050457-a', packs: 1 },
+      { item: '088882', batch: 'e2e-ob-fefo-late', packs: 6 },
+    ],
+    status: 'PICKED',
+  },
+  {
+    ref: 'docs-rx-verified',
+    patient: 'DOCS-PAT-04',
+    clinician: 'Ben Bourne',
+    lines: [
+      { item: '030453', batch: 'e2e-030453-b', packs: 14 },
+      { item: '042744', batch: 'e2e-042744-a', packs: 2 },
+    ],
+    insurance: 'docs-pol-04-national',
+    status: 'VERIFIED',
+  },
+  // "After choosing" states: header pickers save as soon as a value is chosen,
+  // so the result of a change-patient / change-clinician step needs its own
+  // record that already holds the new value.
+  { ref: 'docs-rx-patient-changed', patient: 'DOCS-PAT-03' },
+  {
+    ref: 'docs-rx-clinician-changed',
+    patient: 'DOCS-PAT-01',
+    clinician: 'Dana Devi',
+    lines: [{ item: '030062', batch: 'e2e-030062-a', packs: 10 }],
+  },
+  {
+    ref: 'docs-rx-cancelled',
+    patient: 'DOCS-PAT-02',
+    clinician: 'Obi Okafor',
+    lines: [{ item: '088882', batch: 'e2e-ob-fefo-late', packs: 4 }],
+    status: ['VERIFIED', 'CANCELLED'],
+  },
+  // Throwaway records for the shots of a delete's result: a recipe deletes
+  // them, and the next seed run makes them again.
+  { ref: 'docs-rx-delete-1', patient: 'DOCS-PAT-02' },
+  { ref: 'docs-rx-delete-2', patient: 'DOCS-PAT-04' },
+  {
+    ref: 'docs-rx-delete-line',
+    patient: 'DOCS-PAT-02',
+    clinician: 'Amy Aaronson',
+    lines: [
+      { item: '088882', batch: 'e2e-ob-fefo-late', packs: 5 },
+      { item: '030062', batch: 'e2e-030062-a', packs: 4 },
+    ],
+  },
+];
+
+/** Insurance policies (providers come from tools/overlay.json). Ids are fixed, so a rerun skips them.
+ * The app shows the number as <family>-<person>, so `person` is only the member suffix. */
+const POLICIES = [
+  { id: 'docs-pol-03-national', patient: 'DOCS-PAT-03', provider: 'docs_insurance_national', person: '03', family: 'NHI-0457', type: 'PERSONAL', discount: 20 },
+  { id: 'docs-pol-03-island', patient: 'DOCS-PAT-03', provider: 'docs_insurance_island', person: '2', family: 'IM-88214', type: 'BUSINESS', discount: 50 },
+  { id: 'docs-pol-04-national', patient: 'DOCS-PAT-04', provider: 'docs_insurance_national', person: '01', family: 'NHI-1290', type: 'PERSONAL', discount: 25 },
+];
+
+const fail = (r, what) => {
+  throw new Error(`${what}: ${JSON.stringify(r)}`);
+};
+
+const patientIds = new Map();
+for (const p of PATIENTS) {
+  const found = await gql(
+    `query($s: String!, $c: String!) { patients(storeId: $s, filter: { code: { equalTo: $c } }) {
+       ... on PatientConnector { nodes { id } } } }`,
+    { s: storeId, c: p.code }
+  );
+  let id = found.patients.nodes[0]?.id;
+  if (id) {
+    console.log(`skip  patient ${p.code} exists`);
+  } else {
+    id = crypto.randomUUID();
+    const r = await gql(
+      `mutation($s: String!, $i: InsertPatientInput!) { insertPatient(storeId: $s, input: $i) { __typename } }`,
+      { s: storeId, i: { id, ...p } }
+    );
+    if (r.insertPatient.__typename !== 'PatientNode') fail(r, `patient ${p.code}`);
+    console.log(`made  patient ${p.code} ${p.firstName} ${p.lastName}`);
+  }
+  patientIds.set(p.code, id);
+}
+
+for (const pol of POLICIES) {
+  const nameId = patientIds.get(pol.patient);
+  const have = await gql(
+    `query($s: String!, $n: String!) { insurancePolicies(storeId: $s, nameId: $n) { ... on InsuranceConnector { nodes { id } } } }`,
+    { s: storeId, n: nameId }
+  );
+  if (have.insurancePolicies.nodes.some((n) => n.id === pol.id)) {
+    console.log(`skip  policy ${pol.id} exists`);
+    continue;
+  }
+  const r = await gql(
+    `mutation($s: String!, $i: InsertInsuranceInput!) { insertInsurance(storeId: $s, input: $i) { __typename } }`,
+    {
+      s: storeId,
+      i: {
+        id: pol.id,
+        nameId,
+        insuranceProviderId: pol.provider,
+        policyNumberPerson: pol.person,
+        policyNumberFamily: pol.family,
+        policyType: pol.type,
+        discountPercentage: pol.discount,
+        expiryDate: '2028-12-31',
+        isActive: true,
+      },
+    }
+  );
+  if (r.insertInsurance.__typename !== 'IdResponse' && r.insertInsurance.__typename !== 'InsurancePolicyNode') fail(r, `policy ${pol.id}`);
+  console.log(`made  policy ${pol.id} (${pol.patient}, ${pol.discount}%)`);
+}
+
+const clinicians = (
+  await gql(`query($s: String!) { clinicians(storeId: $s) { ... on ClinicianConnector { nodes { id firstName lastName } } } }`, {
+    s: storeId,
+  })
+).clinicians.nodes;
+const clinicianId = (name) => {
+  const c = clinicians.find((x) => `${x.firstName} ${x.lastName}` === name);
+  if (!c) throw new Error(`no clinician "${name}" at ${STORE_CODE}`);
+  return c.id;
+};
+
+for (const rx of PRESCRIPTIONS) {
+  const existing = await gql(
+    `query($s: String!, $r: String!) { invoices(storeId: $s, filter: { type: { equalTo: PRESCRIPTION }, theirReference: { equalTo: $r } }) {
+       ... on InvoiceConnector { nodes { invoiceNumber } } } }`,
+    { s: storeId, r: rx.ref }
+  );
+  if (existing.invoices.nodes[0]) {
+    console.log(`skip  ${rx.ref}: prescription #${existing.invoices.nodes[0].invoiceNumber} exists`);
+    continue;
+  }
+  const id = crypto.randomUUID();
+  const created = await gql(
+    `mutation($s: String!, $i: InsertPrescriptionInput!) { insertPrescription(storeId: $s, input: $i) {
+       __typename ... on InvoiceNode { invoiceNumber } } }`,
+    {
+      s: storeId,
+      i: { id, patientId: patientIds.get(rx.patient), theirReference: rx.ref, ...(rx.clinician ? { clinicianId: clinicianId(rx.clinician) } : {}) },
+    }
+  );
+  if (created.insertPrescription.__typename !== 'InvoiceNode') fail(created, `create ${rx.ref}`);
+  for (const line of rx.lines ?? []) {
+    const r = await gql(
+      `mutation($s: String!, $i: InsertPrescriptionLineInput!) { insertPrescriptionLine(storeId: $s, input: $i) { __typename } }`,
+      { s: storeId, i: { id: crypto.randomUUID(), invoiceId: id, stockLineId: stockLine(line.item, line.batch), numberOfPacks: line.packs, note: line.note } }
+    );
+    if (r.insertPrescriptionLine.__typename !== 'InvoiceLineNode') fail(r, `line ${line.item} on ${rx.ref}`);
+  }
+  if (rx.insurance) {
+    const pol = POLICIES.find((p) => p.id === rx.insurance);
+    // The amount is stored, not derived: the payment window works it out from the total.
+    const total = (
+      await gql(`query($s: String!, $i: String!) { invoice(storeId: $s, id: $i) { ... on InvoiceNode { pricing { totalAfterTax } } } }`, { s: storeId, i: id })
+    ).invoice.pricing.totalAfterTax;
+    const r = await gql(
+      `mutation($s: String!, $i: UpdatePrescriptionInput!) { updatePrescription(storeId: $s, input: $i) { __typename } }`,
+      { s: storeId, i: { id, nameInsuranceJoinId: { value: pol.id }, insuranceDiscountPercentage: pol.discount, insuranceDiscountAmount: Math.round(total * pol.discount) / 100 } }
+    );
+    if (r.updatePrescription.__typename !== 'InvoiceNode') fail(r, `insurance on ${rx.ref}`);
+  }
+  // One status, or a sequence to walk through (Cancelled is only reachable from Verified).
+  for (const status of [rx.status ?? []].flat()) {
+    const r = await gql(
+      `mutation($s: String!, $i: UpdatePrescriptionInput!) { updatePrescription(storeId: $s, input: $i) { __typename } }`,
+      { s: storeId, i: { id, status } }
+    );
+    if (r.updatePrescription.__typename !== 'InvoiceNode') fail(r, `status ${status} on ${rx.ref}`);
+  }
+  console.log(
+    `made  ${rx.ref}: prescription #${created.insertPrescription.invoiceNumber} (${rx.lines?.length ?? 0} lines${rx.status ? `, ${[rx.status].flat().join(' > ')}` : ''})`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Inbound shipments from an external supplier, in each status. Received and
+// Verified add stock, so these only use items no other recipe shows
+// (Captopril, Benzyl penicillin, Cloxacillin): their batch lists elsewhere
+// stay as the outbound and dispensing shots expect.
+
+const INBOUND_SUPPLIER = 'Banner Pharmacaps Ltd';
+const inLines = (n) =>
+  [
+    { item: '031661', batch: 'CPT2406', expiryDate: '2028-06-30', packSize: 100, packs: 10, cost: 4.5, sell: 6.0 },
+    { item: '047288', batch: 'BPN2311', expiryDate: '2027-11-30', packSize: 10, packs: 20, cost: 12.0, sell: 15.5 },
+    { item: '042304', batch: 'CLX2402', expiryDate: '2027-08-31', packSize: 10, packs: 5, cost: 7.8, sell: 9.9 },
+  ].slice(0, n);
+const INBOUND = [
+  { ref: 'docs-in-lines', lines: inLines(3) },
+  { ref: 'docs-in-empty' },
+  { ref: 'docs-in-delivered', lines: inLines(2), status: 'DELIVERED' },
+  { ref: 'docs-in-received', lines: inLines(3), status: ['DELIVERED', 'RECEIVED'] },
+  { ref: 'docs-in-verified', lines: inLines(2), status: ['DELIVERED', 'RECEIVED', 'VERIFIED'] },
+  // One zero-quantity line per item on the list, as after "Add from master list".
+  { ref: 'docs-in-master-list', masterList: 'District Store' },
+  // FEAT issues in foreign currency; Zz Storeless Supplier is its external supplier.
+  { ref: 'docs-in-foreign-currency', store: 'FEAT', supplier: 'Zz Storeless Supplier', currency: 'AUD', lines: inLines(2) },
+  // An automatic (transfer) inbound moved on from Shipped: takes the newest
+  // Shipped transfer from this store-supplier other than #1, which recipes use
+  // as the Shipped example, and tags it with the reference.
+  { ref: 'docs-in-transfer-delivered', transferFrom: 'General Warehouse', status: 'DELIVERED' },
+  { ref: 'docs-in-transfer-received', transferFrom: 'General Warehouse', status: ['DELIVERED', 'RECEIVED'] },
+  // A shipment with an uploaded document, for the Documents tab.
+  { ref: 'docs-in-documents', lines: inLines(1), upload: { name: 'delivery-note-BP-20431.pdf', type: 'application/pdf' } },
+];
+
+/** Attach a small generated file to a record, as the Documents tab's upload does. */
+async function uploadFile(table, recordId, { name, type }) {
+  const pdf = `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n`;
+  const form = new FormData();
+  form.append('files', new Blob([pdf], { type }), name);
+  const res = await fetch(`${BASE}/sync_files/${table}/${recordId}`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: form });
+  if (!res.ok) throw new Error(`upload ${name}: ${res.status} ${await res.text()}`);
+}
+
+const itemIdByCode = new Map();
+async function itemId(code, sid = storeId) {
+  if (!itemIdByCode.has(code)) {
+    const r = await gql(
+      `query($s: String!, $c: String!) { items(storeId: $s, filter: { code: { equalTo: $c } }) { ... on ItemConnector { nodes { id } } } }`,
+      { s: sid, c: code }
+    );
+    const id = r.items.nodes[0]?.id;
+    if (!id) throw new Error(`no item ${code} visible at ${STORE_CODE}`);
+    itemIdByCode.set(code, id);
+  }
+  return itemIdByCode.get(code);
+}
+
+const storeIdFor = async (code) =>
+  code
+    ? (await gql(`query($c: String!) { stores(filter: { code: { equalTo: $c } }) { ... on StoreConnector { nodes { id } } } }`, { c: code }))
+        .stores.nodes[0]?.id
+    : storeId;
+const supplierIdAt = async (sid, name) => {
+  const r = await gql(
+    `query($s: String!, $n: String!) { names(storeId: $s, filter: { isSupplier: true, name: { equalTo: $n } }) { ... on NameConnector { nodes { id } } } }`,
+    { s: sid, n: name }
+  );
+  const id = r.names.nodes[0]?.id;
+  if (!id) throw new Error(`no supplier "${name}" at ${sid}`);
+  return id;
+};
+const setInbound = async (sid, input, what) => {
+  const r = await gql(
+    `mutation($s: String!, $i: UpdateInboundShipmentInput!) { updateInboundShipment(storeId: $s, input: $i) { __typename } }`,
+    { s: sid, i: input }
+  );
+  if (r.updateInboundShipment.__typename !== 'InvoiceNode') fail(r, what);
+};
+
+for (const doc of INBOUND) {
+  const sid = await storeIdFor(doc.store);
+  const existing = await gql(
+    `query($s: String!, $r: String!) { invoices(storeId: $s, filter: { type: { equalTo: INBOUND_SHIPMENT }, theirReference: { equalTo: $r } }) {
+       ... on InvoiceConnector { nodes { invoiceNumber } } } }`,
+    { s: sid, r: doc.ref }
+  );
+  if (existing.invoices.nodes[0]) {
+    console.log(`skip  ${doc.ref}: inbound #${existing.invoices.nodes[0].invoiceNumber} exists`);
+    continue;
+  }
+
+  if (doc.transferFrom) {
+    const transfers = await gql(
+      `query($s: String!, $n: String!) { invoices(storeId: $s, filter: { type: { equalTo: INBOUND_SHIPMENT }, status: { equalTo: SHIPPED }, otherPartyName: { equalTo: $n } }, sort: { key: invoiceNumber, desc: true }) {
+         ... on InvoiceConnector { nodes { id invoiceNumber theirReference } } } }`,
+      { s: sid, n: doc.transferFrom }
+    );
+    const t = transfers.invoices.nodes.find((n) => n.invoiceNumber !== 1 && !n.theirReference?.startsWith('docs-'));
+    if (!t) throw new Error(`no Shipped transfer from ${doc.transferFrom} to use for ${doc.ref}`);
+    // Some e2e transfers are on hold, which blocks any status change.
+    await setInbound(sid, { id: t.id, onHold: false }, `release hold on ${doc.ref}`);
+    for (const status of [doc.status ?? []].flat()) await setInbound(sid, { id: t.id, status }, `status ${status} on ${doc.ref}`);
+    await setInbound(sid, { id: t.id, theirReference: doc.ref }, `reference on ${doc.ref}`);
+    console.log(`made  ${doc.ref}: transfer inbound #${t.invoiceNumber} from ${doc.transferFrom} moved to ${[doc.status].flat().join(' > ')}`);
+    continue;
+  }
+
+  const id = crypto.randomUUID();
+  const created = await gql(
+    `mutation($s: String!, $i: InsertInboundShipmentInput!) { insertInboundShipment(storeId: $s, input: $i) {
+       __typename ... on InvoiceNode { invoiceNumber } } }`,
+    { s: sid, i: { id, otherPartyId: await supplierIdAt(sid, doc.supplier ?? INBOUND_SUPPLIER), theirReference: doc.ref } }
+  );
+  if (created.insertInboundShipment.__typename !== 'InvoiceNode') fail(created, `create ${doc.ref}`);
+  if (doc.currency) {
+    const cur = (await gql(`{ currencies { ... on CurrencyConnector { nodes { id code rate } } } }`)).currencies.nodes.find((c) => c.code === doc.currency);
+    if (!cur) throw new Error(`no currency ${doc.currency}`);
+    await setInbound(sid, { id, currencyId: cur.id, currencyRate: cur.rate }, `currency on ${doc.ref}`);
+  }
+  if (doc.masterList) {
+    const lists = await gql(
+      `query($s: String!, $n: String!) { masterLists(storeId: $s, filter: { name: { equalTo: $n }, existsForStoreId: { equalTo: $s } }) {
+         ... on MasterListConnector { nodes { id } } } }`,
+      { s: sid, n: doc.masterList }
+    );
+    const masterListId = lists.masterLists.nodes[0]?.id;
+    if (!masterListId) throw new Error(`no master list "${doc.masterList}"`);
+    const r = await gql(
+      `mutation($s: String!, $i: AddToShipmentFromMasterListInput!) { addToInboundShipmentFromMasterList(storeId: $s, input: $i) { __typename } }`,
+      { s: sid, i: { shipmentId: id, masterListId } }
+    );
+    if (r.addToInboundShipmentFromMasterList.__typename !== 'InvoiceLineConnector') fail(r, `master list on ${doc.ref}`);
+  }
+  for (const l of doc.lines ?? []) {
+    const r = await gql(
+      `mutation($s: String!, $i: InsertInboundShipmentLineInput!) { insertInboundShipmentLine(storeId: $s, input: $i) { __typename } }`,
+      {
+        s: sid,
+        i: {
+          id: crypto.randomUUID(),
+          invoiceId: id,
+          itemId: await itemId(l.item, sid),
+          batch: l.batch,
+          expiryDate: l.expiryDate,
+          packSize: l.packSize,
+          numberOfPacks: l.packs,
+          costPricePerPack: l.cost,
+          sellPricePerPack: l.sell,
+        },
+      }
+    );
+    if (r.insertInboundShipmentLine.__typename !== 'InvoiceLineNode') fail(r, `line ${l.item} on ${doc.ref}`);
+  }
+  for (const status of [doc.status ?? []].flat()) await setInbound(sid, { id, status }, `status ${status} on ${doc.ref}`);
+  if (doc.upload) await uploadFile('invoice', id, doc.upload);
+  console.log(
+    `made  ${doc.ref}: inbound #${created.insertInboundShipment.invoiceNumber}${doc.store ? ` at ${doc.store}` : ''} (${doc.lines?.length ?? 0} lines${doc.status ? `, ${[doc.status].flat().join(' > ')}` : ''})`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Purchase orders at GRY and the external inbound shipments made from them.
+// docs-po-delivered has two deliveries: docs-in-po-first (received) and
+// docs-in-po (New), so the Delivery status tab shows previous deliveries and
+// what remains. docs-po-open is Sent with nothing delivered, for the
+// "create from purchase order" window.
+
+const PURCHASE_ORDERS = [
+  {
+    ref: 'docs-po-delivered',
+    comment: 'Quarterly antibiotics order',
+    currency: 'AUD', // so the Costs tab shows an editable rate and local figures
+    lines: [
+      { item: '047288', packSize: 10, units: 400, price: 12.0 },
+      { item: '042304', packSize: 10, units: 200, price: 7.8 },
+    ],
+    inbounds: [
+      { ref: 'docs-in-po-first', packs: { '047288': 20, '042304': 10 }, status: ['DELIVERED', 'RECEIVED'] },
+      { ref: 'docs-in-po', packs: { '047288': 15, '042304': 5 } },
+    ],
+  },
+  { ref: 'docs-po-open', comment: 'Captopril top-up', lines: [{ item: '031661', packSize: 100, units: 2000, price: 4.5 }] },
+];
+
+const setPo = async (input, what) => {
+  const r = await gql(`mutation($s: String!, $i: UpdatePurchaseOrderInput!) { updatePurchaseOrder(storeId: $s, input: $i) { __typename } }`, {
+    s: storeId,
+    i: input,
+  });
+  if (r.updatePurchaseOrder.__typename !== 'IdResponse') fail(r, what);
+};
+const pos = (
+  await gql(`query($s: String!) { purchaseOrders(storeId: $s, page: { first: 500 }) { ... on PurchaseOrderConnector { nodes { id number reference } } } }`, {
+    s: storeId,
+  })
+).purchaseOrders.nodes;
+for (const po of PURCHASE_ORDERS) {
+  let poId = pos.find((p) => p.reference === po.ref)?.id;
+  if (poId) {
+    console.log(`skip  ${po.ref}: purchase order exists`);
+  } else {
+    poId = crypto.randomUUID();
+    const r = await gql(`mutation($s: String!, $i: InsertPurchaseOrderInput!) { insertPurchaseOrder(storeId: $s, input: $i) { __typename } }`, {
+      s: storeId,
+      i: { id: poId, supplierId: await supplierIdAt(storeId, INBOUND_SUPPLIER) },
+    });
+    if (r.insertPurchaseOrder.__typename !== 'IdResponse') fail(r, `create ${po.ref}`);
+    await setPo({ id: poId, reference: po.ref, comment: po.comment }, `reference on ${po.ref}`);
+    if (po.currency) {
+      const cur = (await gql(`{ currencies { ... on CurrencyConnector { nodes { id code rate } } } }`)).currencies.nodes.find((c) => c.code === po.currency);
+      await setPo({ id: poId, currencyId: cur.id, foreignExchangeRate: cur.rate }, `currency on ${po.ref}`);
+    }
+    for (const l of po.lines) {
+      const lr = await gql(
+        `mutation($s: String!, $i: InsertPurchaseOrderLineInput!) { insertPurchaseOrderLine(storeId: $s, input: $i) { __typename } }`,
+        {
+          s: storeId,
+          i: {
+            id: crypto.randomUUID(),
+            purchaseOrderId: poId,
+            itemIdOrCode: l.item,
+            requestedPackSize: l.packSize,
+            requestedNumberOfUnits: l.units,
+            pricePerPackBeforeDiscount: l.price,
+            pricePerPackAfterDiscount: l.price,
+          },
+        }
+      );
+      if (lr.insertPurchaseOrderLine.__typename !== 'IdResponse') fail(lr, `line ${l.item} on ${po.ref}`);
+    }
+    for (const status of ['CONFIRMED', 'SENT']) await setPo({ id: poId, status }, `status ${status} on ${po.ref}`);
+    console.log(`made  ${po.ref}: purchase order (${po.lines.length} lines, Sent)`);
+  }
+
+  for (const inb of po.inbounds ?? []) {
+    const existing = await gql(
+      `query($s: String!, $r: String!) { invoices(storeId: $s, filter: { type: { equalTo: INBOUND_SHIPMENT }, theirReference: { equalTo: $r } }) {
+         ... on InvoiceConnector { nodes { invoiceNumber } } } }`,
+      { s: storeId, r: inb.ref }
+    );
+    if (existing.invoices.nodes[0]) {
+      console.log(`skip  ${inb.ref}: inbound #${existing.invoices.nodes[0].invoiceNumber} exists`);
+      continue;
+    }
+    const id = crypto.randomUUID();
+    const created = await gql(
+      `mutation($s: String!, $i: InsertInboundShipmentInput!) { insertInboundShipmentExternal(storeId: $s, input: $i) { __typename ... on InvoiceNode { invoiceNumber } } }`,
+      {
+        s: storeId,
+        i: { id, otherPartyId: await supplierIdAt(storeId, INBOUND_SUPPLIER), theirReference: inb.ref, purchaseOrderId: poId, insertLinesFromPurchaseOrder: true },
+      }
+    );
+    if (created.insertInboundShipmentExternal.__typename !== 'InvoiceNode') fail(created, `create ${inb.ref}`);
+    // A shipment made from a purchase order is an "external" inbound shipment,
+    // with its own line and status mutations. Lines come from the order; give each this delivery's quantity, a batch and an expiry.
+    const lines = (
+      await gql(`query($s: String!, $i: String!) { invoice(storeId: $s, id: $i) { ... on InvoiceNode { lines { nodes { id item { code } } } } } }`, {
+        s: storeId,
+        i: id,
+      })
+    ).invoice.lines.nodes;
+    for (const line of lines) {
+      const spec = inLines(3).find((x) => x.item === line.item.code);
+      const r = await gql(
+        `mutation($s: String!, $i: UpdateInboundShipmentLineInput!) { updateInboundShipmentExternalLine(storeId: $s, input: $i) { __typename } }`,
+        {
+          s: storeId,
+          i: { id: line.id, numberOfPacks: inb.packs[line.item.code] ?? 0, batch: `${spec.batch}-${inb.ref.endsWith("first") ? "A" : "B"}`, expiryDate: { value: spec.expiryDate } },
+        }
+      );
+      if (r.updateInboundShipmentExternalLine.__typename !== 'InvoiceLineNode') fail(r, `line ${line.item.code} on ${inb.ref}`);
+    }
+    for (const status of [inb.status ?? []].flat()) {
+      const r = await gql(
+        `mutation($s: String!, $i: UpdateInboundShipmentInput!) { updateInboundShipmentExternal(storeId: $s, input: $i) { __typename } }`,
+        { s: storeId, i: { id, status } }
+      );
+      if (r.updateInboundShipmentExternal.__typename !== 'InvoiceNode') fail(r, `status ${status} on ${inb.ref}`);
+    }
+    console.log(`made  ${inb.ref}: inbound #${created.insertInboundShipmentExternal.invoiceNumber} from ${po.ref} (${lines.length} lines${inb.status ? `, ${[inb.status].flat().join(' > ')}` : ''})`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Internal orders at FEAT, which has "manually link internal order to inbound
+// shipment" on (GRY has it off). docs-io-linked is Sent and has an inbound
+// shipment linked to it (docs-in-linked); docs-io-open is Sent and unlinked,
+// for the link window shown when a shipment is created.
+
+const FEAT_ID = await storeIdFor('FEAT');
+const INTERNAL_ORDERS = [
+  { ref: 'docs-io-linked', supplier: 'General Warehouse', lines: { '030453': 200, '088882': 100, '030062': 150 }, inbound: 'docs-in-linked' },
+  { ref: 'docs-io-open', supplier: 'General Warehouse', lines: { '042744': 80, '050457': 30 } },
+];
+for (const io of INTERNAL_ORDERS) {
+  const found = await gql(
+    `query($s: String!, $r: String!) { requisitions(storeId: $s, filter: { type: { equalTo: REQUEST }, theirReference: { equalTo: $r } }) {
+       ... on RequisitionConnector { nodes { id requisitionNumber } } } }`,
+    { s: FEAT_ID, r: io.ref }
+  );
+  let reqId = found.requisitions.nodes[0]?.id;
+  const supplierId = await supplierIdAt(FEAT_ID, io.supplier);
+  if (reqId) {
+    console.log(`skip  ${io.ref}: internal order #${found.requisitions.nodes[0].requisitionNumber} exists`);
+  } else {
+    reqId = crypto.randomUUID();
+    const r = await gql(
+      `mutation($s: String!, $i: InsertRequestRequisitionInput!) { insertRequestRequisition(storeId: $s, input: $i) { __typename ... on RequisitionNode { requisitionNumber } } }`,
+      { s: FEAT_ID, i: { id: reqId, otherPartyId: supplierId, theirReference: io.ref, minMonthsOfStock: 0, maxMonthsOfStock: 3 } }
+    );
+    if (r.insertRequestRequisition.__typename !== 'RequisitionNode') fail(r, `create ${io.ref}`);
+    for (const [code, qty] of Object.entries(io.lines)) {
+      const lineId = crypto.randomUUID();
+      const lr = await gql(
+        `mutation($s: String!, $i: InsertRequestRequisitionLineInput!) { insertRequestRequisitionLine(storeId: $s, input: $i) { __typename } }`,
+        { s: FEAT_ID, i: { id: lineId, requisitionId: reqId, itemId: await itemId(code, FEAT_ID) } }
+      );
+      if (lr.insertRequestRequisitionLine.__typename !== 'RequisitionLineNode') fail(lr, `line ${code} on ${io.ref}`);
+      const ur = await gql(
+        `mutation($s: String!, $i: UpdateRequestRequisitionLineInput!) { updateRequestRequisitionLine(storeId: $s, input: $i) { __typename } }`,
+        { s: FEAT_ID, i: { id: lineId, requestedQuantity: qty } }
+      );
+      if (ur.updateRequestRequisitionLine.__typename !== 'RequisitionLineNode') fail(ur, `quantity ${code} on ${io.ref}`);
+    }
+    const sr = await gql(
+      `mutation($s: String!, $i: UpdateRequestRequisitionInput!) { updateRequestRequisition(storeId: $s, input: $i) { __typename } }`,
+      { s: FEAT_ID, i: { id: reqId, status: 'SENT' } }
+    );
+    if (sr.updateRequestRequisition.__typename !== 'RequisitionNode') fail(sr, `send ${io.ref}`);
+    console.log(`made  ${io.ref}: internal order #${r.insertRequestRequisition.requisitionNumber} at FEAT (${Object.keys(io.lines).length} lines, Sent)`);
+  }
+
+  if (io.inbound) {
+    const existing = await gql(
+      `query($s: String!, $r: String!) { invoices(storeId: $s, filter: { type: { equalTo: INBOUND_SHIPMENT }, theirReference: { equalTo: $r } }) {
+         ... on InvoiceConnector { nodes { invoiceNumber } } } }`,
+      { s: FEAT_ID, r: io.inbound }
+    );
+    if (existing.invoices.nodes[0]) {
+      console.log(`skip  ${io.inbound}: inbound #${existing.invoices.nodes[0].invoiceNumber} exists`);
+    } else {
+      const r = await gql(
+        `mutation($s: String!, $i: InsertInboundShipmentInput!) { insertInboundShipment(storeId: $s, input: $i) { __typename ... on InvoiceNode { invoiceNumber } } }`,
+        { s: FEAT_ID, i: { id: crypto.randomUUID(), otherPartyId: supplierId, theirReference: io.inbound, requisitionId: reqId } }
+      );
+      if (r.insertInboundShipment.__typename !== 'InvoiceNode') fail(r, `create ${io.inbound}`);
+      console.log(`made  ${io.inbound}: inbound #${r.insertInboundShipment.invoiceNumber} at FEAT linked to ${io.ref}`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// An outbound shipment in a foreign currency: FEAT issues in foreign currency,
+// and E2E Facility Customer is joined to FEAT by tools/overlay.json (a
+// currency can only be chosen for a customer that is not a store). FEAT has
+// no stock of its own, so a verified inbound (docs-feat-stock) supplies it.
+
+const featStock = 'docs-feat-stock';
+{
+  const have = await gql(
+    `query($s: String!, $r: String!) { invoices(storeId: $s, filter: { type: { equalTo: INBOUND_SHIPMENT }, theirReference: { equalTo: $r } }) {
+       ... on InvoiceConnector { nodes { id } } } }`,
+    { s: FEAT_ID, r: featStock }
+  );
+  if (have.invoices.nodes[0]) console.log(`skip  ${featStock}: exists`);
+  else {
+    const id = crypto.randomUUID();
+    const r = await gql(`mutation($s: String!, $i: InsertInboundShipmentInput!) { insertInboundShipment(storeId: $s, input: $i) { __typename } }`, {
+      s: FEAT_ID,
+      i: { id, otherPartyId: await supplierIdAt(FEAT_ID, 'Zz Storeless Supplier'), theirReference: featStock },
+    });
+    if (r.insertInboundShipment.__typename !== 'InvoiceNode') fail(r, `create ${featStock}`);
+    for (const l of inLines(2)) {
+      const lr = await gql(`mutation($s: String!, $i: InsertInboundShipmentLineInput!) { insertInboundShipmentLine(storeId: $s, input: $i) { __typename } }`, {
+        s: FEAT_ID,
+        i: { id: crypto.randomUUID(), invoiceId: id, itemId: await itemId(l.item, FEAT_ID), batch: `${l.batch}-F`, expiryDate: l.expiryDate, packSize: l.packSize, numberOfPacks: l.packs * 4, costPricePerPack: l.cost, sellPricePerPack: l.sell },
+      });
+      if (lr.insertInboundShipmentLine.__typename !== 'InvoiceLineNode') fail(lr, `line ${l.item} on ${featStock}`);
+    }
+    for (const status of ['DELIVERED', 'RECEIVED', 'VERIFIED']) await setInbound(FEAT_ID, { id, status }, `status ${status} on ${featStock}`);
+    console.log(`made  ${featStock}: verified inbound at FEAT (stock for docs-foreign-currency)`);
+  }
+
+  const ref = 'docs-foreign-currency';
+  const ob = await gql(
+    `query($s: String!, $r: String!) { invoices(storeId: $s, filter: { type: { equalTo: OUTBOUND_SHIPMENT }, theirReference: { equalTo: $r } }) {
+       ... on InvoiceConnector { nodes { invoiceNumber } } } }`,
+    { s: FEAT_ID, r: ref }
+  );
+  if (ob.invoices.nodes[0]) console.log(`skip  ${ref}: outbound #${ob.invoices.nodes[0].invoiceNumber} exists`);
+  else {
+    const customer = (
+      await gql(`query($s: String!) { names(storeId: $s, filter: { isCustomer: true, name: { equalTo: "E2E Facility Customer" } }) { ... on NameConnector { nodes { id } } } }`, {
+        s: FEAT_ID,
+      })
+    ).names.nodes[0]?.id;
+    if (!customer) throw new Error('E2E Facility Customer is not joined to FEAT: is tools/overlay.json applied?');
+    const id = crypto.randomUUID();
+    const r = await gql(
+      `mutation($s: String!, $i: InsertOutboundShipmentInput!) { insertOutboundShipment(storeId: $s, input: $i) { __typename ... on InvoiceNode { invoiceNumber } } }`,
+      { s: FEAT_ID, i: { id, otherPartyId: customer, theirReference: ref } }
+    );
+    if (r.insertOutboundShipment.__typename !== 'InvoiceNode') fail(r, `create ${ref}`);
+    const cur = (await gql(`{ currencies { ... on CurrencyConnector { nodes { id code rate } } } }`)).currencies.nodes.find((c) => c.code === 'AUD');
+    const ur = await gql(`mutation($s: String!, $i: UpdateOutboundShipmentInput!) { updateOutboundShipment(storeId: $s, input: $i) { __typename } }`, {
+      s: FEAT_ID,
+      i: { id, currencyId: cur.id, currencyRate: cur.rate },
+    });
+    if (ur.updateOutboundShipment.__typename !== 'InvoiceNode') fail(ur, `currency on ${ref}`);
+    const featLines = (
+      await gql(`query($s: String!) { stockLines(storeId: $s, filter: { hasPacksInStore: true }) { ... on StockLineConnector { nodes { id batch item { code } } } } }`, {
+        s: FEAT_ID,
+      })
+    ).stockLines.nodes.filter((l) => l.batch?.endsWith('-F'));
+    for (const [i, sl] of featLines.entries()) {
+      const lr = await gql(`mutation($s: String!, $i: InsertOutboundShipmentLineInput!) { insertOutboundShipmentLine(storeId: $s, input: $i) { __typename } }`, {
+        s: FEAT_ID,
+        i: { id: crypto.randomUUID(), invoiceId: id, stockLineId: sl.id, numberOfPacks: i ? 6 : 3 },
+      });
+      if (lr.insertOutboundShipmentLine.__typename !== 'InvoiceLineNode') fail(lr, `line ${sl.item.code} on ${ref}`);
+    }
+    console.log(`made  ${ref}: outbound #${r.insertOutboundShipment.invoiceNumber} at FEAT in AUD (${featLines.length} lines)`);
+  }
 }

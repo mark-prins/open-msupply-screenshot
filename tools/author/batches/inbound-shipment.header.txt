@@ -1,0 +1,11 @@
+Inbound shipment screenshots for the new (Solid) web client.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/inbound-shipment.md) and reviewed
+against the old images, 2026-12-05. The comment above each shot is its review status and note.
+
+These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the
+e2e reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server:
+store GRY, FEAT for foreign currency and internal-order linking. The docs-in-*, docs-po-* and
+docs-io-* records come from the seed.
+
+Known failures: is-edit-keyboard-shortcuts shows a feature the new client dropped.

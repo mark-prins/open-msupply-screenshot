@@ -128,7 +128,7 @@ the capture can race the dialog's render.
 | `fill: {selector, text}` | type into a field |
 | `select: {selector, option}` | open a dropdown, then click `option` inside its `[role="menu"]` |
 | `check: '<selector>'` | tick a checkbox |
-| `press: Escape` | press a key |
+| `press: Escape` | press a key. Avoid `Enter` inside a dialog: line editors treat it as Save |
 | `waitFor: '<selector>'` | wait until visible |
 | `waitForHidden: '<selector>'` | wait until gone |
 | `networkIdle: true` | wait for in-flight requests to finish — use after a click that loads data |
@@ -362,24 +362,41 @@ importer never touches `shots/` itself.
 
 ## Local server (recommended)
 
-The Open mSupply monorepo's e2e harness boots a throwaway sqlite server and the
-Solid frontend, restores the committed e2e reference datafile and seeds stock
-and documents through the API. Identical data every run, no demo outages, and
-shots that open dialogs or tick rows cannot disturb anyone.
+`tools/local-stack.sh` boots a throwaway sqlite server and the Solid frontend
+from the Open mSupply monorepo (default `~/GitHub/open-msupply-internal`, or
+`OMS_DIR`), with the e2e reference data plus a docs overlay, and seeds it.
+Identical data every run, no demo outages, and shots that open dialogs or tick
+rows cannot disturb anyone.
 
 ```bash
-cd ../open-msupply-internal/frontend
-KEEP_SERVER=1 E2E_SERVERS=1 E2E_RUN_TAG=docshots pnpm e2e:local browser-warning
-# prints: server http://localhost:<port>, FE http://localhost:<fe-port> left running
+tools/local-stack.sh              # server :9984, front end :3142; Ctrl+C stops and deletes it
 ```
 
-Then, in this repo, with the e2e datafile's own login (`Admin` / `pass`, store `GRY`):
+In order, it:
+
+1. merges [`tools/overlay.json`](tools/overlay.json) onto a **copy** of the
+   monorepo's `server/data/e2e` datafile, with the monorepo's own
+   `scripts/e2e/apply-overlay.mjs`. The overlay holds the central data the API
+   cannot create (insurance providers, a name joined to a store). The shared
+   datafile is never changed, so the e2e suites never see the overlay;
+2. restores the copy into its own database (dates refreshed to today, sync off);
+3. starts the server and the frontend (the e2e runner's cached server build
+   when there is one for the current source, else `cargo build`);
+4. runs the e2e suites' `data-setup` project (the stock and documents the
+   suites expect), then `tools/seed-docs.mjs`.
+
+`SERVER_PORT` / `FE_PORT` move it (the server also takes the port after its
+own); `NO_SEED=1` skips step 4. Logs are in `work/stack-logs/`. Then, in
+another terminal, with the e2e datafile's login (`Admin` / `pass`, store `GRY`):
 
 ```bash
-export OMS_URL=http://localhost:<fe-port> OMS_USERNAME=Admin OMS_PASSWORD=pass
-node tools/seed-docs.mjs          # documents the screenshots need; safe to re-run
-yarn shoot --file shots/distribution.yaml --lang en
+export OMS_URL=http://localhost:3142 OMS_USERNAME=Admin OMS_PASSWORD=pass
+yarn shoot --file shots/inbound-shipment.yaml --lang en
 ```
+
+Add store-local records (shipments, orders, policies, uploads) to
+`tools/seed-docs.mjs`; add to the overlay only what the API cannot make, with a
+`why` on each entry.
 
 `tools/seed-docs.mjs` adds the records the e2e seed does not have, each tagged
 with a `docs-…` reference so a recipe can open it with
@@ -392,7 +409,41 @@ outbound shipments at GRY:
 | `docs-picked` | Picked, two lines |
 | `docs-master-list` | New, one placeholder line per District Store master-list item |
 
-Add to its `OUTBOUND` list as shots need more.
+And at GRY, which is a dispensary-mode store: patients `DOCS-PAT-01`–`04` with
+realistic names, and prescriptions (route `dispensary/prescription`):
+
+| Reference | State |
+|---|---|
+| `docs-rx-lines` | Picked, three lines (adding lines moves a prescription to Picked) |
+| `docs-rx-empty` | New, no clinician, no lines |
+| `docs-rx-picked` / `docs-rx-verified` / `docs-rx-cancelled` | in that status |
+| `docs-rx-patient-changed` / `docs-rx-clinician-changed` | the result of a header-picker change, which saves at once |
+
+And inbound shipments (route `replenishment/inbound-shipment`), from the external
+supplier Banner Pharmacaps Ltd unless noted. Receiving adds stock, so these use
+only items no other recipe shows:
+
+| Reference | State |
+|---|---|
+| `docs-in-lines` / `docs-in-empty` | New, three lines / no lines |
+| `docs-in-delivered` / `docs-in-received` / `docs-in-verified` | in that status |
+| `docs-in-master-list` | New, one zero-pack line per District Store item |
+| `docs-in-foreign-currency` | at **FEAT**, from Zz Storeless Supplier, in AUD |
+| `docs-in-transfer-delivered` | an e2e transfer from General Warehouse, taken off hold and moved to Delivered |
+| `docs-in-transfer-received` | another such transfer, moved to Received |
+| `docs-in-documents` | New, one line, one uploaded PDF |
+| `docs-in-po-first` / `docs-in-po` | external inbound shipments made from the Sent purchase order `docs-po-delivered`: Received, and New |
+| `docs-in-linked` | at **FEAT**, from General Warehouse, linked to the Sent internal order `docs-io-linked` |
+
+Also: purchase order `docs-po-open` (Sent, nothing delivered) at GRY; internal
+order `docs-io-open` (Sent, unlinked) at FEAT; outbound `docs-foreign-currency`
+at FEAT, to E2E Facility Customer in AUD; insurance policies for DOCS-PAT-03
+(two) and DOCS-PAT-04, applied on `docs-rx-verified`; directions on two
+`docs-rx-lines` lines; and throwaway prescriptions `docs-rx-delete-1`, `-2` and
+`docs-rx-delete-line`, which the delete-result recipes delete (rerun the seed
+to make them again).
+
+Add to its lists (`OUTBOUND`, `PRESCRIPTIONS`, `INBOUND`, `PURCHASE_ORDERS`, `INTERNAL_ORDERS` and so on) as shots need more.
 
 Known data limits: names are e2e test data (`E2E Facility Customer`,
 `Zz E2E Items …`, batches `e2e-…`), and the footer shows a growing
@@ -406,6 +457,12 @@ Known data limits: names are e2e test data (`E2E Facility Customer`,
   catalogue entry, the docs text around the image, the old image's path).
 - `BRIEF.md` is the instruction file an authoring agent follows.
 - `contact-sheet.mjs <batch dir>` builds an old-versus-new review page.
+- `batches/<batch>.md` holds per-batch notes (store, seeded records, version
+  differences) an agent reads after the brief.
+- `bundle.mjs --include-done` also bundles shots that already have a recipe,
+  with that recipe attached, for porting.
+- `promote.mjs <batch dir> shots/<file>.yaml --header <file>` merges a batch's
+  recipes into one shot file, with each shot's review note as a comment.
 
 ## Which server
 

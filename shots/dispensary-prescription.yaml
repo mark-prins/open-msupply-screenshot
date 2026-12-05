@@ -1,0 +1,1461 @@
+# Dispensary prescription (Dispensing) screenshots for the new (Solid) web client.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/prescription.md) and reviewed
+# against the old images, 2026-12-04. The comment above each shot is its review status and note.
+# Includes ports of the 15 prescription shots that were verified against the demo server in
+# shots/dispensary.yaml (now removed from there).
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the
+# e2e reference data plus tools/overlay.json, which adds the insurance providers, then
+# tools/seed-docs.mjs): store GRY, patients DOCS-PAT-01..04, prescriptions docs-rx-*.
+# `file:` paths point at content/docs/dispensary/dispensing/images/, where the images moved.
+
+# Known failures: the two delete-result shots (prescription-delete-step-3,
+# prescription-delete-lines-step-3) are manual: the new client shows no notification after a
+# delete, so there is nothing to capture. They delete the throwaway docs-rx-delete-* records.
+# Prescribed quantity needs editPrescribedQuantityOnPrescription on at GRY, which would add the
+# field to every dispensing line editor shot; backdate stock levels needs a stock history seed.
+
+shots:
+  # partial: Nav now has both Prescriptions (prescription requests) and Dispensing; the docs image
+  # belongs to the Dispensing page, so the arrow points at Dispensing (dispensary/prescription redirects
+  # to dispensary/dispensing). The arrow tail is slightly clipped at the drawer's right edge: with pad 0
+  # there is nowhere inside the drawer to start it, since the nav button and its label span are both
+  # full width.
+  - id: goto-prescriptions
+    file: content/docs/v2/dispensary/dispensing/images/goto_prescriptions.png
+    route: dispensary/prescription
+    region: nav
+    store: GRY
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-dispensary/dispensing"] > span'
+        from: below-right
+        length: 70
+    pad: {top: 0, right: 0, bottom: 0, left: 0}
+    tags:
+      - dispensary
+
+  # ok: Filter bar with the Add filter menu open (Status, Reference, Invoice number), clipped to the
+  # union of the toolbar and the menu. The new UI shows Name and Dispensed date as standing chips rather
+  # than as menu entries, and the top of the table shows under the menu.
+  - id: prescription-filters
+    file: content/docs/v2/dispensary/dispensing/images/prescription_filters.png
+    route: dispensary/prescription
+    region: filter-bar
+    clip:
+      - 'div[class^="_toolbar_"]:has([data-testid="filters-menu"])'
+      - '[role="menu"]'
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[role="menu"], [popover]:popover-open'
+    tags:
+      - dispensary
+
+  # ok: Two seeded rows selected (docs-rx-picked and docs-rx-empty, chosen by reference) with an arrow
+  # to Delete in the selection footer. Full window, as in the old image. The footer shows a changing
+  # 'records queued' count.
+  - id: prescription-delete-step-1
+    file: content/docs/v2/dispensary/dispensing/images/prescription_delete_step_1.png
+    route: dispensary/prescription
+    region: full
+    store: GRY
+    steps:
+      - selectRows:
+          count: 2
+          where: '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-matches("^docs-rx-(empty|picked)$"))'
+      - waitFor: '[data-testid="delete-lines-button"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="delete-lines-button"]'
+        from: above-right
+        length: 100
+    tags:
+      - dispensary
+
+  # ok: Same selection, with the Are you sure? confirmation open (this will permanently remove 2
+  # dispensing records). Left unconfirmed.
+  - id: prescription-delete-step-2
+    file: content/docs/v2/dispensary/dispensing/images/prescription_delete_step_2.png
+    route: dispensary/prescription
+    region: full
+    store: GRY
+    steps:
+      - selectRows:
+          count: 2
+          where: '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-matches("^docs-rx-(empty|picked)$"))'
+      - waitFor: '[data-testid="delete-lines-button"]'
+      - click: '[data-testid="delete-lines-button"]'
+      - waitFor: dialog[open]
+    tags:
+      - dispensary
+
+  # failed: Recipe selected docs-rx-delete-1/2, deleted and confirmed (verified: rows gone, seed rerun
+  # recreated them as #12/#13), but the new client shows no notification at all:
+  # DeletePrescriptionsAction just clears the selection and refetches. The 'Deleted 2 prescriptions'
+  # toast does not exist; docs step 3 ('A notification confirms how many...') needs rewording. Recipe
+  # kept with capture: manual.
+  - id: prescription-delete-step-3
+    capture: manual
+    file: content/docs/v2/dispensary/dispensing/images/prescription_delete_step_3.png
+    route: dispensary/prescription
+    region: full
+    store: GRY
+    steps:
+      - selectRows:
+          count: 2
+          where: '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-matches("^docs-rx-delete-[12]$"))'
+      - waitFor: '[data-testid="delete-lines-button"]'
+      - click: '[data-testid="delete-lines-button"]'
+      - waitFor: '[data-testid="confirmation-modal-ok"]'
+      - click: '[data-testid="confirmation-modal-ok"]'
+      - waitForHidden: '[data-testid="confirmation-modal"]'
+      - wait: 300
+    tags:
+      - dispensary
+
+  # ok: Dispensing list with an arrow to New dispensing record. The button is now labelled 'New
+  # dispensing record', which matches the current docs text.
+  - id: click-new-prescription
+    file: content/docs/v2/dispensary/dispensing/images/click_new_prescription.png
+    route: dispensary/prescription
+    region: content
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="new-prescription-button"]'
+        from: below-left
+        length: 100
+    tags:
+      - dispensary
+
+  # ok: The old Create Prescription form (patient dropdown, date, reference, clinician, program) is
+  # gone. New is the Create dispensing record patient search: Last name 'Santos' finds DOCS-PAT-01 Maria
+  # Santos. Choosing a patient creates the record straight away, so there is no Date or Clinician field
+  # here; the docs text needs updating.
+  - id: prescription-new-prescription-name
+    file: content/docs/v2/dispensary/dispensing/images/prescription_new_prescription_name.png
+    route: dispensary/prescription
+    region: modal
+    store: GRY
+    steps:
+      - click: '[data-testid="new-prescription-button"]'
+      - waitFor: '[data-testid="patient-search-dialog"]'
+      - fill:
+          selector: '[data-testid="patient-search-last-name"]'
+          text: Santos
+      - waitFor: '[data-testid="patient-search-dialog"] [data-testid="cell-code"]:text-is("DOCS-PAT-01")'
+      - networkIdle: true
+    tags:
+      - dispensary
+
+  # ok: Last name 'Zylber' gives no matching patients and a 'Create a new one' link (plus New patient in
+  # the header, and an empty At other stores section), in place of the old 'New Patient' dropdown
+  # option.
+  - id: prescription-new-prescription-no-match
+    file: content/docs/v2/dispensary/dispensing/images/prescription_new_prescription_no_match.png
+    route: dispensary/prescription
+    region: modal
+    store: GRY
+    steps:
+      - click: '[data-testid="new-prescription-button"]'
+      - waitFor: '[data-testid="patient-search-dialog"]'
+      - fill:
+          selector: '[data-testid="patient-search-last-name"]'
+          text: Zylber
+      - waitFor: '[data-testid="nothing-here-create-button"]'
+      - networkIdle: true
+    tags:
+      - dispensary
+
+  # partial: The New patient form (create-patient-modal) opened from a no-match search, prefilled with
+  # Anna Zylber, showing the 'No existing patients with this name' duplicate check and Save & dispense.
+  # The old 3-step wizard (Create patient / Search results / Patient details) is gone. The generated
+  # Code (GRY000N) goes up on every run, so it differs between captures and languages. region: modal
+  # picked the wrong dialog (see gaps), so this recipe uses clip.
+  - id: prescription-new-prescription-create-patient
+    file: content/docs/v2/dispensary/dispensing/images/prescription_new_prescription_create_patient.png
+    route: dispensary/prescription
+    region: modal
+    clip: '[data-testid="create-patient-modal"]'
+    store: GRY
+    steps:
+      - click: '[data-testid="new-prescription-button"]'
+      - waitFor: '[data-testid="patient-search-dialog"]'
+      - fill:
+          selector: '[data-testid="patient-search-first-name"]'
+          text: Anna
+      - fill:
+          selector: '[data-testid="patient-search-last-name"]'
+          text: Zylber
+      - waitFor: '[data-testid="nothing-here-create-button"]'
+      - click: '[data-testid="nothing-here-create-button"]'
+      - waitFor: '[data-testid="create-patient-modal"]'
+      - networkIdle: true
+      - blur: true
+    tags:
+      - dispensary
+
+  # ok: Detail field row of docs-rx-empty (New, James Okoro): the Patient field with the edit pencil,
+  # Clinician, Date and Program, padded 12px. The breadcrumb title ('Prescriptions / 3' in the old
+  # image) is not in this region; switch to content-top if a reviewer wants it.
+  - id: prescription-change-patient-step-1
+    file: content/docs/v2/dispensary/dispensing/images/prescription_change_patient_step_1.png
+    route: dispensary/prescription
+    region: detail-header
+    pad: {top: 12, right: 12, bottom: 12, left: 12}
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="prescription-patient"]'
+    tags:
+      - dispensary
+  # ok: Port: the demo's inline patient dropdown is now the patient-search dialog (region modal), opened
+  # from prescription-patient on docs-rx-empty and searching last name 'Fis' (one row, Lena Fischer,
+  # 'Changing from Okoro, James'). Wider than the old 640px header crop because it is a dialog now.
+  - id: prescription-change-patient-step-2
+    file: content/docs/v2/dispensary/dispensing/images/prescription_change_patient_step_2.png
+    route: dispensary/prescription
+    region: modal
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="prescription-patient"]'
+      - waitFor: '[data-testid="patient-search-dialog"]'
+      - fill: {selector: '[data-testid="patient-search-last-name"]', text: Fis}
+      - waitFor: '[data-testid="patient-search-dialog"] [data-testid="table-row"]'
+      - networkIdle: true
+    tags:
+      - dispensary
+
+  # ok: Now opens a seeded record that already holds the chosen value (docs-rx-patient-changed: James
+  # Okoro replaced by Lena Fischer, still New), so it follows on from step 2. The prescription number
+  # still differs from step 2. (Previously: partial, showed docs-rx-picked.)
+  - id: prescription-change-patient-step-3
+    file: content/docs/v2/dispensary/dispensing/images/prescription_change_patient_step_3.png
+    route: dispensary/prescription
+    clip:
+      - 'div[class^="_page_"] > div[class^="_main_"] > header nav[class^="_breadcrumb_"]'
+      - 'div[class^="_page_"] > div[class^="_main_"] > header div[class^="_row_"] > div:has([data-testid="prescription-patient"])'
+      - 'div[class^="_page_"] > div[class^="_main_"] > header div[class^="_row_"] > div:has([data-testid="clinician-select"])'
+    pad: {top: 12, right: 16, bottom: 16, left: 16}
+    hide: '[data-testid="page-header-buttons"]'
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-patient-changed}} # already holds the value step 2 chooses
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="prescription-patient"]'
+      - networkIdle: true
+    tags:
+      - dispensary
+
+  # ok: Port: crop is now breadcrumb + Patient + Clinician fields (header buttons hidden), arrow to
+  # edit-patient-button kept but with extra bottom pad so it is not cut off; the tab strip shows below.
+  # Header fields sit side by side in the new UI rather than stacked.
+  - id: prescription-edit-patient-step-1
+    file: content/docs/v2/dispensary/dispensing/images/prescription_edit_patient_step_1.png
+    route: dispensary/prescription
+    clip:
+      - 'div[class^="_page_"] > div[class^="_main_"] > header nav[class^="_breadcrumb_"]'
+      - 'div[class^="_page_"] > div[class^="_main_"] > header div[class^="_row_"] > div:has([data-testid="prescription-patient"])'
+      - 'div[class^="_page_"] > div[class^="_main_"] > header div[class^="_row_"] > div:has([data-testid="clinician-select"])'
+    pad: {top: 12, right: 16, bottom: 64, left: 16}
+    hide: '[data-testid="page-header-buttons"]'
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="edit-patient-button"]'
+      - networkIdle: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="edit-patient-button"]'
+        from: below-left
+        length: 50
+    tags:
+      - dispensary
+
+  # ok: Port: edit-patient-modal for James Okoro. New form has Identifiers/Patient
+  # details/Contact/Status sections and a Custom fields tab instead of Insurance; Cancel, View patient,
+  # Save footer matches the docs alt text.
+  - id: prescription-edit-patient-step-2
+    file: content/docs/v2/dispensary/dispensing/images/prescription_edit_patient_step_2.png
+    route: dispensary/prescription
+    region: modal
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="edit-patient-button"]'
+      - waitFor: '[data-testid="edit-patient-modal"]'
+      - networkIdle: true
+    tags:
+      - dispensary
+
+  # ok: No Create Prescription modal in the new client, so this is the clinician picker in the
+  # dispensing header (docs-rx-empty) with 'Mas' typed: Mason, Max / Mason, Mo and Create clinician.
+  # Typed a filter because the unfiltered list starts with e2e Zzfiller clinicians. Crop includes a
+  # strip of the lines table under the popup.
+  - id: clinicians-search-new-prescription
+    file: content/docs/v2/dispensary/dispensing/images/clinicians_search_new_prescription.png
+    route: dispensary/prescription
+    clip:
+      - 'div[class^="_page_"] > div[class^="_main_"] > header nav[class^="_breadcrumb_"]'
+      - 'div[class^="_page_"] > div[class^="_main_"] > header div[class^="_row_"] > div:has([data-testid="prescription-patient"])'
+      - 'div[class^="_page_"] > div[class^="_main_"] > header div[class^="_row_"] > div:has([data-testid="clinician-select"])'
+      - 'div[class*="_content_"]:has(> div[class*="_listboxFooter_"])'
+    pad: {top: 12, right: 16, bottom: 16, left: 16}
+    hide: '[data-testid="page-header-buttons"]'
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - fill: {selector: '[data-testid="clinician-select"]', text: Mas}
+      - waitFor: '[data-testid="create-clinician-button"]'
+      - networkIdle: true
+    tags:
+      - dispensary
+
+  # ok: Port: create-clinician-modal opened from the header clinician picker (not from a Create
+  # Prescription modal, which no longer exists). Same fields as the old form; Save instead of Create.
+  # Blurred to drop the Code focus ring.
+  - id: clinicians-create-from-new-prescription
+    file: content/docs/v2/dispensary/dispensing/images/clinicians_create_from_new_prescription.png
+    route: dispensary/prescription
+    region: modal
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="clinician-select"]'
+      - click: '[data-testid="create-clinician-button"]'
+      - waitFor: '[data-testid="create-clinician-modal"]'
+      - blur: true
+    tags:
+      - dispensary
+
+  # ok: Header of docs-rx-lines (Santos, Maria / Aaronson, Amy), crop breadcrumb + Patient + Clinician.
+  # Record is Picked, not New, but the header fields are still editable and status is not shown in the
+  # crop.
+  - id: prescription-change-clinician-step-1
+    file: content/docs/v2/dispensary/dispensing/images/prescription_change_clinician_step_1.png
+    route: dispensary/prescription
+    clip:
+      - 'div[class^="_page_"] > div[class^="_main_"] > header nav[class^="_breadcrumb_"]'
+      - 'div[class^="_page_"] > div[class^="_main_"] > header div[class^="_row_"] > div:has([data-testid="prescription-patient"])'
+      - 'div[class^="_page_"] > div[class^="_main_"] > header div[class^="_row_"] > div:has([data-testid="clinician-select"])'
+    pad: {top: 12, right: 16, bottom: 16, left: 16}
+    hide: '[data-testid="page-header-buttons"]'
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="clinician-select"]'
+      - networkIdle: true
+    tags:
+      - dispensary
+
+  # ok: docs-rx-lines with 'Da' typed into clinician-select: Devi, Dana and Create clinician. Crop is
+  # the union of header fields and the popup, so a strip of the table header shows under it.
+  - id: prescription-change-clinician-step-2
+    file: content/docs/v2/dispensary/dispensing/images/prescription_change_clinician_step_2.png
+    route: dispensary/prescription
+    clip:
+      - 'div[class^="_page_"] > div[class^="_main_"] > header nav[class^="_breadcrumb_"]'
+      - 'div[class^="_page_"] > div[class^="_main_"] > header div[class^="_row_"] > div:has([data-testid="prescription-patient"])'
+      - 'div[class^="_page_"] > div[class^="_main_"] > header div[class^="_row_"] > div:has([data-testid="clinician-select"])'
+      - 'div[class*="_content_"]:has(> div[class*="_listboxFooter_"])'
+    pad: {top: 12, right: 16, bottom: 16, left: 16}
+    hide: '[data-testid="page-header-buttons"]'
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    steps:
+      - fill: {selector: '[data-testid="clinician-select"]', text: Da}
+      - waitFor: '[data-testid="create-clinician-button"]'
+      - networkIdle: true
+    tags:
+      - dispensary
+
+  # ok: Now opens a seeded record that already holds the chosen value (docs-rx-clinician-changed: Maria
+  # Santos with Dana Devi), so it follows on from step 2. The prescription number still differs from
+  # step 2. (Previously: partial, showed docs-rx-picked.)
+  - id: prescription-change-clinician-step-3
+    file: content/docs/v2/dispensary/dispensing/images/prescription_change_clinician_step_3.png
+    route: dispensary/prescription
+    clip:
+      - 'div[class^="_page_"] > div[class^="_main_"] > header nav[class^="_breadcrumb_"]'
+      - 'div[class^="_page_"] > div[class^="_main_"] > header div[class^="_row_"] > div:has([data-testid="prescription-patient"])'
+      - 'div[class^="_page_"] > div[class^="_main_"] > header div[class^="_row_"] > div:has([data-testid="clinician-select"])'
+    pad: {top: 12, right: 16, bottom: 16, left: 16}
+    hide: '[data-testid="page-header-buttons"]'
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-clinician-changed}} # already holds the value step 2 chooses
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="clinician-select"]'
+      - networkIdle: true
+    tags:
+      - dispensary
+  # ok: docs-rx-empty (James Okoro, New, no lines) with the side panel opened, full viewport. The new
+  # panel has more sections (Dispensing details, Patient details, Delete action) than the old one;
+  # header is titled Dispensing. Minutes are an estimate.
+  - id: prescription-created
+    file: content/docs/v2/dispensary/dispensing/images/prescription_created.png
+    route: dispensary/prescription
+    region: full
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - openDetailPanel: true
+      - waitFor: '[data-testid="detail-panel"]'
+      - blur: true
+    tags:
+      - dispensary
+
+  # ok: Clip is the union of add-item-button and open-detail-panel-button, so Print all labels and
+  # History sit between them (the new toolbar order); the old image had Add Item and More side by side.
+  # Minutes are an estimate.
+  - id: prescription-infopanel-more
+    file: content/docs/v2/dispensary/dispensing/images/prescription_infopanel_more.png
+    route: dispensary/prescription
+    region: control
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - blur: true
+    clip: ['[data-testid="add-item-button"]', '[data-testid="open-detail-panel-button"]']
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    tags:
+      - dispensary
+
+  # ok: Panel region with 24px left pad and an arrow at close-detail-panel-button, as in the old image.
+  # Panel sections differ from the old (Dispensing details with Reference, Patient details with
+  # Diagnosis). Minutes are an estimate.
+  - id: prescription-infopanel-open
+    file: content/docs/v2/dispensary/dispensing/images/prescription_infopanel_open.png
+    route: dispensary/prescription
+    region: panel
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - openDetailPanel: true
+      - waitFor: '[data-testid="close-detail-panel-button"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="close-detail-panel-button"]'
+        from: below-left
+        length: 80
+    pad: {top: 0, right: 0, bottom: 0, left: 24}
+    tags:
+      - dispensary
+
+  # ok: Status crumbs of docs-rx-picked: New passed, Picked current (orange), Verified grey. New
+  # styling: current status is orange rather than all passed statuses blue. Minutes are an estimate.
+  - id: prescription-statussequence1
+    file: content/docs/v2/dispensary/dispensing/images/prescription_statussequence1.png
+    route: dispensary/prescription
+    region: control
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-picked}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - blur: true
+    clip: '[data-testid="status-crumbs"]'
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    tags:
+      - dispensary
+
+  # ok: Status crumbs of docs-rx-verified, all three reached, Verified current. Minutes are an estimate.
+  - id: prescription-statussequence2
+    file: content/docs/v2/dispensary/dispensing/images/prescription_statussequence2.png
+    route: dispensary/prescription
+    region: control
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-verified}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - blur: true
+    clip: '[data-testid="status-crumbs"]'
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    tags:
+      - dispensary
+
+  # ok: Hover on status-crumbs of docs-rx-verified, clip is status-history plus crumbs. Popup is now
+  # titled Status history (was Order History); all dates are the seed date. Minutes are an estimate.
+  - id: prescription-statussequence-hover
+    file: content/docs/v2/dispensary/dispensing/images/prescription_statussequence_hover.png
+    route: dispensary/prescription
+    region: control
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-verified}}
+    openFirstRow: true
+    steps:
+      - hover: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="status-history"]'
+    clip: ['[data-testid="status-history"]', '[data-testid="status-crumbs"]']
+    pad: {top: 16, right: 16, bottom: 8, left: 16}
+    tags:
+      - dispensary
+
+  # ok: Content region of docs-rx-empty with an arrow at add-item-button. Toolbar now also has Print all
+  # labels, History and More. Minutes are an estimate.
+  - id: prescription-add-item-button
+    file: content/docs/v2/dispensary/dispensing/images/prescription_add_item_button.png
+    route: dispensary/prescription
+    region: content
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="add-item-button"]'
+        from: below-left
+        length: 80
+    tags:
+      - dispensary
+
+  # partial: Add item dialog on docs-rx-empty with the item search dropdown open. The dialog is narrow
+  # while empty and the dropdown overflows its bottom edge, where the app clips it (about six options
+  # visible); union clip with the listbox does not help because the clipping is in the app. Old image
+  # was a full-page editor with nav. Item 030063 shows test data text (tabs hehe). Minutes are an
+  # estimate.
+  - id: prescription-additem-step-1
+    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_step_1.png
+    route: dispensary/prescription
+    region: modal-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: '[data-testid="add-item-modal"]'
+      - click: '[data-testid="item-search-input"]'
+      - waitFor: '[data-testid="item-option-code"]'
+    clip: ['dialog[open]', 'dialog[open] [role="listbox"]']
+    tags:
+      - dispensary
+  # ok: Add item on docs-rx-empty with 'para' typed: the open item list shows 037020 and 037021
+  # Paracetamol with stock, as in the old image. New editor is a dialog titled Add item, not a full page
+  # with Previous/Next. Minutes estimated (includes first-time DOM exploration).
+  - id: prescription-additem-step-2
+    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_step_2.png
+    route: dispensary/prescription
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: 'para'}
+      - waitFor: '[role="option"] [data-testid="item-option-code"]'
+      - networkIdle: true
+    store: GRY
+    tags: [dispensary]
+
+  # ok: 850804 selected on docs-rx-empty with the Batches grid expanded (it is closed on arrival) and
+  # focus in Issue; Directions shows 'Add a quantity to add directions' instead of an empty field. New
+  # grid adds Activity and On hold columns. Minutes estimated.
+  - id: prescription-additem-step-3
+    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_step_3.png
+    route: dispensary/prescription
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
+      - waitFor: 'dialog[open] [data-testid="issue-field"]'
+      - networkIdle: true
+      # Expand the Batches grid only if closed (skipped-stock banners open it
+      # by themselves); otherwise the click lands on the harmless Directions
+      # heading, which comes later in DOM order.
+      - click: 'dialog[open] [data-testid="accordion-trigger-batches"][aria-expanded="false"], dialog[open] section:last-of-type > h3'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - click: 'dialog[open] [data-testid="issue-field"]'
+    store: GRY
+    tags: [dispensary]
+
+  # ok: Edit line 030062 on docs-rx-lines, crop to the Item section (item field read-only in edit mode,
+  # like the old greyed field). The section is a plain heading, no collapse chevron. Minutes estimated.
+  - id: prescription-item-section
+    file: content/docs/v2/dispensary/dispensing/images/prescription_item_section.png
+    route: dispensary/prescription
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    region: modal-part
+    pad: 12
+    clip: 'dialog[open] section:has([data-testid="item-search-input"])'
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - networkIdle: true
+      - click: '[data-testid="table-row"]:has(:text-is("030062")) [data-testid="cell-itemCode"]'
+      - waitFor: 'dialog[open] [data-testid="issue-field"]'
+      - networkIdle: true
+      - blur: true
+    store: GRY
+    tags: [dispensary]
+
+  # ok: Same 030062 edit line, Quantity section with Issue 10 Tablet and the Batches grid expanded (one
+  # batch). The old image also showed a collapsed Item header above; the new Item section is not
+  # collapsible. Minutes estimated.
+  - id: prescription-qty-section
+    file: content/docs/v2/dispensary/dispensing/images/prescription_qty_section.png
+    route: dispensary/prescription
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    region: modal-part
+    pad: 12
+    clip: 'dialog[open] section:has([data-testid="issue-field"])'
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - networkIdle: true
+      - click: '[data-testid="table-row"]:has(:text-is("030062")) [data-testid="cell-itemCode"]'
+      - waitFor: 'dialog[open] [data-testid="issue-field"]'
+      - networkIdle: true
+      # Expand the Batches grid only if closed (skipped-stock banners open it
+      # by themselves); otherwise the click lands on the harmless Directions
+      # heading, which comes later in DOM order.
+      - click: 'dialog[open] [data-testid="accordion-trigger-batches"][aria-expanded="false"], dialog[open] section:last-of-type > h3'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - blur: true
+    store: GRY
+    tags: [dispensary]
+
+  # failed: prescribed-quantity-field only shows under the store preference
+  # editPrescribedQuantityOnPrescription, which is false at GRY and every store Admin can open. Needs it
+  # seeded on at GRY (note: every other line editor shot at GRY would then show the field too) or on a
+  # second dispensary store with a docs-rx record. Recipe written for 850804, prescribed 10.
+  - id: prescriptions-prescribed-qty
+    file: content/docs/v2/dispensary/dispensing/images/prescriptions_prescribed_qty.png
+    route: dispensary/prescription
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    region: modal-part
+    pad: 12
+    clip: 'dialog[open] section:has([data-testid="issue-field"])'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
+      - waitFor: 'dialog[open] [data-testid="prescribed-quantity-field"]'
+      - fill: {selector: '[data-testid="prescribed-quantity-field"]', text: '10'}
+      - press: Tab
+      - networkIdle: true
+      # Expand the Batches grid only if closed (skipped-stock banners open it
+      # by themselves); otherwise the click lands on the harmless Directions
+      # heading, which comes later in DOM order.
+      - click: 'dialog[open] [data-testid="accordion-trigger-batches"][aria-expanded="false"], dialog[open] section:last-of-type > h3'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - blur: true
+    store: GRY
+    tags: [dispensary]
+
+  # ok: ZZ_ALLOC_MIX with 10 issued: grid shows expired, near-expiry and normal batches with 10 on the
+  # first in-date batch. Dispensing hides held stock, so there is no greyed ON HOLD row as in the old
+  # image; Activity/On hold columns are empty. Minutes estimated.
+  - id: prescription-additem-listofbatches
+    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_listofbatches.png
+    route: dispensary/prescription
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    region: modal-part
+    pad: 12
+    clip: 'dialog[open] div[class^="_root_"]:has(> div[class^="_tableArea_"])'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_MIX'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_MIX"))'
+      - waitFor: 'dialog[open] [data-testid="issue-field"]'
+      - fill: {selector: '[data-testid="issue-field"]', text: '10'}
+      - press: Tab
+      - networkIdle: true
+      # Expand the Batches grid only if closed (skipped-stock banners open it
+      # by themselves); otherwise the click lands on the harmless Directions
+      # heading, which comes later in DOM order.
+      - click: 'dialog[open] [data-testid="accordion-trigger-batches"][aria-expanded="false"], dialog[open] section:last-of-type > h3'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - blur: true
+    store: GRY
+    tags: [dispensary]
+
+  # ok: 201116 with 20 issued: expired-stock info banner (now inside the Quantity section, not above
+  # it), expired batch at 0 and all 20 from the in-date batch. Docs text says 1000 units and an on-hold
+  # batch; on-hold stock is hidden in dispensing, so the docs wording needs updating. ZZ_ALLOC_MIX was
+  # too tall to fit in the dialog scroll area. Minutes estimated.
+  - id: prescription-additem-1
+    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_1.png
+    route: dispensary/prescription
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    region: modal-part
+    pad: 12
+    clip: 'dialog[open] section:has([data-testid="issue-field"])'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '201116'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("201116"))'
+      - waitFor: 'dialog[open] [data-testid="issue-field"]'
+      - fill: {selector: '[data-testid="issue-field"]', text: '20'}
+      - press: Tab
+      - waitFor: 'dialog[open] [data-testid="prescription-skipped-stock-warning-expired"]'
+      - networkIdle: true
+      # Expand the Batches grid only if closed (skipped-stock banners open it
+      # by themselves); otherwise the click lands on the harmless Directions
+      # heading, which comes later in DOM order.
+      - click: 'dialog[open] [data-testid="accordion-trigger-batches"][aria-expanded="false"], dialog[open] section:last-of-type > h3'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - blur: true
+    store: GRY
+    tags: [dispensary]
+
+  # partial: Equivalent collapsed summary is now the Batches disclosure header ('e2e-201116-a : 20
+  # Roll', Available: 105 Roll); the Quantity section itself no longer collapses and there is no 'N
+  # packs of M (X units)' text. Reviewer should confirm this is an acceptable stand-in. Minutes
+  # estimated.
+  - id: prescription-additem-1-collapsed
+    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_1_collapsed.png
+    route: dispensary/prescription
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    region: control
+    pad: 8
+    clip: 'dialog[open] h4:has([data-testid="accordion-trigger-batches"])'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '201116'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("201116"))'
+      - waitFor: 'dialog[open] [data-testid="issue-field"]'
+      - fill: {selector: '[data-testid="issue-field"]', text: '20'}
+      - press: Tab
+      - waitFor: 'dialog[open] [data-testid="prescription-skipped-stock-warning-expired"]'
+      - networkIdle: true
+      # The expired-stock banner opens the Batches grid; close it for the
+      # collapsed summary.
+      - click: 'dialog[open] [data-testid="accordion-trigger-batches"][aria-expanded="true"]'
+      - waitFor: 'dialog[open] [data-testid="accordion-trigger-batches"][aria-expanded="false"]'
+      - blur: true
+    store: GRY
+    tags: [dispensary]
+
+  # ok: ZZ_ALLOC_PACK with 23 issued: 20 from the pack-4 batch and 3 from the pack-3 batch (whole packs,
+  # so no split-pack warning); third batch at 0. Docs say 11 units; 23 is needed with this data. Minutes
+  # estimated.
+  - id: prescription-additem-issueunitstwobatches
+    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_issueunitstwobatches.png
+    route: dispensary/prescription
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    region: modal-part
+    pad: 12
+    clip: 'dialog[open] section:has([data-testid="issue-field"])'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_PACK'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_PACK"))'
+      - waitFor: 'dialog[open] [data-testid="issue-field"]'
+      - fill: {selector: '[data-testid="issue-field"]', text: '23'}
+      - press: Tab
+      - networkIdle: true
+      # Expand the Batches grid only if closed (skipped-stock banners open it
+      # by themselves); otherwise the click lands on the harmless Directions
+      # heading, which comes later in DOM order.
+      - click: 'dialog[open] [data-testid="accordion-trigger-batches"][aria-expanded="false"], dialog[open] section:last-of-type > h3'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - blur: true
+    store: GRY
+    tags: [dispensary]
+  # ok: ZZ_ALLOC_PACK, 23 units on the fresh docs-rx-empty: auto-allocated 20 from the pack-of-4 batch
+  # and 3 from the pack-of-3 batch; crop is the collapsed Batches accordion, whose summary lists batch :
+  # units. The old image listed packs per pack size; the docs caption (11 units, two batches) would need
+  # the number changed to 23. Minutes are an estimate (about 11.5 min wall clock for the whole set,
+  # shared setup spread across shots).
+  - id: prescription-additem-issueunitstwobatches-collapsed
+    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_issueunitstwobatches_collapsed.png
+    route: dispensary/prescription
+    region: control
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    clip: '[data-testid="accordion-trigger-batches"]'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: ZZ_ALLOC_PACK}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_PACK"))'
+      - waitFor: 'dialog[open] [data-testid="accordion-trigger-batches"]'
+      - networkIdle: true
+      - fill: {selector: '[data-testid="issue-field"]', text: '23'}
+      - press: Tab
+      - networkIdle: true
+      - waitFor: '[data-testid="accordion-trigger-batches"][aria-expanded="false"]'
+      - blur: true
+    tags:
+      - dispensary
+
+  # ok: 850804, 800 requested: the Issue field clamps to 700 and the shortfall banner reads There is a
+  # total of 700 units available for auto allocation, with the Batches grid expanded (pack sizes 1 and
+  # 12). Crop is Item + Quantity sections like the old image. Wording differs from the old pack-size
+  # message; check the docs sentence still fits. Minutes are an estimate (about 11.5 min wall clock for
+  # the whole set, shared setup spread across shots).
+  - id: prescription-warning-cant-allocate-more-than-we-have
+    file: content/docs/v2/dispensary/dispensing/images/prescription_warning_cant_allocate_more_than_we_have.png
+    route: dispensary/prescription
+    region: modal-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    clip:
+      - 'dialog[open] section:has([data-testid="item-search-input"])'
+      - 'dialog[open] section:has([data-testid="issue-field"])'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
+      - waitFor: 'dialog[open] [data-testid="accordion-trigger-batches"]'
+      - networkIdle: true
+      - fill: {selector: '[data-testid="issue-field"]', text: '800'}
+      - press: Tab
+      - waitFor: '[data-testid="prescription-shortfall-warning"]'
+      - click: '[data-testid="accordion-trigger-batches"][aria-expanded="false"]'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - blur: true
+    tags:
+      - dispensary
+
+  # ok: ZZ_ALLOC_PACK, 11 units: the split-pack banner (issue 12 units to issue in whole packs) above
+  # the expanded Batches grid, cropped to the Quantity section like the old image. Minutes are an
+  # estimate (about 11.5 min wall clock for the whole set, shared setup spread across shots).
+  - id: prescription-warning-non-whole-packs
+    file: content/docs/v2/dispensary/dispensing/images/prescription_warning_non-whole-packs.png
+    route: dispensary/prescription
+    region: modal-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    clip: 'dialog[open] section:has([data-testid="issue-field"])'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: ZZ_ALLOC_PACK}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_PACK"))'
+      - waitFor: 'dialog[open] [data-testid="accordion-trigger-batches"]'
+      - networkIdle: true
+      - fill: {selector: '[data-testid="issue-field"]', text: '11'}
+      - press: Tab
+      - waitFor: '[data-testid="prescription-partial-pack-warning"]'
+      - click: '[data-testid="accordion-trigger-batches"][aria-expanded="false"]'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - blur: true
+    tags:
+      - dispensary
+
+  # partial: Dispensing hides held stock, so the new client raises only the expired banner
+  # (prescription-skipped-stock-warning-expired, from ZZ_ALLOC_MIX, 20 units); the old combined on-hold
+  # + expired message no longer exists. Banner crop matches the old image; the docs sentence about
+  # on-hold stock needs rewording. Minutes are an estimate (about 11.5 min wall clock for the whole set,
+  # shared setup spread across shots).
+  - id: prescription-warning-on-hold
+    file: content/docs/v2/dispensary/dispensing/images/prescription_warning_on-hold.png
+    route: dispensary/prescription
+    region: modal-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    clip: '[data-testid="prescription-skipped-stock-warning-expired"]'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: ZZ_ALLOC_MIX}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_MIX"))'
+      - waitFor: 'dialog[open] [data-testid="accordion-trigger-batches"]'
+      - networkIdle: true
+      - fill: {selector: '[data-testid="issue-field"]', text: '20'}
+      - press: Tab
+      - waitFor: '[data-testid="prescription-skipped-stock-warning-expired"]'
+      - blur: true
+    tags:
+      - dispensary
+
+  # partial: ZZ_ALLOC_VAC, 12 doses: Batches grid with VVM status and Doses per unit, but the stock
+  # columns stay in units (Unit in stock / Unit available / Unit issued = 4), not Doses Available /
+  # Doses Issued as the docs table describes; only the accordion summary says Available: 240 Doses. The
+  # grid scrolls sideways so On hold is cut off at the right. Docs table needs updating or this is a
+  # client gap. Minutes are an estimate (about 11.5 min wall clock for the whole set, shared setup
+  # spread across shots).
+  - id: prescription-additem-listofbatches-with-doses
+    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_listofbatches_with_doses.png
+    route: dispensary/prescription
+    region: modal-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    clip: 'dialog[open] div:has(> div > h4 > [data-testid="accordion-trigger-batches"])'
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: ZZ_ALLOC_VAC}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_VAC"))'
+      - waitFor: 'dialog[open] [data-testid="accordion-trigger-batches"]'
+      - networkIdle: true
+      - fill: {selector: '[data-testid="issue-field"]', text: '12'}
+      - press: Tab
+      - networkIdle: true
+      - click: '[data-testid="accordion-trigger-batches"][aria-expanded="false"]'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-dosesPerUnit"]'
+      - blur: true
+    tags:
+      - dispensary
+
+  # ok: 030453 Amoxicillin (the only stocked GRY item with several default directions: 1t tid uf, 2t tid
+  # uf), 21 units, Item default directions select open; crop is the Directions section plus the listbox.
+  # The trigger selector is structural (no testid on the select). Minutes are an estimate (about 11.5
+  # min wall clock for the whole set, shared setup spread across shots).
+  - id: prescriptions-default-item-directions
+    file: content/docs/v2/dispensary/dispensing/images/prescriptions_default_item_directions.png
+    route: dispensary/prescription
+    region: modal-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    clip:
+      - 'dialog[open] section:has([data-testid="abbreviation-field"])'
+      - '[role="listbox"]'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '030453'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="accordion-trigger-batches"]'
+      - networkIdle: true
+      - fill: {selector: '[data-testid="issue-field"]', text: '21'}
+      - press: Tab
+      - waitFor: '[data-testid="abbreviation-field"]'
+      - click: 'dialog[open] section:has([data-testid="abbreviation-field"]) [data-testid="abbreviation-field"] >> xpath=ancestor::div[contains(@class,"_row_")][1]//button'
+      - waitFor: '[role="listbox"] [role="option"]'
+    tags:
+      - dispensary
+
+  # ok: Typed 2t q46h into abbreviation-field and blurred: Directions shows Take two tablets every FOUR
+  # to SIX hours when necessary. The new client clears the abbreviation box after expanding, unlike the
+  # old image. Attempt 1 pressed Enter, which submits the dialog and SAVED a line to the old
+  # docs-rx-empty (since reset by the coordinator); recipe now uses blur only. Minutes are an estimate
+  # (about 11.5 min wall clock for the whole set, shared setup spread across shots).
+  - id: prescriptions-abbr-expansion
+    file: content/docs/v2/dispensary/dispensing/images/prescriptions_abbr_expansion.png
+    route: dispensary/prescription
+    region: modal-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    clip: 'dialog[open] section:has([data-testid="abbreviation-field"])'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '030453'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="accordion-trigger-batches"]'
+      - networkIdle: true
+      - fill: {selector: '[data-testid="issue-field"]', text: '21'}
+      - press: Tab
+      - waitFor: '[data-testid="abbreviation-field"]'
+      - fill: {selector: '[data-testid="abbreviation-field"]', text: '2t q46h'}
+      - blur: true
+    tags:
+      - dispensary
+
+  # ok: 030453, 21 units, Take with food, as required typed into the Directions textarea (structural
+  # selector: no testid on the dispensing textarea); focus ring left on, as in the old image.
+  # Re-captured against the fresh docs-rx-empty. Minutes are an estimate (about 11.5 min wall clock for
+  # the whole set, shared setup spread across shots).
+  - id: prescription-manual-directions
+    file: content/docs/v2/dispensary/dispensing/images/prescription_manual_directions.png
+    route: dispensary/prescription
+    region: modal-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    clip: 'dialog[open] section:has([data-testid="abbreviation-field"])'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '030453'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="accordion-trigger-batches"]'
+      - networkIdle: true
+      - fill: {selector: '[data-testid="issue-field"]', text: '21'}
+      - press: Tab
+      - waitFor: '[data-testid="abbreviation-field"]'
+      - fill: {selector: 'dialog[open] section:has([data-testid="abbreviation-field"]) textarea', text: 'Take with food, as required'}
+    tags:
+      - dispensary
+
+  # ok: docs-rx-lines (Picked), 088882 Ibuprofen ticked, selection footer shows 1 Selected / Delete /
+  # Print selected labels; arrow to delete-lines-button. Full-window crop like the old image (new UI
+  # also shows the nav drawer expanded). Minutes are an estimate (about 11.5 min wall clock for the
+  # whole set, shared setup spread across shots).
+  - id: prescription-delete-lines-step-1
+    file: content/docs/v2/dispensary/dispensing/images/prescription_delete_lines_step_1.png
+    route: dispensary/prescription
+    region: full
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="select-row-checkbox"]'
+      - networkIdle: true
+      - selectRows: {count: 1, where: '[data-testid="table-row"]:has(:text-is("088882"))'}
+      - waitFor: '[data-testid="delete-lines-button"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="delete-lines-button"]'
+        from: above-right
+        length: 100
+    tags:
+      - dispensary
+  # ok: docs-rx-lines, ticks the 088882 Ibuprofen line (as the docs example), Delete, confirmation-modal
+  # captured and cancelled by the runner leaving it unsaved. Wording now says dispensing record instead
+  # of prescription.
+  - id: prescription-delete-lines-step-2
+    file: content/docs/v2/dispensary/dispensing/images/prescription_delete_lines_step_2.png
+    route: dispensary/prescription
+    region: modal
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    steps:
+      - selectRows: {count: 1, where: '[data-testid="table-row"]:has([data-testid="cell-itemCode"]:text-is("088882"))'}
+      - waitFor: '[data-testid="delete-lines-button"]'
+      - click: '[data-testid="delete-lines-button"]'
+      - waitFor: '[data-testid="confirmation-modal"]'
+      - blur: true
+    tags:
+      - dispensary
+
+  # failed: Recipe deleted the first line of docs-rx-delete-line and confirmed; the line vanished but no
+  # toast or footer chip appears (runDeleteLines only refetches). The 'Deleted 1 line' notification does
+  # not exist in the new client; docs step 6 needs rewording. docs-rx-delete-line now has 1 line and
+  # seed-docs.mjs does not restore missing lines on an existing record. Recipe kept with capture:
+  # manual.
+  - id: prescription-delete-lines-step-3
+    capture: manual
+    file: content/docs/v2/dispensary/dispensing/images/prescription_delete_lines_step_3.png
+    route: dispensary/prescription
+    region: full
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-delete-line}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="select-row-checkbox"]'
+      - networkIdle: true
+      - selectRows: 1
+      - waitFor: '[data-testid="delete-lines-button"]'
+      - click: '[data-testid="delete-lines-button"]'
+      - waitFor: '[data-testid="confirmation-modal-ok"]'
+      - click: '[data-testid="confirmation-modal-ok"]'
+      - waitForHidden: '[data-testid="confirmation-modal"]'
+      - wait: 300
+    tags:
+      - dispensary
+
+  # ok: docs-rx-empty (New, no lines) full screen with a box around the Date field. Old image cropped
+  # off the nav; this one is full window. Date shows today, as the old one did.
+  - id: prescription-backdate-highlight
+    file: content/docs/v2/dispensary/dispensing/images/prescription_backdate_highlight.png
+    route: dispensary/prescription
+    region: full
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="date-field"]'
+      - networkIdle: true
+    annotate:
+      - type: box
+        around: 'div[class^="_field_"]:has(> div > [data-testid="date-field"])'
+    tags:
+      - dispensary
+
+  # failed: Changing the date on a prescription with no lines saves immediately (PrescriptionToolbar
+  # applyOrConfirm only asks when lines exist), so it cannot be staged without modifying docs-rx-empty.
+  # Seed need: a New, line-less prescription dated about 10 days ago (docs-rx-backdated) plus an item at
+  # GRY with one batch received before that date and stock received after it (so Available at date
+  # differs from In store). Old image also has three hand-drawn callouts that would need anchors on the
+  # new batch table columns. Recipe marked capture: manual.
+  - id: prescription-backdate-stock-levels
+    file: content/docs/v2/dispensary/dispensing/images/prescription_backdate_stock_levels.png
+    route: dispensary/prescription
+    region: full
+    store: GRY
+    capture: manual
+    '#': Needs a seeded backdated New prescription; see results notes.
+    tags:
+      - dispensary
+
+  # ok: docs-rx-lines: opens the calendar and clicks the latest selectable day before today, which
+  # raises the remove-all-lines confirmation; cancelled, nothing saved. No typed date. Breaks on the 1st
+  # of a month (no earlier selectable day in the open month view).
+  - id: prescription-backdate-delete-lines
+    file: content/docs/v2/dispensary/dispensing/images/prescription_backdate_delete_lines.png
+    route: dispensary/prescription
+    region: modal
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      # Open the calendar and pick the latest selectable day before the
+      # selected one (yesterday), so no typed date goes stale. On the 1st of a
+      # month there is no such day in the open month view.
+      - click: '[data-testid="date-field"] ~ button[popovertarget]'
+      - waitFor: '[popover]:popover-open [data-corvu-calendar-celltrigger][data-selected]'
+      - click: '[popover]:popover-open [data-corvu-calendar-celltrigger]:not([data-disabled]):not([data-selected]):not([data-outside]) >> nth=-1'
+      - waitFor: '[data-testid="confirmation-modal"]'
+      - blur: true
+    tags:
+      - dispensary
+
+  # ok: Line editor for 030062 on docs-rx-lines, abbreviation 1t tds pc typed and blurred, Directions
+  # shows the expansion. The new client empties the Abbreviation field once it expands, so the typed
+  # code is not visible as it was in the old image; reviewer should check that is acceptable. Region
+  # modal instead of full.
+  - id: prescription-abbreviation
+    file: content/docs/v2/dispensary/dispensing/images/prescription_abbreviation.png
+    route: dispensary/prescription
+    region: modal
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="table-row"]:has([data-testid="cell-itemCode"]:text-is("030062")) [data-testid="cell-itemName"]'
+      - waitFor: '[data-testid="abbreviation-field"]'
+      - networkIdle: true
+      - fill: {selector: '[data-testid="abbreviation-field"]', text: '1t tds pc'}
+      - press: Tab
+      - blur: true
+    tags:
+      - dispensary
+
+  # ok: Recipe unchanged; docs-rx-lines now shows the comment-bubble (directions) icon on 030062 and
+  # 030453 but not 088882, with Print all labels in the header, as the docs describe. Button label is
+  # 'Print all labels', not 'Print Labels'.
+  - id: prescription-page
+    file: content/docs/v2/dispensary/dispensing/images/prescription_page.png
+    route: dispensary/prescription
+    region: full
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - networkIdle: true
+    tags:
+      - dispensary
+
+  # ok: 030062 ticked, selection footer shows Delete and Print selected labels. Same missing comment
+  # icons as prescription-page, which this shot does not depend on.
+  - id: prescription-print-label-row
+    file: content/docs/v2/dispensary/dispensing/images/prescription_print_label_row.png
+    route: dispensary/prescription
+    region: full
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    steps:
+      - selectRows: {count: 1, where: '[data-testid="table-row"]:has([data-testid="cell-itemCode"]:text-is("030062"))'}
+      - waitFor: '[data-testid="print-labels-button"]'
+      - blur: true
+    tags:
+      - dispensary
+
+  # ok: Clip of the table toolbar (column chooser, settings, fullscreen) and Pack qty header with an
+  # arrow to table-columns. The new button sits above the header, not in it.
+  - id: prescription-columns-step-1
+    file: content/docs/v2/dispensary/dispensing/images/prescription_columns_step_1.png
+    route: dispensary/prescription
+    region: content-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+    clip: ['[data-testid="table-columns"]', '[data-testid="table-fullscreen"]', '[data-testid="header-numberOfPacks"]', '[data-testid="table-row"] [data-testid="cell-numberOfPacks"]']
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    annotate:
+      - type: arrow
+        to: '[data-testid="table-columns"]'
+        from: below-left
+        length: 80
+    tags:
+      - dispensary
+
+  # ok: Column chooser popover open beside the table. The new chooser has eye toggles, Move and Pin
+  # controls and Show all / Hide all / Reset order / Unpin all, so it looks quite different from the old
+  # checklist.
+  - id: prescription-columns-step-2
+    file: content/docs/v2/dispensary/dispensing/images/prescription_columns_step_2.png
+    route: dispensary/prescription
+    region: content-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - click: '[data-testid="table-columns"]'
+      - waitFor: '[role="menu"], [popover]:popover-open'
+      - blur: true
+    clip: ['[role="menu"], [popover]:popover-open', '[data-testid="tab-details"]', '[data-testid="select-all-rows-checkbox"]']
+    pad: {top: 0, right: 8, bottom: 8, left: 0}
+    tags:
+      - dispensary
+  # ok: Picked docs-rx-lines with Doses per unit, Doses, Pack qty, Unit price and Line total hidden; the
+  # Columns popover stays open and the trigger shows tinted. Column toggles have no per-column test id,
+  # so they are clicked by row position in table-columns-panel – breaks if the column order or defaults
+  # change. Minutes are an estimated share of about 9 wall-clock minutes for the whole batch of nine.
+  - id: prescription-columns-step-3
+    file: content/docs/v2/dispensary/dispensing/images/prescription_columns_step_3.png
+    route: dispensary/prescription
+    region: content-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-lines}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-columns"]'
+      - waitFor: '[data-testid="table-columns-panel"]'
+      # Toggle rows by position (no per-column test id): Doses per unit,
+      # Doses, Pack qty, Unit price, Line total. Rows start at nth-child(3).
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(11) input'
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(13) input'
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(14) input'
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(15) input'
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(16) input'
+      - hover: '[data-testid="table-columns-panel"] > div:nth-child(2)'
+      - blur: true
+    clip: ['[data-testid="table-columns"]', 'table', '[data-testid="table-columns-panel"]']
+    pad: {top: 8, right: 8, bottom: 8, left: 0}
+    tags:
+      - dispensary
+
+  # ok: Recipe unchanged; docs-rx-verified Pricing now shows the policy (National Health Insurance, 25
+  # %) above Grand total, down to Cancel dispensing record. Discount amount shows 0.00 despite 25 %
+  # (seed sets the percentage only), and the collapsed Patient details header sits between Pricing and
+  # Actions.
+  - id: prescriptions-cancel-button
+    file: content/docs/v2/dispensary/dispensing/images/prescriptions_cancel_button.png
+    route: dispensary/prescription
+    region: panel-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-verified}}
+    openFirstRow: true
+    steps:
+      - openDetailPanel: true
+      - waitFor: '[data-testid="cancel-prescription-button"]'
+      - blur: true
+    clip: ['[data-testid="panel-section-pricing"]', '[data-testid="cancel-prescription-button"]']
+    pad: {top: 0, right: 8, bottom: 8, left: 8}
+    tags:
+      - dispensary
+
+  # ok: Picked docs-rx-picked, crop to the Confirm Verified split button. The old image also showed a
+  # Close button beside it; the new footer has none. Minutes are an estimated share of about 9
+  # wall-clock minutes for the whole batch of nine.
+  - id: prescription-confirm-verified
+    file: content/docs/v2/dispensary/dispensing/images/prescription_confirm_verified.png
+    route: dispensary/prescription
+    region: control
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-picked}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-change-button-main"]'
+      - blur: true
+    clip: ['[data-testid="status-change-button-main"]', '[data-testid="status-change-button-dropdown"]']
+    pad: {top: 10, right: 12, bottom: 10, left: 12}
+    tags:
+      - dispensary
+  # ok: docs-rx-picked (Lena Fischer): Confirm Verified opens the Payment window directly (Total to be
+  # paid 14.00, Insurance policy, Discount rate, Paid by insurance, Cancel/OK); not confirmed. New
+  # layout is one column and the buttons read OK, not Save, so docs step 3 ('Click the Save button')
+  # drifts.
+  - id: prescription-payment-modal
+    file: content/docs/v2/dispensary/dispensing/images/prescription_payment_modal.png
+    route: dispensary/prescription
+    region: modal
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-picked}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - click: '[data-testid="status-change-button-main"]'
+      - waitFor: '[data-testid="payments-modal"]'
+      - networkIdle: true
+      - blur: true
+    tags:
+      - dispensary
+
+  # ok: Insurance policy combobox open with Lena Fischer's two policies (Island Mutual, National Health
+  # Insurance), clipped to modal plus listbox. The seeded policy numbers render doubled
+  # ('NHI-0457-NHI-0457-03'), a seed-data oddity worth fixing in seed-docs.mjs.
+  - id: insurance-select-provider-modal
+    file: content/docs/v2/dispensary/dispensing/images/insurance_select_provider_modal.png
+    route: dispensary/prescription
+    region: modal
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-picked}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - click: '[data-testid="status-change-button-main"]'
+      - waitFor: '[data-testid="payments-modal"]'
+      - networkIdle: true
+      - click: '[data-testid="payments-modal"] [role="combobox"]'
+      - waitFor: '[role="option"]'
+    clip: ['[data-testid="payments-modal"]', '[role="listbox"]']
+    tags:
+      - dispensary
+
+  # ok: Second policy chosen (NHI 20 %): Discount rate 20 %, Paid by insurance 2.80 of 14.00; clipped to
+  # header and fields, no buttons, like the old image. Window never confirmed. Option picked by position
+  # (nth=1), so it depends on the policy sort order.
+  - id: insurance-covered
+    file: content/docs/v2/dispensary/dispensing/images/insurance_covered.png
+    route: dispensary/prescription
+    region: modal-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-picked}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - click: '[data-testid="status-change-button-main"]'
+      - waitFor: '[data-testid="payments-modal"]'
+      - networkIdle: true
+      - click: '[data-testid="payments-modal"] [role="combobox"]'
+      - waitFor: '[role="option"]'
+      - click: '[role="option"] >> nth=1'
+      - waitForHidden: '[role="listbox"]'
+      - blur: true
+    clip: ['[data-testid="payments-modal"] header', '[data-testid="payments-modal"] div[class^="_scroll_"]']
+    tags:
+      - dispensary
+
+  # ok: New docs-rx-empty, Add item 201116 (one expired, one in-date batch), Issue 10 auto-allocated to
+  # the in-date batch, ring on the expired batch Units issued input. Item is a bandage (Roll) instead of
+  # tablets, and the expired-stock info banner now shows; the batch accordion opens on its own once a
+  # quantity is entered. Left unsaved. Minutes are an estimated share of about 9 wall-clock minutes for
+  # the whole batch of nine.
+  - id: prescription-additem-manual-step-1
+    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_manual_step_1.png
+    route: dispensary/prescription
+    region: modal-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '201116'}
+      - waitFor: '[data-testid="item-option-code"]:text-is("201116")'
+      - click: '[data-testid="item-option-code"]:text-is("201116")'
+      - waitFor: '[data-testid="issue-field"]'
+      - fill: {selector: '[data-testid="issue-field"]', text: '10'}
+      - networkIdle: true
+      - waitFor: 'dialog[open] [data-testid="table-row"]:has([data-testid="row-badge-expired"])'
+      - blur: true
+    clip: ['[data-testid="issue-field"]', '[data-testid="accordion-trigger-batches"]', 'dialog[open] table']
+    pad: {top: 72, right: 16, bottom: 16, left: 16}
+    annotate:
+      - type: ring
+        around: 'dialog[open] [data-testid="table-row"]:has([data-testid="row-badge-expired"]) [data-testid="cell-unitsIssued"] input'
+    tags:
+      - dispensary
+
+  # ok: As step 1, then 5 typed into the expired batch so Issue becomes 15 and the field keeps focus
+  # (old image used 10 to reach 20). The expired-stock banner disappears once expired stock is picked.
+  # Left unsaved. Minutes are an estimated share of about 9 wall-clock minutes for the whole batch of
+  # nine.
+  - id: prescription-additem-manual-step-2
+    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_manual_step_2.png
+    route: dispensary/prescription
+    region: modal-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-empty}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '201116'}
+      - waitFor: '[data-testid="item-option-code"]:text-is("201116")'
+      - click: '[data-testid="item-option-code"]:text-is("201116")'
+      - waitFor: '[data-testid="issue-field"]'
+      - fill: {selector: '[data-testid="issue-field"]', text: '10'}
+      - networkIdle: true
+      - waitFor: 'dialog[open] [data-testid="table-row"]:has([data-testid="row-badge-expired"])'
+      - fill: {selector: 'dialog[open] [data-testid="table-row"]:has([data-testid="row-badge-expired"]) [data-testid="cell-unitsIssued"] input', text: '5'}
+      - wait: 300
+    clip: ['[data-testid="issue-field"]', '[data-testid="accordion-trigger-batches"]', 'dialog[open] table']
+    pad: {top: 72, right: 16, bottom: 16, left: 16}
+    tags:
+      - dispensary

@@ -8,7 +8,9 @@
  * <out>/<id>.md holding everything an author needs to write the recipe:
  * the stub, the catalogue entry, the docs text around each place the image is
  * used, and the absolute path of the existing (old UI) image to look at.
- * Shots already hand-written in shots/*.yaml are skipped.
+ * Shots already hand-written in shots/*.yaml are skipped, unless
+ * --include-done is given: then their bundle also carries the existing recipe,
+ * for porting it (e.g. from the demo server to the local e2e stack).
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -28,11 +30,12 @@ await fs.mkdir(out, { recursive: true });
 const manifest = YAML.parse(await fs.readFile(path.join(DOCS, 'screenshots/manifest.yaml'), 'utf8'));
 const byFile = new Map((manifest.images ?? manifest.entries ?? Object.values(manifest).find(Array.isArray) ?? []).map((e) => [e.file, e]));
 
-const done = new Set();
+const includeDone = process.argv.includes('--include-done');
+const done = new Map(); // id -> {file, recipe}
 for (const f of await fs.readdir(path.join(ROOT, 'shots'))) {
   if (!f.endsWith('.yaml') || f.startsWith('_') || f.includes('todo')) continue;
   const doc = YAML.parse(await fs.readFile(path.join(ROOT, 'shots', f), 'utf8'));
-  for (const s of doc?.shots ?? []) done.add(s.id);
+  for (const s of doc?.shots ?? []) done.set(s.id, { file: `shots/${f}`, recipe: { ...doc.defaults, ...s } });
 }
 
 const pageCache = new Map();
@@ -50,7 +53,8 @@ const index = [];
 for (const f of await fs.readdir(path.join(ROOT, 'shots/generated'))) {
   const doc = YAML.parse(await fs.readFile(path.join(ROOT, 'shots/generated', f), 'utf8'));
   for (const shot of doc?.shots ?? []) {
-    if (!shot.route?.startsWith(args.route) || done.has(shot.id)) continue;
+    if (!shot.route?.startsWith(args.route) || (done.has(shot.id) && !includeDone)) continue;
+    const existing = done.get(shot.id);
     const entry = byFile.get(shot.file) ?? {};
     const uses = await Promise.all(
       (entry.used_by ?? []).map(
@@ -69,6 +73,16 @@ for (const f of await fs.readdir(path.join(ROOT, 'shots/generated'))) {
       YAML.stringify([{ ...doc.defaults, ...shot }]).trim(),
       '```',
       '',
+      ...(existing
+        ? [
+            `## Existing recipe (from ${existing.file} – port it, keep what still works)`,
+            '',
+            '```yaml',
+            YAML.stringify([existing.recipe]).trim(),
+            '```',
+            '',
+          ]
+        : []),
       '## Catalogue entry',
       '',
       '```yaml',
@@ -80,7 +94,7 @@ for (const f of await fs.readdir(path.join(ROOT, 'shots/generated'))) {
       ...uses,
     ].join('\n');
     await fs.writeFile(path.join(out, `${shot.id}.md`), md);
-    index.push({ id: shot.id, region: shot.region, todo: JSON.stringify(shot).includes('TODO') });
+    index.push({ id: shot.id, region: shot.region, todo: JSON.stringify(shot).includes('TODO'), ...(existing ? { port: existing.file } : {}) });
   }
 }
 await fs.writeFile(path.join(out, 'index.json'), JSON.stringify(index, null, 2));

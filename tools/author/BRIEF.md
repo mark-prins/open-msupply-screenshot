@@ -55,6 +55,10 @@ the line editor, already in the e2e data at GRY: `ZZ_ALLOC_VAC` (VVM stages,
 3 doses/unit), `ZZ_ALLOC_MIX` (expired, near-expiry, on-hold, pack sizes 1/5/10),
 `ZZ_ALLOC_PACK` (pack sizes 4/3/10), `850804` (pack sizes 1 and 12).
 
+**Never press Enter inside a dialog's field** (`press: Enter` after a
+`fill`): in line editors Enter submits the dialog and saves. Use `blur: true`
+or Tab instead. This saved a line to a shared record once.
+
 **Never save changes to these records** (other shots depend on them): open
 editors and dialogs, capture, and leave them unsaved. If a shot genuinely
 needs a record in another state (Picked, on hold, foreign currency…), say so

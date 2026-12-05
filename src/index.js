@@ -173,7 +173,7 @@ async function main() {
   shots = shots.filter((s) => !pendingReview(s));
 
   if (args.list) {
-    for (const s of shots) console.log(`${s.id.padEnd(44)} ${s.region.padEnd(14)} ${s.route}`);
+    for (const s of shots) console.log(`${s.id.padEnd(44)} ${(s.region ?? 'clip').padEnd(14)} ${s.route}`);
     console.log(
       `\n${shots.length} ready, ${pending.length} pending review, ` +
         `${skipped.length} skipped (not a web-client screen)`
@@ -382,8 +382,13 @@ async function stores() {
   }
 }
 
-const command = process.argv[2] === 'stores' ? stores : main;
-command().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// Run only when executed (`node src/index.js`, `yarn shoot`), not when a
+// script imports a helper such as withFilter: importing used to start a full
+// shoot of every shot into images/.
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const command = process.argv[2] === 'stores' ? stores : main;
+  command().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
