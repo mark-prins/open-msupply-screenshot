@@ -1,0 +1,42 @@
+{
+  "why": "Central data the docs screenshots need and the remote API cannot create. Merged onto a copy of the e2e reference datafile by tools/local-stack.sh, never onto the shared file, so the e2e suites never see it. Store-local records (shipments, prescriptions, orders, policies, uploads) belong in tools/seed-docs.mjs instead.",
+  "upsert": [
+    {
+      "why": "An external (non-store) customer at FEAT, the foreign-currency store: an outbound shipment can only change currency for a customer that is not a store, and all of FEAT's customers are stores. Reuses the e2e facility customer, already joined to GRY.",
+      "table_name": "name_store_join",
+      "record_id": "docs_ob_facility_feat_nsj",
+      "store_id": "e2e_feature_store",
+      "data": {
+        "id": "docs_ob_facility_feat_nsj",
+        "name_id": "e2e_ob_facility",
+        "name_is_customer": true,
+        "name_is_supplier": false,
+        "store_id": "e2e_feature_store"
+      }
+    },
+    {
+      "why": "Insurance providers (central, global): the prescription payment window only opens when at least one is active. Patient policies are store data and are seeded through the API.",
+      "table_name": "insurance_provider",
+      "record_id": "docs_insurance_national",
+      "data": {
+        "id": "docs_insurance_national",
+        "provider_name": "National Health Insurance",
+        "is_active": true,
+        "prescription_validity_days": 30,
+        "comment": null
+      }
+    },
+    {
+      "why": "A second provider, so the payment window's policy list has a choice.",
+      "table_name": "insurance_provider",
+      "record_id": "docs_insurance_island",
+      "data": {
+        "id": "docs_insurance_island",
+        "provider_name": "Island Mutual",
+        "is_active": true,
+        "prescription_validity_days": 90,
+        "comment": null
+      }
+    }
+  ]
+}

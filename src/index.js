@@ -382,8 +382,13 @@ async function stores() {
   }
 }
 
-const command = process.argv[2] === 'stores' ? stores : main;
-command().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// Run only when executed (`node src/index.js`, `yarn shoot`), not when a
+// script imports a helper such as withFilter: importing used to start a full
+// shoot of every shot into images/.
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const command = process.argv[2] === 'stores' ? stores : main;
+  command().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
