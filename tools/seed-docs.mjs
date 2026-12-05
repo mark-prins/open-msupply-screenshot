@@ -805,3 +805,99 @@ const featStock = 'docs-feat-stock';
     console.log(`made  ${ref}: outbound #${r.insertOutboundShipment.invoiceNumber} at FEAT in AUD (${featLines.length} lines)`);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Stocktakes at GRY. Found by description (the list shows it). SLY has no
+// stocktakes, so it keeps the "Initial stocktake" button for that shot.
+// Counted values equal the snapshot, so finalising changes no stock.
+
+const STOCKTAKES = [
+  {
+    description: 'Annual stocktake',
+    comment: 'Whole store, counted by two staff',
+    lines: [
+      // Lines no other shot shows. Finalising writes each line's batch,
+      // expiry and pack size back to its stock line.
+      { item: '050457', batch: 'e2e-050457-a', count: true },
+      { item: '050457', batch: 'e2e-050457-b', count: true },
+    ],
+    finalise: true,
+  },
+  {
+    // The working stocktake: some lines counted, the rest still placeholders.
+    // Vaccine batches for the doses and VVM shots, 850804 for two pack sizes.
+    description: 'Monthly pharmacy count',
+    lines: [
+      { item: '030453', batch: 'e2e-030453-a', count: true },
+      { item: '030453', batch: 'e2e-030453-b' },
+      { item: '030062', batch: 'e2e-030062-a', count: true },
+      { item: '088882', batch: 'e2e-ob-fefo-late' },
+      { item: '850804', batch: 'e2e-ob-lens-p1' },
+      { item: '850804', batch: 'e2e-ob-lens-p12' },
+      { item: '050457', batch: 'e2e-volume' },
+      { item: 'ZZ_ALLOC_VAC', batch: 'e2e-sa-vac-s1', count: true },
+      { item: 'ZZ_ALLOC_VAC', batch: 'e2e-sa-vac-s2' },
+      { item: 'ZZ_ALLOC_VAC', batch: 'e2e-sa-vac-novvm' },
+    ],
+  },
+  { description: 'Spot check', comment: 'Items added one at a time', blank: true },
+];
+
+const stockLineIds = (
+  await gql(
+    `query($s: String!) { stockLines(storeId: $s, filter: { hasPacksInStore: true }, page: { first: 1000 }) {
+       ... on StockLineConnector { nodes { id batch expiryDate packSize costPricePerPack sellPricePerPack location { id } vvmStatus { id } item { code } } } } }`,
+    { s: storeId }
+  )
+).stockLines.nodes;
+
+for (const st of STOCKTAKES) {
+  const existing = (
+    await gql(
+      `query($s: String!, $d: String!) { stocktakes(storeId: $s, filter: { description: { equalTo: $d } }) {
+         ... on StocktakeConnector { nodes { stocktakeNumber } } } }`,
+      { s: storeId, d: st.description }
+    )
+  ).stocktakes.nodes[0];
+  if (existing) {
+    console.log(`skip  ${st.description}: stocktake #${existing.stocktakeNumber} exists`);
+    continue;
+  }
+  const id = crypto.randomUUID();
+  const r = await gql(
+    `mutation($s: String!, $i: InsertStocktakeInput!) { insertStocktake(storeId: $s, input: $i) {
+       __typename ... on StocktakeNode { stocktakeNumber } } }`,
+    { s: storeId, i: { id, description: st.description, comment: st.comment, createBlankStocktake: true } }
+  );
+  if (r.insertStocktake.__typename !== 'StocktakeNode') fail(r, `create ${st.description}`);
+
+  for (const line of st.lines ?? []) {
+    const sl = stockLineIds.find((l) => l.item.code === line.item && l.batch === line.batch);
+    if (!sl) throw new Error(`no stock line ${line.item} / ${line.batch} at GRY`);
+    const lr = await gql(
+      `mutation($s: String!, $i: InsertStocktakeLineInput!) { insertStocktakeLine(storeId: $s, input: $i) {
+         __typename ... on StocktakeLineNode { id snapshotNumberOfPacks } } }`,
+      // Copy batch, expiry, pack size, prices, location and VVM status too: the client shows the stocktake
+      // line's own fields, which the server leaves empty for a stock line insert.
+      { s: storeId, i: { id: crypto.randomUUID(), stocktakeId: id, stockLineId: sl.id, batch: sl.batch, expiryDate: sl.expiryDate, packSize: sl.packSize,
+          costPricePerPack: sl.costPricePerPack, sellPricePerPack: sl.sellPricePerPack,
+          ...(sl.location ? { location: { value: sl.location.id } } : {}), ...(sl.vvmStatus ? { vvmStatusId: sl.vvmStatus.id } : {}) } }
+    );
+    if (lr.insertStocktakeLine.__typename !== 'StocktakeLineNode') fail(lr, `line ${line.item} on ${st.description}`);
+    if (line.count) {
+      const ur = await gql(
+        `mutation($s: String!, $i: UpdateStocktakeLineInput!) { updateStocktakeLine(storeId: $s, input: $i) { __typename } }`,
+        { s: storeId, i: { id: lr.insertStocktakeLine.id, countedNumberOfPacks: lr.insertStocktakeLine.snapshotNumberOfPacks } }
+      );
+      if (ur.updateStocktakeLine.__typename !== 'StocktakeLineNode') fail(ur, `count ${line.item} on ${st.description}`);
+    }
+  }
+  if (st.finalise) {
+    const fr = await gql(
+      `mutation($s: String!, $i: UpdateStocktakeInput!) { updateStocktake(storeId: $s, input: $i) { __typename } }`,
+      { s: storeId, i: { id, status: 'FINALISED' } }
+    );
+    if (fr.updateStocktake.__typename !== 'StocktakeNode') fail(fr, `finalise ${st.description}`);
+  }
+  console.log(`made  ${st.description}: stocktake #${r.insertStocktake.stocktakeNumber} (${st.lines?.length ?? 0} lines${st.finalise ? ', finalised' : ''})`);
+}

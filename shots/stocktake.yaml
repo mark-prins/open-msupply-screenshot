@@ -1,0 +1,556 @@
+# Stocktake screenshots for the new (Solid) web client.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/stocktake.md) and reviewed
+# against the old images, 2026-12-05. The comment above each shot is its review status and note.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the
+# e2e reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server:
+# store GRY, and SLY (no stocktakes) for the initial stocktake. The Annual stocktake, Monthly
+# pharmacy count and Spot check stocktakes come from the seed; the adjustment reasons from the
+# overlay.
+
+# Known failures: restricted-locations-warning shows a warning the new client dropped.
+
+shots:
+  # partial: Nav drawer cropped from brand to Inventory > Stocktakes. Callout changed from arrow to
+  # ring: new nav rows span the full drawer width, so an arrow either starts outside the drawer crop or
+  # points at the row's far edge. Ring fits, but only just (touches the left edge); a reviewer should
+  # decide whether a ring is acceptable.
+  - id: stocktake-gotost
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_gotost.png
+    route: inventory/stocktakes
+    region: nav
+    clip: ['[data-testid="nav-brand"]', '[data-testid="nav-inventory/stocktakes"]']
+    pad: {top: 8, right: 10, bottom: 14, left: 8}
+    store: GRY
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - waitFor: '[data-testid="nav-inventory/stocktakes"][data-selected="true"]'
+      - blur: true
+    annotate:
+      - type: ring
+        around: '[data-testid="nav-inventory/stocktakes"]'
+
+  # ok: GRY list with the 4 seeded stocktakes. New list has no Date column, shows Comment as an icon
+  # column, and has no 'Filter by status' dropdown (Add filter instead). Footer shows a large 'records
+  # queued' count from the stack.
+  - id: stocktake-stocktakelist
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_stocktakelist.png
+    route: inventory/stocktakes
+    region: content
+    store: GRY
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - waitFor: '[data-testid="table-row"]'
+
+  # ok: SLY empty state with the 'initial stocktake' link (create-initial-stocktake-button). The link is
+  # in the empty-state text, not a button, and the wording changed slightly.
+  - id: stocktake-initial-stocktake
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_initial_stocktake.png
+    route: inventory/stocktakes
+    region: content
+    store: SLY
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - waitFor: '[data-testid="create-initial-stocktake-button"]'
+
+  # ok: List with arrow to new-stocktake-button. Label is now 'New stocktake' (lower case s) and Export
+  # is now an 'Export CSV' split button. Shot-level hide replaced the cold-chain banner hide on attempt
+  # 2, so the hide moved into a step.
+  - id: stocktake-newstocktake
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_newstocktake.png
+    route: inventory/stocktakes
+    region: content
+    pad: {}
+    store: GRY
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - waitFor: '[data-testid="table-row"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="new-stocktake-button"]'
+        from: below-left
+        length: 80
+
+  # ok: Create modal in Full mode. Options renamed to Full/Filtered/Blank stocktake with descriptions;
+  # the 'All items' choice is an 'Include' radio row; OK is now 'Create stocktake'. 96 lines estimated
+  # (data-dependent).
+  - id: stocktake-newmodal
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_newmodal.png
+    route: inventory/stocktakes
+    region: modal
+    store: GRY
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="new-stocktake-button"]'
+      - waitFor: '[data-testid="create-stocktake-modal"]'
+      - click: '[data-testid="stocktake-type-full"]'
+      - waitFor: '[data-testid="stocktake-line-estimate"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Filtered mode: Master list, Include, Location, Items expiring before and VVM status (GRY has VVM
+  # on). 'Include' row is new in Filtered mode; master list placeholder is 'Any' instead of 'All items'.
+  - id: stocktake-new-filtered-stocktake
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_new_filtered_stocktake.png
+    route: inventory/stocktakes
+    region: modal
+    store: GRY
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="new-stocktake-button"]'
+      - waitFor: '[data-testid="create-stocktake-modal"]'
+      - click: '[data-testid="stocktake-type-filtered"]'
+      - waitFor: '[data-testid="stocktake-master-list-input"]'
+      - waitFor: '[data-testid="stocktake-line-estimate"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Blank mode with the notice and the green 'This will create a blank stocktake.' alert. Matches
+  # the old image apart from styling and the 'Create stocktake' button.
+  - id: stocktake-new-blank-stocktake
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_new_blank_stocktake.png
+    route: inventory/stocktakes
+    region: modal
+    store: GRY
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="new-stocktake-button"]'
+      - waitFor: '[data-testid="create-stocktake-modal"]'
+      - click: '[data-testid="stocktake-type-blank"]'
+      - waitFor: '[data-testid="blank-stocktake-notice"]'
+      - blur: true
+
+  # partial: Monthly pharmacy count (filter description equalTo works in the URL state). At the 1440
+  # viewport the line table is wider than the content pane, so Doses counted, Difference, Reason and
+  # Comment are cut off. Two narrow columns show only a sort icon and no header text, and Pack
+  # size/Location are empty because the seeded lines have null packSize/location (seed-docs.mjs should
+  # copy these from the stock line). Uncounted rows are tinted with 'Not counted' instead of light blue
+  # text.
+  - id: stocktake-placeholders
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake-placeholders.png
+    route: inventory/stocktakes
+    region: content
+    store: GRY
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - waitFor: '[data-testid="cell-batch"]:has-text("e2e-030062-a")'
+      - networkIdle: true
+
+  # partial: Detail table filtered to ZZ_ALLOC_VAC with the nav drawer collapsed so Doses counted and
+  # Difference fit. 'Doses per unit' column is hidden by default and can only be shown via the Columns
+  # panel (no per-column test id); Difference shows packs only, no '(n ds)'; the only counted vaccine
+  # line has difference 0 since lines can't be saved.
+  - id: stocktake-vaccine-table
+    file: content/docs/inventory/stocktakes/images/stocktake-vaccine-table.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: content-part
+    clip: ['[data-testid="header-item.code"]', '[data-testid="table-row"]:last-child [data-testid="cell-difference"]']
+    pad: 8
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-item.code"]'
+      - click: '[data-testid="drawer-toggle"]'
+      - waitFor: '[data-testid="drawer"][aria-expanded="false"]'
+      - fill: {selector: '[data-testid="filter-input-itemCodeOrName"]', text: 'ZZ_ALLOC_VAC'}
+      - networkIdle: true
+      - waitForHidden: '[data-testid="table-row"]:has([data-testid="cell-item.code"]:text-is("030453"))'
+      - blur: true
+  # ok: Line editor for 030453 on 'Monthly pharmacy count' (opened via description filter, which the
+  # list URL state accepts). New editor has no title, no Batch/Pricing/Location tabs (one wide scrolling
+  # table) and shows an extra unticked row for the store batch e2e-fractional that is not in the
+  # stocktake; e2e-030453 batches have no expiry in the seed data.
+  - id: stocktake-edit
+    file: content/docs/inventory/stocktakes/images/stocktake_edit.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: modal
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-item.code"]'
+      - openRow: '[data-testid="table-row"]:has([data-testid="cell-item.code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Same editor after Add batch: new blank 4th row. The new row's pack size defaults to 1,000 (item
+  # default) where the old image showed 1; Add batch button keeps a hover shade from the click.
+  - id: stocktake-add-batch
+    file: content/docs/inventory/stocktakes/images/stocktake_add_batch.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: modal
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-item.code"]'
+      - openRow: '[data-testid="table-row"]:has([data-testid="cell-item.code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="add-batch-button"]'
+      - waitFor: 'dialog[open] [data-testid="table-row"]:nth-child(4)'
+      - blur: true
+
+  # ok: Counted packs on e2e-030453-a set to 74 (snapshot 79, '5 short'), table scrolled so Reason is
+  # fully visible, reason dropdown open (Damaged, Expired, Lost or stolen). The scroll hides Packs
+  # snapshot under the pinned Batch column. Row is picked positionally (nth-child(2)), since
+  # batch/snapshot are input values not text. Nothing saved.
+  - id: stocktake-reasons
+    file: content/docs/inventory/stocktakes/images/stocktake_reasons.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: modal
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-item.code"]'
+      - openRow: '[data-testid="table-row"]:has([data-testid="cell-item.code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - networkIdle: true
+      - fill:
+          selector: 'dialog[open] [data-testid="table-row"]:nth-child(2) [data-testid="cell-countedNumberOfPacks"] input'
+          text: '74'
+      - blur: true
+      - waitFor: 'dialog[open] [data-testid="stocktake-line-error"]'
+      - scrollTo: 'dialog[open] [data-testid="table-row"]:nth-child(2) [data-testid="cell-inventoryAdjustmentReasonInput"]'
+      - click: 'dialog[open] [data-testid="table-row"]:nth-child(2) [data-testid="cell-inventoryAdjustmentReasonInput"] [role="combobox"]'
+      - waitFor: '[role="listbox"]'
+
+  # partial: There is no save-time error toast any more: the editor warns as soon as the count differs
+  # (amber footer summary '1 line still needs a reason.'); this captures that footer with the buttons. A
+  # Save is refused by the server and only reopens the reason picker with the same summary, so the
+  # recipe does not save. Human should decide whether this replaces the old toast image or the image is
+  # dropped.
+  - id: stocktake-reasons-error
+    file: content/docs/inventory/stocktakes/images/stocktake_reasons_error.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: modal-part
+    clip: ['dialog[open] [data-testid="stocktake-line-summary"]', 'dialog[open] [data-testid="dialog-button-next-and-ok"]']
+    pad: 8
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-item.code"]'
+      - openRow: '[data-testid="table-row"]:has([data-testid="cell-item.code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - networkIdle: true
+      - fill:
+          selector: 'dialog[open] [data-testid="table-row"]:nth-child(2) [data-testid="cell-countedNumberOfPacks"] input'
+          text: '74'
+      - blur: true
+      - waitFor: 'dialog[open] [data-testid="stocktake-line-summary"]'
+
+  # ok: Editor rows with the awaiting-reason row tinted amber with an orange edge bar, '5 short' under
+  # the count and 'Choose a reason for the 5 missing packs' under Reason. Amber warning rather than the
+  # old red outline; snapshot column hidden under the pinned Batch column by the scroll to Reason.
+  # Nothing saved.
+  - id: stocktake-reasons-error-highlight
+    file: content/docs/inventory/stocktakes/images/stocktake_reasons_error_highlight.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: modal-part
+    clip: ['dialog[open] [data-testid="header-countThisLine"]', 'dialog[open] [data-testid="table-row"]:nth-child(3) [data-testid="cell-inventoryAdjustmentReasonInput"]']
+    pad: 8
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-item.code"]'
+      - openRow: '[data-testid="table-row"]:has([data-testid="cell-item.code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - networkIdle: true
+      - fill:
+          selector: 'dialog[open] [data-testid="table-row"]:nth-child(2) [data-testid="cell-countedNumberOfPacks"] input'
+          text: '74'
+      - blur: true
+      - waitFor: 'dialog[open] [data-testid="table-row"][data-accent="warning"] [data-testid="stocktake-line-error"]'
+      - scrollTo: 'dialog[open] [data-testid="table-row"]:nth-child(2) [data-testid="cell-inventoryAdjustmentReasonInput"]'
+      - wait: 300
+
+  # partial: ZZ_ALLOC_VAC editor, VVM status dropdown open on e2e-sa-vac-s1. VVM column sits after
+  # Location and Reason, so the crop cannot also show expiry/counted packs. Seeded stocktake lines have
+  # no VVM status (seed's insertStocktakeLine passes only stockLineId), so the field reads None instead
+  # of a current stage; option names are e2e data (Stage1/Stage2/Stage3/E2E Unusable).
+  - id: stocktake-change-vvm
+    file: content/docs/inventory/stocktakes/images/stocktake_change_vvm.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: modal-part
+    clip: ['dialog[open] [data-testid="header-countThisLine"]', 'dialog[open] [data-testid="table-row"]:nth-child(3) [data-testid="cell-vvmStatus"]', '[role="listbox"]']
+    pad: 8
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-item.code"]'
+      - openRow: '[data-testid="table-row"]:has([data-testid="cell-item.code"]:text-is("ZZ_ALLOC_VAC"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - networkIdle: true
+      - scrollTo: 'dialog[open] [data-testid="table-row"]:nth-child(3) [data-testid="cell-vvmStatus"]'
+      - click: 'dialog[open] [data-testid="table-row"]:nth-child(3) [data-testid="cell-vvmStatus"] [role="combobox"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+  # ok: Monthly pharmacy count (filter by description works via URL state), arrow to add-item-button.
+  # Button is now a filled primary `Add item` and Print is `Export/Print`; the old Filter items/Group by
+  # item/Actions row is gone. Waits for a batch cell, since batches render after the rows.
+  - id: stocktake-add-item
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_add_item.png
+    route: inventory/stocktakes
+    store: GRY
+    region: content
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-batch"]:has-text("e2e-030453")'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="add-item-button"]'
+        from: below-left
+        length: 100
+
+  # ok: Spot check (blank) with the item picker open. The new window is a compact picker with no `Add
+  # Item` title and only a Cancel button until an item is chosen (old showed OK / OK & Next disabled).
+  - id: stocktake-add-item-modal
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_add_item_modal.png
+    route: inventory/stocktakes
+    store: GRY
+    region: modal
+    filter: {description: {equalTo: Spot check}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open]'
+      - click: 'dialog[open] [data-testid="item-search-input"]'
+      - waitFor: '[role="option"]'
+
+  # ok: Spot check, item 038510 chosen: two stock rows (batch e2e-expiry-bottle and a batch-less line).
+  # Editor is now a wide grid with Save / Save & next; no Batch/Pricing/Location tabs; Reason column is
+  # cut at the right edge of the table (horizontal scroll).
+  - id: stocktake-newitem-with-batches
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_newitem_with_batches.png
+    route: inventory/stocktakes
+    store: GRY
+    region: modal
+    filter: {description: {equalTo: Spot check}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '038510'}
+      - click: '[role="option"]:has-text("038510")'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - blur: true
+
+  # ok: Spot check, item 048517 Sodium Bicarbonate (0 stock at GRY, same item as the old image): empty
+  # state "Nothing here / Add a new line" with the Add batch button top right.
+  - id: stocktake-newitem-no-batches
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_newitem_no_batches.png
+    route: inventory/stocktakes
+    store: GRY
+    region: modal
+    filter: {description: {equalTo: Spot check}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '048517'}
+      - click: '[role="option"]:has-text("048517")'
+      - waitFor: 'dialog[open] [data-testid="add-batch-button"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Export/Print now opens a `Select a form` dialog with a report combobox; captured with the
+  # combobox open (Stocktake, Stocktake Variance, with/without snapshot quantity). The list overlaps the
+  # dialog footer, so Cancel/Print/Download PDF are hidden; reviewer may prefer the closed dialog.
+  - id: stocktake-print-menu
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_print_menu.png
+    route: inventory/stocktakes
+    store: GRY
+    region: modal
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-batch"]:has-text("e2e-030453")'
+      - click: '[data-testid="export-or-print-button"]'
+      - waitFor: '[data-testid="select-report-modal"]'
+      - networkIdle: true
+      - click: '[data-testid="report-select-input"]'
+      - waitFor: '[role="option"]'
+    clip: ['[data-testid="select-report-modal"]', '[role="listbox"]']
+    pad: 8
+
+  # ok: Code or name chip filled with 030 on Monthly pharmacy count (3 lines). Cropped to header + last
+  # row (content-part with clip). Table is cut at the right (Difference onward) at the 1440 viewport;
+  # the old image was 1673 wide.
+  - id: stocktake-filter-code
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_filter_code.png
+    route: inventory/stocktakes
+    store: GRY
+    region: content-part
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-batch"]:has-text("e2e-030453")'
+      - fill: {selector: '[data-testid="filter-input-itemCodeOrName"]', text: '030'}
+      - networkIdle: true
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:last-child']
+    pad: {bottom: 8}
+
+  # ok: Code or name chip filled with amox (030453 x2, 050457). Same crop and right-edge truncation as
+  # filter-code.
+  - id: stocktake-filter-name
+    tags: [inventory]
+    file: content/docs/inventory/stocktakes/images/stocktake_filter_name.png
+    route: inventory/stocktakes
+    store: GRY
+    region: content-part
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-batch"]:has-text("e2e-030453")'
+      - fill: {selector: '[data-testid="filter-input-itemCodeOrName"]', text: 'amox'}
+      - networkIdle: true
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:last-child']
+    pad: {bottom: 8}
+  # ok: Monthly pharmacy count, first 2 lines ticked, arrow to Change location in the selection footer.
+  # Opened via openRow on the description cell (the list's URL filter has no description field). The app
+  # footer shows a live 'N records queued' count that varies between runs.
+  - id: change-location-stocktake-line
+    file: content/docs/inventory/stocktakes/images/change-location-stocktake-line.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: full
+    openRow: '[data-testid="cell-description"]:text-is("Monthly pharmacy count")'
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="select-row-checkbox"]'
+      - selectRows: 2
+      - waitFor: '[data-testid="change-location-button"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="change-location-button"]'
+        from: above-left
+        length: 90
+
+  # ok: Change location dialog with the location picker open; clipped to dialog plus dropdown, which
+  # overflows the dialog as in the old image. New picker has All/Empty/Available fullness tabs and %
+  # used; title is 'Change location' (not 'Are you sure?'), confirm button is 'Apply'. Location names
+  # are e2e test data.
+  - id: stocktake-change-location
+    file: content/docs/inventory/stocktakes/images/stocktake_change_location.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: modal
+    openRow: '[data-testid="cell-description"]:text-is("Monthly pharmacy count")'
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="select-row-checkbox"]'
+      - selectRows: 2
+      - click: '[data-testid="change-location-button"]'
+      - waitFor: 'dialog[open][data-testid="confirmation-modal"]'
+      - click: 'dialog[open] [role="combobox"]'
+      - waitFor: '[role="option"]'
+    clip: ['dialog[open]', '[data-popper-positioner]']
+    pad: {bottom: 8}
+
+  # ok: Same state as change-location-stocktake-line, arrow to Reduce to 0. Footer also has a new 'Clear
+  # selection' button. Live 'records queued' count in the app footer varies.
+  - id: reduce-to-zero-stocktake-line
+    file: content/docs/inventory/stocktakes/images/reduce-to-zero-stocktake-line.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: full
+    openRow: '[data-testid="cell-description"]:text-is("Monthly pharmacy count")'
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="select-row-checkbox"]'
+      - selectRows: 2
+      - waitFor: '[data-testid="reduce-lines-to-zero-button"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="reduce-lines-to-zero-button"]'
+        from: above-left
+        length: 90
+
+  # partial: Reduce to 0 dialog, picker closed. GRY has inventory adjustment reasons configured, so the
+  # Reason field always shows; the old no-reason variant would need a store without reasons (or blind
+  # stocktake on). Title is 'Reduce to 0', buttons Cancel/Apply.
+  - id: stocktake-reduce-0
+    file: content/docs/inventory/stocktakes/images/stocktake_reduce_0.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: modal
+    openRow: '[data-testid="cell-description"]:text-is("Monthly pharmacy count")'
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="select-row-checkbox"]'
+      - selectRows: 2
+      - click: '[data-testid="reduce-lines-to-zero-button"]'
+      - waitFor: 'dialog[open][data-testid="confirmation-modal"]'
+      - blur: true
+
+  # ok: Reduce to 0 dialog with the Reason dropdown open (Damaged, Expired, Lost or stolen); clipped to
+  # dialog plus dropdown. No required asterisk on Reason any more.
+  - id: stocktake-reduce-0-reason
+    file: content/docs/inventory/stocktakes/images/stocktake_reduce_0_reason.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: modal
+    openRow: '[data-testid="cell-description"]:text-is("Monthly pharmacy count")'
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="select-row-checkbox"]'
+      - selectRows: 2
+      - click: '[data-testid="reduce-lines-to-zero-button"]'
+      - waitFor: 'dialog[open][data-testid="confirmation-modal"]'
+      - click: 'dialog[open] [role="combobox"]'
+      - waitFor: '[role="option"]'
+    clip: ['dialog[open]', '[data-popper-positioner]']
+    pad: {bottom: 8}
+
+  # ok: Delete confirmation with 3 lines selected ('permanently remove 3 stocktake lines'; old image
+  # said 20). Buttons are Cancel/Delete, not Cancel/OK.
+  - id: stocktake-delete-selected-lines
+    file: content/docs/inventory/stocktakes/images/stocktake_delete_selected_lines.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    region: modal
+    openRow: '[data-testid="cell-description"]:text-is("Monthly pharmacy count")'
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="select-row-checkbox"]'
+      - selectRows: 3
+      - click: '[data-testid="delete-lines-button"]'
+      - waitFor: 'dialog[open][data-testid="confirmation-modal"]'
+      - blur: true
