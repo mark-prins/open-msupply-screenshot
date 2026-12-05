@@ -108,6 +108,44 @@
         "reason": "VVM stage 3 or 4",
         "type": "ClosedVialWastage"
       }
+    },
+    {
+      "why": "Item variants for DPT Vaccine, the e2e data's one realistically named vaccine: the new stock line window's variant panel and the stock line detail show them. The e2e data has no item variants.",
+      "table_name": "item_variant",
+      "record_id": "docs_variant_dpt_10",
+      "data": {
+        "id": "docs_variant_dpt_10",
+        "name": "DPT 10-dose vial",
+        "item_id": "7DD04E0B8C4B4418A99A728F359FF967",
+        "item_link_id": "7DD04E0B8C4B4418A99A728F359FF967",
+        "cold_storage_type_id": "84AA2B7A18694A2AB1E84DCABAD19617",
+        "manufacturer_id": "02FA57103C9E4AB78B4CA3C849AF5ACF",
+        "manufacturer_link_id": "02FA57103C9E4AB78B4CA3C849AF5ACF",
+        "vvm_type": "VVM14",
+        "created_datetime": "@datetime(-60)",
+        "created_by": null,
+        "deleted_datetime": null,
+        "is_auto_created": false
+      }
+    },
+    {
+      "why": "Item variants for DPT Vaccine, the e2e data's one realistically named vaccine: the new stock line window's variant panel and the stock line detail show them. The e2e data has no item variants.",
+      "table_name": "item_variant",
+      "record_id": "docs_variant_dpt_20",
+      "data": {
+        "id": "docs_variant_dpt_20",
+        "name": "DPT 20-dose vial",
+        "item_id": "7DD04E0B8C4B4418A99A728F359FF967",
+        "item_link_id": "7DD04E0B8C4B4418A99A728F359FF967",
+        "cold_storage_type_id": "84AA2B7A18694A2AB1E84DCABAD19617",
+        "manufacturer_id": "C157BDE3DA6D43F78B52FD521149DE4F",
+        "manufacturer_link_id": "C157BDE3DA6D43F78B52FD521149DE4F",
+        "vvm_type": "VVM7",
+        "created_datetime": "@datetime(-60)",
+        "created_by": null,
+        "deleted_datetime": null,
+        "is_auto_created": false
+      }
     }
   ],
   "patch": [
@@ -139,6 +177,46 @@
       },
       "set": {
         "is_active": false
+      }
+    },
+    {
+      "why": "VVM status names as on the monitor (the e2e data has test names such as \"Stage1\" and \"E2E Unusable\"); they show in the VVM status pickers and the stock line VVM history.",
+      "table_name": "vvm_status",
+      "where": {
+        "code": "stage-uno"
+      },
+      "set": {
+        "description": "Stage 1"
+      }
+    },
+    {
+      "why": "VVM status names as on the monitor (the e2e data has test names such as \"Stage1\" and \"E2E Unusable\"); they show in the VVM status pickers and the stock line VVM history.",
+      "table_name": "vvm_status",
+      "where": {
+        "code": "stage-duo"
+      },
+      "set": {
+        "description": "Stage 2"
+      }
+    },
+    {
+      "why": "VVM status names as on the monitor (the e2e data has test names such as \"Stage1\" and \"E2E Unusable\"); they show in the VVM status pickers and the stock line VVM history.",
+      "table_name": "vvm_status",
+      "where": {
+        "code": "stage-trio"
+      },
+      "set": {
+        "description": "Stage 3"
+      }
+    },
+    {
+      "why": "VVM status names as on the monitor (the e2e data has test names such as \"Stage1\" and \"E2E Unusable\"); they show in the VVM status pickers and the stock line VVM history.",
+      "table_name": "vvm_status",
+      "where": {
+        "code": "e2e-unusable"
+      },
+      "set": {
+        "description": "Stage 4"
       }
     }
   ]

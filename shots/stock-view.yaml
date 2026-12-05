@@ -1,0 +1,448 @@
+# Stock view screenshots for the new (Solid) web client.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/stock-view.md) and reviewed
+# against the old images, 2026-12-06. The comment above each shot is its review status and note.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the
+# e2e reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server:
+# store GRY. Stock lines SLB2611 (moved, repriced, repacked) and DPT2604 (item variant, VVM
+# history) and the location names come from the seed; the DPT item variants and VVM status names
+# from the overlay.
+
+# Known failures: stock-line-edit-scan shows the Scan button, which the new client only renders
+# with a camera scanner (Android).
+
+shots:
+  # ok: Cropped to the top of the drawer (brand to Stock movements); arrow comes from the right, so the
+  # crop shows a sliver of the stock list. New client adds Stock movements under Inventory and lists
+  # Inventory second, not after Catalogue.
+  - id: stock-gotostock
+    file: content/docs/inventory/stock view/images/stock_gotostock.png
+    route: inventory/stock
+    region: nav-part
+    store: GRY
+    clip: ['[data-testid="nav-brand"]', '[data-testid="nav-inventory/stock-movement"]']
+    pad: {top: 8, right: 90, bottom: 16, left: 8}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-inventory/stock"]'
+        from: right
+        length: 70
+    tags:
+      - inventory
+
+  # ok: Sorted by Batch ascending so the seeded realistic batches (BPN2311, CLX2402, CPT2406,
+  # DPT2604, then real items with e2e batches) fill the visible rows ahead of e2e-* and UUID test stock; Search and Expiry status (Not
+  # expired) chips show by default. Content region is 1180px wide vs the old 855px.
+  - id: stock-viewstock
+    file: content/docs/inventory/stock view/images/stock_viewstock.png
+    route: 'inventory/stock?query={"sort":[{"key":"batch","desc":false}]}'
+    region: content
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-batch"]:text-is("DPT2604")'
+      - blur: true
+    tags:
+      - inventory
+
+  # ok: Add filter menu open: Master list, Activity, Location, Expiry date, On hold, VVM status. Crop is
+  # the button plus menu (the old image also showed the page title and search box).
+  - id: stock-filter
+    file: content/docs/inventory/stock view/images/stock_filter.png
+    route: 'inventory/stock?query={"sort":[{"key":"batch","desc":false}]}'
+    region: content-part
+    store: GRY
+    clip: ['[data-testid="filters-menu"]', '[role="menu"], [popover]:popover-open']
+    pad: 16
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[role="menu"], [popover]:popover-open'
+    tags:
+      - inventory
+
+  # ok: Grouped via the table toolbar's group toggle (no separate Group by item switch). Filtered to
+  # master list District Store to keep the UUID-named test item off the top; crop is header plus first
+  # five rows. Group rows show the line count beside the code and leave batch/expiry blank instead of
+  # [multiple].
+  - id: stock-grouped-by-item
+    file: content/docs/inventory/stock view/images/stock_grouped_by_item.png
+    route: inventory/stock
+    filter: {masterList: {id: {equalTo: 87027C44835B48E6989376F42A58F7E3}}}
+    region: content-part
+    store: GRY
+    clip: ['div[data-datatable] thead', 'div[data-datatable] tbody > tr:nth-child(5)']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-group-toggle"]'
+      - waitFor: '[data-testid="table-group-row"]'
+      - networkIdle: true
+      - blur: true
+    tags:
+      - inventory
+
+  # ok: Button now reads 'New stock' and is a filled blue button.
+  - id: stock-new
+    file: content/docs/inventory/stock view/images/stock_new.png
+    route: inventory/stock
+    region: control
+    store: GRY
+    clip: '[data-testid="new-stock-button"]'
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+    tags:
+      - inventory
+
+  # ok: Searched 'amox' (2 results): with broader searches the list runs past the short dialog and is
+  # cut off at its bottom edge, which is how the app renders it. Item options read 'code - name' with
+  # units on the right.
+  - id: stock-new-item
+    file: content/docs/inventory/stock view/images/stock_new_item.png
+    route: inventory/stock
+    region: modal-part
+    store: GRY
+    clip: ['[data-testid="new-stock-modal"]', '[role="listbox"]']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-stock-button"]'
+      - waitFor: '[data-testid="new-stock-modal"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: 'amox'}
+      - waitFor: '[data-testid="item-option-code"]:text-is("030453")'
+    tags:
+      - inventory
+
+  # partial: Amoxicillin 030453 selected, form empty. The modal body scrolls at 1440x900, so the Reason
+  # row is cut off at the bottom; a taller viewport (per-shot) would show the whole form. Layout is now
+  # grouped in sections (Stock levels, Batch & dates, Pricing, Storage & pack, Supply chain); pack size
+  # defaults to 1,000 for this item.
+  - id: stock-new-details
+    file: content/docs/inventory/stock view/images/stock_new_details.png
+    route: inventory/stock
+    region: modal
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-stock-button"]'
+      - waitFor: '[data-testid="new-stock-modal"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '030453'}
+      - click: '[data-testid="item-option-code"]:text-is("030453")'
+      - waitFor: '[data-testid="field-pack-quantity"]'
+      - blur: true
+    tags:
+      - inventory
+
+  # ok: Reason combobox (required, 'Select reason' placeholder) in the new stock window for 030453;
+  # label is above the field now. The docs also reuse this image for the Adjust window, whose reason
+  # field is a different control (adjust-reason).
+  - id: stock-new-reason
+    file: content/docs/inventory/stock view/images/stock_new_reason.png
+    route: inventory/stock
+    region: modal-part
+    store: GRY
+    clip: '[role="group"]:has(> label + div [data-testid="field-reason"])'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-stock-button"]'
+      - waitFor: '[data-testid="new-stock-modal"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '030453'}
+      - click: '[data-testid="item-option-code"]:text-is("030453")'
+      - waitFor: '[data-testid="field-reason"]'
+      - scrollTo: '[data-testid="field-reason"]'
+      - blur: true
+    tags:
+      - inventory
+
+  # ok: The variant chooser is now a centred dialog 'Is this stock one of these variants?' that opens
+  # automatically after picking DPT Vaccine, with DPT 10-dose / 20-dose cards (manufacturer, cold
+  # storage, VVM type) and a 'No, enter values manually' footer button; not a slide-out reached from an
+  # Item variant field.
+  - id: item-variant-slide
+    file: content/docs/inventory/stock view/images/item-variant-slide.png
+    route: inventory/stock
+    region: modal-part
+    store: GRY
+    clip: '[data-testid="item-variant-choice-dialog"]'
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-stock-button"]'
+      - waitFor: '[data-testid="new-stock-modal"]'
+      - fill: {selector: '[data-testid="item-search-input"]', text: '07_9898'}
+      - click: '[data-testid="item-option-code"]:text-is("07_9898")'
+      - waitFor: '[data-testid="item-variant-choice-dialog"] [data-testid^="item-variant-choice-"]:not([data-testid$="-manual"]):not([data-testid$="-item"]):not([data-testid$="-close"])'
+      - blur: true
+    tags:
+      - inventory
+
+  # partial: The new stock window shows no dose equivalent under Pack qty (only the detail view does).
+  # Captured from the DPT2604 stock line detail: 'Pack qty 40 (1,200 Doses)' as a read-only value. The
+  # docs text in the Creating section needs moving to the Details tab, or the feature is missing from
+  # the new stock window.
+  - id: pack-qty-with-doses
+    file: content/docs/inventory/stock view/images/pack_qty_with_doses.png
+    route: inventory/stock
+    filter: {search: {like: DPT2604}}
+    openFirstRow: true
+    region: control
+    store: GRY
+    clip: '[data-testid="field-pack-quantity"]'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="field-pack-quantity"]'
+      - blur: true
+    tags:
+      - inventory
+  # ok: SLB2611 pack-100 line (Salbutamol scored 2mg tabs, A-03). New form is grouped into Stock levels /
+  # Batch & dates / Pricing / Storage & pack / Supply chain sections; Pack qty, Pack size, SOH are
+  # read-only text, not greyed inputs; adds Manufacture date, Manufacturer, Program and Activity (was
+  # Campaign / Program); Item variant field absent (no variant on this item). Close/Save in the footer
+  # as before.
+  - id: stock-detail-tab
+    tags: [inventory]
+    file: content/docs/inventory/stock view/images/stock_detail_tab.png
+    route: inventory/stock
+    region: content
+    store: GRY
+    filter: {search: {like: SLB2611}}
+    openRow: '[data-testid="table-row"]:has([data-testid="cell-packSize"]:text-is("100"))'
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - waitFor: '[data-testid="field-batch"]'
+      - networkIdle: true
+      - blur: true
+
+  # failed: The Barcode field's Scan button (scan-field-button) renders only when a press-to-scan
+  # (camera) scanner source is active, i.e. Android; a desktop browser has none, and a
+  # hardware/manual-input source is continuous and shows no button. Needs an Android/camera run or a way
+  # to fake a camera scan source; recipe left in place with clip and arrow on scan-field-button.
+  - id: stock-line-edit-scan
+    tags: [inventory]
+    file: content/docs/inventory/stock view/images/stock-line-edit-scan.png
+    route: inventory/stock
+    region: modal-part
+    store: GRY
+    filter: {search: {like: SLB2611}}
+    openRow: '[data-testid="table-row"]:has([data-testid="cell-packSize"]:text-is("100"))'
+    clip: '[data-testid="scan-field-button"]'
+    steps:
+      - waitFor: '[data-testid="field-barcode"]'
+      - waitFor: '[data-testid="scan-field-button"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="scan-field-button"]'
+        from: below-left
+        text: Scan button
+
+  # partial: Log tab of SLB2611 pack 100, cropped to header plus table. Shows Inventory adjustment, two
+  # Stock line edited rows and Repacked, but Details now dump raw field names and UUIDs (location_id,
+  # store_id, item_id; the Repacked row lists every field of the new line), so it is long and ugly; a
+  # reviewer should decide whether the seed or the client should change. Events are no longer 'Location
+  # changed' / 'Sell price changed'.
+  - id: stock-line-edit-log
+    tags: [inventory]
+    file: content/docs/inventory/stock view/images/stock_line_edit_log.png
+    route: inventory/stock
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', 'table:has([data-testid="table-row"])']
+    pad: {bottom: 32}
+    store: GRY
+    filter: {search: {like: SLB2611}}
+    openRow: '[data-testid="table-row"]:has([data-testid="cell-packSize"]:text-is("100"))'
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="tab-log"]'
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Ledger tab of SLB2611 pack 100, cropped to header plus table: repack (-1,000) and inventory
+  # adjustment (6,000, reason Found during count). New columns: Unit qty (was Quantity), Balance and
+  # User; Type reads 'Repack 1' / 'Inventory addition 72' (with the record number). Only two movements,
+  # fewer than the old image's five.
+  - id: stock-ledger
+    tags: [inventory]
+    file: content/docs/inventory/stock view/images/stock_ledger.png
+    route: inventory/stock
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="ledger-table"] table']
+    pad: {bottom: 32}
+    store: GRY
+    filter: {search: {like: SLB2611}}
+    openRow: '[data-testid="table-row"]:has([data-testid="cell-packSize"]:text-is("100"))'
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="tab-ledger"]'
+      - waitFor: '[data-testid="ledger-table"] [data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: DPT2604 DPT Vaccine, tab now 'VVM status' (was 'VVM History'), cropped to header plus table:
+  # Stage 2 with the fridge-alarm comment, then Stage 1. Button is now 'New status entry' and sits top
+  # right above the table, flush against the right edge (looks like a layout glitch worth checking), not
+  # 'Add Status Entry' below the table.
+  - id: vvm-history-tab
+    tags: [inventory]
+    file: content/docs/inventory/stock view/images/vvm_history_tab.png
+    route: inventory/stock
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', 'table:has([data-testid="table-row"])']
+    pad: {bottom: 32}
+    store: GRY
+    filter: {search: {like: DPT2604}}
+    openFirstRow: true
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="tab-vvm"]'
+      - waitFor: '[data-testid="new-vvm-status-button"]'
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Entry window opened from New status entry and left unsaved. Title is now 'New VVM status' (was
+  # 'Add VVM status'); same VVM status picker and Comment field, Cancel / OK in a footer.
+  - id: vvm-history-add-status
+    tags: [inventory]
+    file: content/docs/inventory/stock view/images/vvm_history_add_status.png
+    route: inventory/stock
+    region: modal
+    store: GRY
+    filter: {search: {like: DPT2604}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="tab-vvm"]'
+      - waitFor: '[data-testid="new-vvm-status-button"]'
+      - click: '[data-testid="new-vvm-status-button"]'
+      - waitFor: '[data-testid="vvm-status-modal"]'
+      - waitFor: '[data-testid="vvm-status-select"]'
+      - blur: true
+  # ok: Repack button from the SLB2611 (pack size 100) detail app bar, clipped with 12px padding, at 1x.
+  # New button is an outlined secondary button with a box-and-arrow icon, much smaller than the old
+  # orange MUI pill (old image looks 2x).
+  - tags: [inventory]
+    id: stock-repack
+    file: content/docs/inventory/stock view/images/stock_repack.png
+    route: inventory/stock
+    store: GRY
+    region: control
+    filter: {search: {like: SLB2611}}
+    openRow: '[data-testid="table-row"]:has([data-testid="cell-packSize"]:text-is("100"))'
+    steps:
+      - waitFor: '[data-testid="repack-button"]'
+      - blur: true
+    clip: '[data-testid="repack-button"]'
+    pad: {top: 12, right: 12, bottom: 12, left: 12}
+
+  # ok: Line 030453 batch e2e-030453-a. Title is now 'Repack details', item name and code sit top left,
+  # New is top right in the header, and the footer reads Cancel / Save / Export/Print (was Print).
+  # Wider, shorter dialog than the old one.
+  - tags: [inventory]
+    id: repack-no-repacks
+    file: content/docs/inventory/stock view/images/repack-no-repacks.png
+    route: inventory/stock
+    store: GRY
+    region: modal
+    filter: {search: {like: e2e-030453-a}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="repack-button"]'
+      - waitFor: 'dialog[open] [data-testid="repack-new-button"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Same line, New clicked, 10 packs into pack size 10 typed (New number of packs 1), location left
+  # as None; never saved. Packs available shows 59 (docs text says 5779 and should drop the number).
+  # Form now has a 'New repack' caption; attempt 2 moved the mouse off New to clear its hover border.
+  - tags: [inventory]
+    id: repack-enter
+    file: content/docs/inventory/stock view/images/repack-enter.png
+    route: inventory/stock
+    store: GRY
+    region: modal
+    filter: {search: {like: e2e-030453-a}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="repack-button"]'
+      - waitFor: 'dialog[open] [data-testid="repack-new-button"]'
+      - networkIdle: true
+      - click: '[data-testid="repack-new-button"]'
+      - waitFor: '[data-testid="repack-number-of-packs"]'
+      - fill: {selector: '[data-testid="repack-number-of-packs"]', text: '10'}
+      - fill: {selector: '[data-testid="repack-new-pack-size"]', text: '10'}
+      - hover: 'dialog[open] [data-testid="repack-new-number-of-packs"]'
+      - blur: true
+
+  # ok: SLB2611 (pack size 100) shows its single repack: today, packs of 10, 100 packs, DISP. Column
+  # 'Pack Qty' is now 'Number of packs'; the 'Select a line...' prompt sits below the table instead of
+  # above it. Date and time are seed time, so they change per run.
+  - tags: [inventory]
+    id: repack-list
+    file: content/docs/inventory/stock view/images/repack-list.png
+    route: inventory/stock
+    store: GRY
+    region: modal
+    filter: {search: {like: SLB2611}}
+    openRow: '[data-testid="table-row"]:has([data-testid="cell-packSize"]:text-is("100"))'
+    steps:
+      - click: '[data-testid="repack-button"]'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - blur: true
+
+  # ok: Same repack selected: row highlighted, read-only 'Selected repack: <date, time>' panel (10 packs
+  # of 100 in A-03 -> 100 packs of 10 in DISP), Export/Print enabled. Values are plain text rather than
+  # disabled inputs as in the old image.
+  - tags: [inventory]
+    id: repack-view
+    file: content/docs/inventory/stock view/images/repack-view.png
+    route: inventory/stock
+    store: GRY
+    region: modal
+    filter: {search: {like: SLB2611}}
+    openRow: '[data-testid="table-row"]:has([data-testid="cell-packSize"]:text-is("100"))'
+    steps:
+      - click: '[data-testid="repack-button"]'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - click: 'dialog[open] [data-testid="table-row"]'
+      - waitFor: '[data-testid="repack-selected-panel"]'
+      - blur: true
+
+  # ok: Adjust button (adjust-button) on the SLB2611 detail, 1x with 16px pad (old was a 2x crop). Now a
+  # filled blue primary button beside an outlined Repack, rather than a white pill with orange text.
+  - id: stock-adjust
+    tags: [inventory]
+    file: content/docs/inventory/stock view/images/stock_adjust.png
+    route: inventory/stock
+    region: control
+    store: GRY
+    filter: {search: {like: SLB2611}}
+    openRow: '[data-testid="table-row"]:has([data-testid="cell-packSize"]:text-is("100"))'
+    clip: '[data-testid="adjust-button"]'
+    pad: {top: 16, right: 16, bottom: 16, left: 16}
+    steps:
+      - waitFor: '[data-testid="adjust-button"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Stock adjustment window on SLB2611 pack 100, opened and left unsaved (no amount typed, like the
+  # old image). Title 'Stock adjustment'; direction is now an Increase/Decrease select plus a 'by'
+  # amount field instead of -/+ buttons; tiles show current -> adjusted; Reason is always shown
+  # (required, disabled until an amount is set); new required Date field (backdating).
+  - id: stock-adjust-form
+    tags: [inventory]
+    file: content/docs/inventory/stock view/images/stock_adjust_form.png
+    route: inventory/stock
+    region: modal
+    store: GRY
+    filter: {search: {like: SLB2611}}
+    openRow: '[data-testid="table-row"]:has([data-testid="cell-packSize"]:text-is("100"))'
+    steps:
+      - waitFor: '[data-testid="adjust-button"]'
+      - networkIdle: true
+      - click: '[data-testid="adjust-button"]'
+      - waitFor: '[data-testid="adjust-modal"]'
+      - waitFor: '[data-testid="adjust-amount"]'
+      - blur: true
