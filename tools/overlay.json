@@ -37,6 +37,109 @@
         "prescription_validity_days": 90,
         "comment": null
       }
+    },
+    {
+      "why": "Realistic inventory adjustment reasons for the stocktake and adjustment shots (central data, no API).",
+      "table_name": "reason_option",
+      "record_id": "docs_reason_pos_found",
+      "data": {
+        "id": "docs_reason_pos_found",
+        "is_active": true,
+        "reason": "Found during count",
+        "type": "PositiveInventoryAdjustment"
+      }
+    },
+    {
+      "table_name": "reason_option",
+      "record_id": "docs_reason_pos_unrecorded",
+      "data": {
+        "id": "docs_reason_pos_unrecorded",
+        "is_active": true,
+        "reason": "Receipt not recorded",
+        "type": "PositiveInventoryAdjustment"
+      }
+    },
+    {
+      "table_name": "reason_option",
+      "record_id": "docs_reason_neg_damaged",
+      "data": {
+        "id": "docs_reason_neg_damaged",
+        "is_active": true,
+        "reason": "Damaged",
+        "type": "NegativeInventoryAdjustment"
+      }
+    },
+    {
+      "table_name": "reason_option",
+      "record_id": "docs_reason_neg_expired",
+      "data": {
+        "id": "docs_reason_neg_expired",
+        "is_active": true,
+        "reason": "Expired",
+        "type": "NegativeInventoryAdjustment"
+      }
+    },
+    {
+      "table_name": "reason_option",
+      "record_id": "docs_reason_neg_lost",
+      "data": {
+        "id": "docs_reason_neg_lost",
+        "is_active": true,
+        "reason": "Lost or stolen",
+        "type": "NegativeInventoryAdjustment"
+      }
+    },
+    {
+      "table_name": "reason_option",
+      "record_id": "docs_reason_cvw_broken",
+      "data": {
+        "id": "docs_reason_cvw_broken",
+        "is_active": true,
+        "reason": "Vial broken",
+        "type": "ClosedVialWastage"
+      }
+    },
+    {
+      "table_name": "reason_option",
+      "record_id": "docs_reason_cvw_vvm",
+      "data": {
+        "id": "docs_reason_cvw_vvm",
+        "is_active": true,
+        "reason": "VVM stage 3 or 4",
+        "type": "ClosedVialWastage"
+      }
+    }
+  ],
+  "patch": [
+    {
+      "why": "The e2e inventory adjustment reasons are test values (POS 1, NEG 2, asd, many duplicates), and they show in the stocktake and adjustment reason pickers. Deactivated here and replaced below.",
+      "table_name": "reason_option",
+      "where": {
+        "type": "PositiveInventoryAdjustment"
+      },
+      "set": {
+        "is_active": false
+      }
+    },
+    {
+      "why": "As above, for the negative adjustment reasons.",
+      "table_name": "reason_option",
+      "where": {
+        "type": "NegativeInventoryAdjustment"
+      },
+      "set": {
+        "is_active": false
+      }
+    },
+    {
+      "why": "The closed vial wastage reason is named for the tests (Zz E2E ...). Replaced below.",
+      "table_name": "reason_option",
+      "where": {
+        "type": "ClosedVialWastage"
+      },
+      "set": {
+        "is_active": false
+      }
     }
   ]
 }
