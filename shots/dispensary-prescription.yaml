@@ -5,14 +5,16 @@
 # Includes ports of the 15 prescription shots that were verified against the demo server in
 # shots/dispensary.yaml (now removed from there).
 
-# These target the LOCAL e2e stack on the monorepo's develop frontend, not the demo server:
-# store GRY, the e2e reference data, plus the docs records from tools/seed-docs.mjs
-# (patients DOCS-PAT-01..04, prescriptions docs-rx-*). Run node tools/seed-docs.mjs first.
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the
+# e2e reference data plus tools/overlay.json, which adds the insurance providers, then
+# tools/seed-docs.mjs): store GRY, patients DOCS-PAT-01..04, prescriptions docs-rx-*.
 # `file:` paths point at content/docs/dispensary/dispensing/images/, where the images moved.
 
-# Known failures: insurance and payment shots need insurance providers in the e2e datafile
-# (no API creates them); prescribed quantity needs editPrescribedQuantityOnPrescription on;
-# shots of a completed delete or backdate need records the recipe may change.
+# Known failures: the two delete-result shots (prescription-delete-step-3,
+# prescription-delete-lines-step-3) are manual: the new client shows no notification after a
+# delete, so there is nothing to capture. They delete the throwaway docs-rx-delete-* records.
+# Prescribed quantity needs editPrescribedQuantityOnPrescription on at GRY, which would add the
+# field to every dispensing line editor shot; backdate stock levels needs a stock history seed.
 
 shots:
   # partial: Nav now has both Prescriptions (prescription requests) and Dispensing; the docs image
@@ -89,6 +91,30 @@ shots:
       - waitFor: '[data-testid="delete-lines-button"]'
       - click: '[data-testid="delete-lines-button"]'
       - waitFor: dialog[open]
+    tags:
+      - dispensary
+
+  # failed: Recipe selected docs-rx-delete-1/2, deleted and confirmed (verified: rows gone, seed rerun
+  # recreated them as #12/#13), but the new client shows no notification at all:
+  # DeletePrescriptionsAction just clears the selection and refetches. The 'Deleted 2 prescriptions'
+  # toast does not exist; docs step 3 ('A notification confirms how many...') needs rewording. Recipe
+  # kept with capture: manual.
+  - id: prescription-delete-step-3
+    capture: manual
+    file: content/docs/v2/dispensary/dispensing/images/prescription_delete_step_3.png
+    route: dispensary/prescription
+    region: full
+    store: GRY
+    steps:
+      - selectRows:
+          count: 2
+          where: '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-matches("^docs-rx-delete-[12]$"))'
+      - waitFor: '[data-testid="delete-lines-button"]'
+      - click: '[data-testid="delete-lines-button"]'
+      - waitFor: '[data-testid="confirmation-modal-ok"]'
+      - click: '[data-testid="confirmation-modal-ok"]'
+      - waitForHidden: '[data-testid="confirmation-modal"]'
+      - wait: 300
     tags:
       - dispensary
 
@@ -1068,16 +1094,29 @@ shots:
     tags:
       - dispensary
 
-  # failed: Needs a real line delete to raise the Deleted 1 line toast. Seed need: a throwaway Picked
-  # prescription (e.g. docs-rx-delete-line, patient DOCS-PAT-02, one line 088882 x5) that the recipe may
-  # delete a line from; the toast region is also still unverified. Recipe marked capture: manual.
+  # failed: Recipe deleted the first line of docs-rx-delete-line and confirmed; the line vanished but no
+  # toast or footer chip appears (runDeleteLines only refetches). The 'Deleted 1 line' notification does
+  # not exist in the new client; docs step 6 needs rewording. docs-rx-delete-line now has 1 line and
+  # seed-docs.mjs does not restore missing lines on an existing record. Recipe kept with capture:
+  # manual.
   - id: prescription-delete-lines-step-3
+    capture: manual
     file: content/docs/v2/dispensary/dispensing/images/prescription_delete_lines_step_3.png
     route: dispensary/prescription
-    region: content
+    region: full
     store: GRY
-    capture: manual
-    '#': Needs a real delete (Deleted 1 line toast). Seed a throwaway prescription; see results notes.
+    filter: {theirReference: {equalTo: docs-rx-delete-line}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="select-row-checkbox"]'
+      - networkIdle: true
+      - selectRows: 1
+      - waitFor: '[data-testid="delete-lines-button"]'
+      - click: '[data-testid="delete-lines-button"]'
+      - waitFor: '[data-testid="confirmation-modal-ok"]'
+      - click: '[data-testid="confirmation-modal-ok"]'
+      - waitForHidden: '[data-testid="confirmation-modal"]'
+      - wait: 300
     tags:
       - dispensary
 
@@ -1159,9 +1198,9 @@ shots:
     tags:
       - dispensary
 
-  # partial: docs-rx-lines detail with Print all labels in the header. No line has directions, so the
-  # comment-bubble icons the docs mention do not show. Seed need: a note (directions) on one or two
-  # docs-rx-lines lines, e.g. 030062 and 030453.
+  # ok: Recipe unchanged; docs-rx-lines now shows the comment-bubble (directions) icon on 030062 and
+  # 030453 but not 088882, with Print all labels in the header, as the docs describe. Button label is
+  # 'Print all labels', not 'Print Labels'.
   - id: prescription-page
     file: content/docs/v2/dispensary/dispensing/images/prescription_page.png
     route: dispensary/prescription
@@ -1171,6 +1210,7 @@ shots:
     openFirstRow: true
     steps:
       - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - networkIdle: true
     tags:
       - dispensary
 
@@ -1259,11 +1299,10 @@ shots:
     tags:
       - dispensary
 
-  # partial: Verified docs-rx-verified, crop from the Pricing section to the Cancel dispensing record
-  # button (label is now Cancel dispensing record). The old image shows an insurance block under
-  # Pricing; the e2e data has no insurance providers, so only Grand total shows, and the union crop
-  # includes a cut-off Patient details section. Seed a policy on docs-rx-verified for a closer match.
-  # Minutes are an estimated share of about 9 wall-clock minutes for the whole batch of nine.
+  # ok: Recipe unchanged; docs-rx-verified Pricing now shows the policy (National Health Insurance, 25
+  # %) above Grand total, down to Cancel dispensing record. Discount amount shows 0.00 despite 25 %
+  # (seed sets the percentage only), and the collapsed Patient details header sits between Pricing and
+  # Actions.
   - id: prescriptions-cancel-button
     file: content/docs/v2/dispensary/dispensing/images/prescriptions_cancel_button.png
     route: dispensary/prescription
@@ -1295,6 +1334,70 @@ shots:
       - blur: true
     clip: ['[data-testid="status-change-button-main"]', '[data-testid="status-change-button-dropdown"]']
     pad: {top: 10, right: 12, bottom: 10, left: 12}
+    tags:
+      - dispensary
+  # ok: docs-rx-picked (Lena Fischer): Confirm Verified opens the Payment window directly (Total to be
+  # paid 14.00, Insurance policy, Discount rate, Paid by insurance, Cancel/OK); not confirmed. New
+  # layout is one column and the buttons read OK, not Save, so docs step 3 ('Click the Save button')
+  # drifts.
+  - id: prescription-payment-modal
+    file: content/docs/v2/dispensary/dispensing/images/prescription_payment_modal.png
+    route: dispensary/prescription
+    region: modal
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-picked}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - click: '[data-testid="status-change-button-main"]'
+      - waitFor: '[data-testid="payments-modal"]'
+      - networkIdle: true
+      - blur: true
+    tags:
+      - dispensary
+
+  # ok: Insurance policy combobox open with Lena Fischer's two policies (Island Mutual, National Health
+  # Insurance), clipped to modal plus listbox. The seeded policy numbers render doubled
+  # ('NHI-0457-NHI-0457-03'), a seed-data oddity worth fixing in seed-docs.mjs.
+  - id: insurance-select-provider-modal
+    file: content/docs/v2/dispensary/dispensing/images/insurance_select_provider_modal.png
+    route: dispensary/prescription
+    region: modal
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-picked}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - click: '[data-testid="status-change-button-main"]'
+      - waitFor: '[data-testid="payments-modal"]'
+      - networkIdle: true
+      - click: '[data-testid="payments-modal"] [role="combobox"]'
+      - waitFor: '[role="option"]'
+    clip: ['[data-testid="payments-modal"]', '[role="listbox"]']
+    tags:
+      - dispensary
+
+  # ok: Second policy chosen (NHI 20 %): Discount rate 20 %, Paid by insurance 2.80 of 14.00; clipped to
+  # header and fields, no buttons, like the old image. Window never confirmed. Option picked by position
+  # (nth=1), so it depends on the policy sort order.
+  - id: insurance-covered
+    file: content/docs/v2/dispensary/dispensing/images/insurance_covered.png
+    route: dispensary/prescription
+    region: modal-part
+    store: GRY
+    filter: {theirReference: {equalTo: docs-rx-picked}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - click: '[data-testid="status-change-button-main"]'
+      - waitFor: '[data-testid="payments-modal"]'
+      - networkIdle: true
+      - click: '[data-testid="payments-modal"] [role="combobox"]'
+      - waitFor: '[role="option"]'
+      - click: '[role="option"] >> nth=1'
+      - waitForHidden: '[role="listbox"]'
+      - blur: true
+    clip: ['[data-testid="payments-modal"] header', '[data-testid="payments-modal"] div[class^="_scroll_"]']
     tags:
       - dispensary
 

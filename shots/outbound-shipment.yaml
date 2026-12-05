@@ -3,12 +3,10 @@
 # Written by authoring agents (tools/author/BRIEF.md) and reviewed against the old images,
 # 2026-12-04. The comment above each shot is its review status and note.
 
-# These target the LOCAL e2e stack, not the demo server: store GRY, the e2e reference data,
-# plus the docs records from tools/seed-docs.mjs (docs-lines, docs-picked, docs-master-list).
-# See README "Local server". Run node tools/seed-docs.mjs before shooting.
-
-# Known failures: the three foreign-currency shots need a docs-foreign-currency record at FEAT,
-# which needs an external customer joined to FEAT in the e2e datafile (central data).
+# These target the docs stack from tools/local-stack.sh, not the demo server: store GRY (FEAT
+# for foreign currency), the e2e reference data plus tools/overlay.json, and the docs records
+# from tools/seed-docs.mjs (docs-lines, docs-picked, docs-master-list, docs-foreign-currency).
+# See README "Local server".
 
 shots:
 
@@ -220,11 +218,11 @@ shots:
       - waitFor: '[role="listbox"] [role="option"]'
       - networkIdle: true
       - networkIdle: true
-
-  # failed: Needs seed: a New outbound at FEAT (issue-in-foreign-currency on) to an EXTERNAL customer (a
-  # name with no store, e.g. join FEAT to a facility customer), reference docs-foreign-currency,
-  # currency AUD 0.7783. FEAT's customers are all stores, so change-currency-button is disabled. Recipe
-  # is written against that reference.
+  # partial: docs-foreign-currency at FEAT: Currency window open (title now 'Currency') with the
+  # dropdown expanded, AUD ticked; never saved. The e2e datafile's currency list is junk: code-less
+  # currencies (hidden by a structural hide step) and NZD (Home) repeated about 10 times, which still
+  # shows. Needs the datafile/overlay currency rows cleaned up (unique codes, e.g. AUD, USD, NZD,
+  # FJD).
   - id: os-change-foreign-currency
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_change_foreign_currency.png
@@ -240,12 +238,13 @@ shots:
       - waitFor: '[data-testid="currency-modal"]'
       - click: '[data-testid="currency-modal"] [role="combobox"], [data-testid="currency-modal"] button[aria-haspopup]'
       - waitFor: '[role="option"]'
-    pad: {bottom: 200}
+      - wait: 500
+      # The e2e datafile has currencies with no code; they render as blank options.
+      - hide: '[role="listbox"] [role="option"]:has([id$="-label"]:empty)'
+    clip: ['[data-testid="currency-modal"]', '[role="listbox"]']
 
-  # failed: Needs seed: a New outbound at FEAT (issue-in-foreign-currency on) to an EXTERNAL customer (a
-  # name with no store, e.g. join FEAT to a facility customer), reference docs-foreign-currency,
-  # currency AUD 0.7783. FEAT's customers are all stores, so change-currency-button is disabled. Recipe
-  # is written against that reference.
+  # ok: Existing recipe works as is: Currency window with AUD and Currency rate 0.7783, Cancel/Save,
+  # left unsaved. Labels now 'Currency' / 'Currency rate' and OK is Save.
   - id: os-change-exchange-rate
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_change_exchange_rate.png
@@ -261,9 +260,10 @@ shots:
       - waitFor: '[data-testid="currency-modal"]'
       - blur: true
 
-  # failed: Needs the docs-foreign-currency seed (FEAT, external customer, AUD) WITH at least one
-  # allocated line, so the line editor shows the foreign-currency sell price column. Recipe opens the
-  # first line's editor.
+  # ok: Line editor for 047288 on docs-foreign-currency, switched to table view, with In store,
+  # Location, Program, Activity and Donor hidden via the Columns popover (by row position, fragile) so
+  # Pack sell price $15.50 and FC sell price $19.92 show. Never saved. One batch only (old image had
+  # two); FC price is formatted with a bare $ so AUD is not obvious.
   - id: os-line-with-foreign-currency
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os-line-with-foreign-currency.png
@@ -273,9 +273,26 @@ shots:
     store: FEAT
     region: modal
     steps:
-      - waitFor: '[data-testid="table-row"]'
-      - click: '[data-testid="table-row"] >> nth=0 >> [data-testid="cell-itemName"]'
-      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - networkIdle: true
+      - click: '[data-testid="table-row"] >> nth=0 >> [data-testid="cell-itemCode"]'
+      - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="table-view-toggle"]'
+      - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
+      # Hide In store, Location, Program, Activity and Donor through the Columns popover so
+      # the price columns come into view. No per-column test id: rows by position.
+      - click: 'dialog[open] [data-testid="table-columns"]'
+      - waitFor: '[data-testid="table-columns-panel"]'
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(9) input'
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(10) input'
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(11) input'
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(12) input'
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(13) input'
+      # Escape closes the auto popover first; the line editor stays open.
+      - press: Escape
+      - waitForHidden: '[data-testid="table-columns-panel"]'
+      - scrollTo: 'dialog[open] [data-testid="header-foreignCurrencySellPricePerPack"]'
       - blur: true
 
   # ok: Status crumbs of a New shipment, New highlighted. The new client has an extra Received step (7

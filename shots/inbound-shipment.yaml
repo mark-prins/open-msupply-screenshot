@@ -1,0 +1,899 @@
+# Inbound shipment screenshots for the new (Solid) web client.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/inbound-shipment.md) and reviewed
+# against the old images, 2026-12-05. The comment above each shot is its review status and note.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the
+# e2e reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server:
+# store GRY, FEAT for foreign currency and internal-order linking. The docs-in-*, docs-po-* and
+# docs-io-* records come from the seed.
+
+# Known failures: is-edit-keyboard-shortcuts shows a feature the new client dropped.
+
+shots:
+
+  # failed: Feature gone: the new line editor is a card layout with no Quantities/Pricing/Location tabs,
+  # no Ctrl+1/2/3 hints, and Add batch has no + shortcut. Holding Ctrl/Alt only badges Cancel (Escape)
+  # and Save (Option+S). The recipe captures the editor as it is now, for reference; the tutorial
+  # paragraph needs rewriting rather than a new image.
+  - id: is-edit-keyboard-shortcuts
+    file: content/docs/getting-started/tutorial/images/is_edit_keyboard_shortcuts.png
+    tags: [replenishment]
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: modal
+    filter: {theirReference: {equalTo: docs-in-lines}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="table-row"]:has([data-testid="cell-itemCode"]:text-is("031661")) [data-testid="cell-itemCode"]'
+      - waitFor: '[data-testid="add-item-modal"] [data-testid="add-batch-button"]'
+      - blur: true
+
+  # ok: docs-in-received header field row with a box around the Received date field. The field label is
+  # now 'Received', not 'Received date'. The old image greyed everything except the field; this one uses
+  # a box instead.
+  - id: is-received-date-field
+    file: content/docs/replenishment/inbound-shipments/backdating/images/is_received_date_field.png
+    tags: [replenishment]
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: detail-header
+    filter: {theirReference: {equalTo: docs-in-received}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="received-date-field"]'
+      - blur: true
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    annotate:
+      - type: box
+        around: 'div[class^="_field_"]:has(> div > [data-testid="received-date-field"])'
+        pad: 6
+
+  # ok: Opens the calendar and picks the first enabled earlier day in the current month, then captures
+  # the confirmation without confirming (receivedDatetime checked as unchanged). Edge case: if the seed
+  # runs on the 1st of a month, the current month has no earlier day and the step fails.
+  - id: is-received-date-confirm
+    file: content/docs/replenishment/inbound-shipments/backdating/images/is_received_date_confirm.png
+    tags: [replenishment]
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: modal
+    filter: {theirReference: {equalTo: docs-in-received}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="received-date-field"]'
+      # Open the calendar and pick the first enabled day before the current
+      # received date. The confirmation opens on pick; the shot never confirms,
+      # so the shipment keeps its date.
+      - click: '[data-testid="received-date-field"] ~ button[popovertarget]'
+      - waitFor: '[popover]:popover-open [data-corvu-calendar-celltrigger]'
+      - click: '[popover]:popover-open button[data-corvu-calendar-celltrigger]:not([disabled]):not([data-selected]):not([data-outside])'
+      - waitFor: 'dialog[open]'
+      - blur: true
+  # ok: Split-button menu with 'New shipment' / 'New external shipment'. Matches the old image.
+  - id: eis-new-external-button
+    file: content/docs/replenishment/inbound-shipments/external-inbound-shipments/images/eis_new_external_button.png
+    tags: [replenishment]
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: menu
+    clip: ['[role="menu"]', '[data-testid="new-shipment-button-main"]', '[data-testid="new-shipment-button-dropdown"]']
+    pad: 8
+    steps:
+      - click: '[data-testid="new-shipment-button-dropdown"]'
+      - waitFor: '[data-testid="new-shipment-button-option-fromPurchaseOrder"]'
+  # ok: GRY, New shipment > From purchase order: 'Link a sent purchase order' lists docs-po-open (#2)
+  # and docs-po-delivered (#1). Columns are now Supplier, PO number, Sent, Reference and a comment icon
+  # (docs table says Supplier, Number, Ref, Comment); the modal also has filter chips.
+  - id: eis-select-po
+    file: content/docs/replenishment/inbound-shipments/external-inbound-shipments/images/eis_select_po.png
+    tags: [replenishment]
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-shipment-button-dropdown"]'
+      - waitFor: '[data-testid="new-shipment-button-option-fromPurchaseOrder"]'
+      - click: '[data-testid="new-shipment-button-option-fromPurchaseOrder"]'
+      - waitFor: '[data-testid="link-purchase-order-modal"] [data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: docs-po-open row selected, boxes on 'Link without lines' and 'Add with all lines from PO' (docs
+  # say 'Add with no lines' / 'Add with all lines'); nothing clicked.
+  - id: eis-add-options
+    file: content/docs/replenishment/inbound-shipments/external-inbound-shipments/images/eis_add_options.png
+    tags: [replenishment]
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-shipment-button-dropdown"]'
+      - waitFor: '[data-testid="new-shipment-button-option-fromPurchaseOrder"]'
+      - click: '[data-testid="new-shipment-button-option-fromPurchaseOrder"]'
+      - waitFor: '[data-testid="link-purchase-order-modal"] [data-testid="table-row"]'
+      - networkIdle: true
+      - click: '[data-testid="link-purchase-order-modal"] [data-testid="table-row"]:has-text("docs-po-open") [data-testid="cell-number"]'
+      - waitFor: '[data-testid="dialog-button-add-all-lines"]:not([disabled])'
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="dialog-button-add-all-lines"]'
+      - type: box
+        around: '[data-testid="dialog-button-add-no-lines"]'
+
+  # ok: docs-in-po Financial tab. The table (~1515px) is wider than the pane, so the recipe hides the
+  # drawer (outside the crop) and the PO line number column/header/footer so every price column and the
+  # 219.00 total fit. Columns differ from the docs table (no Local cost price / Adjusted total; adds PO
+  # price before discount, Discount).
+  - id: eis-financial-tab
+    file: content/docs/replenishment/inbound-shipments/external-inbound-shipments/images/eis_financial_tab.png
+    tags: [replenishment]
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: content
+    filter: {theirReference: {equalTo: docs-in-po}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="tab-financial"]'
+      - click: '[data-testid="tab-financial"]'
+      - networkIdle: true
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-lineTotalLocal"]'
+      # The table (about 1515px) is wider than the content pane beside the
+      # drawer; the drawer is outside the crop anyway, so hide it to widen the
+      # pane, and drop the PO line number column so every price column shows.
+      - hide: ['[data-testid="drawer"]', '[data-testid="header-poLine"]', '[data-testid="cell-poLine"]', '[data-testid="footer-poLine"]']
+      - blur: true
+
+  # partial: Tab is now 'Costs' (docs: Currency). docs-in-po is in USD at rate 1, so the rate field is
+  # read-only and the local/PO figures are identical; a foreign-currency PO inbound seed would show the
+  # editable rate the docs note describes.
+  - id: eis-currency-tab
+    file: content/docs/replenishment/inbound-shipments/external-inbound-shipments/images/eis_currency_tab.png
+    tags: [replenishment]
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: content
+    filter: {theirReference: {equalTo: docs-in-po}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="tab-costs"]'
+      - click: '[data-testid="tab-costs"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Tab is now 'Delivery status' (docs: Delivery). Previous deliveries 200/100, this delivery
+  # 150/50, in transit 0, remaining 50/50, PO quantity 400/200. Also has a Code column the docs table
+  # omits.
+  - id: eis-delivery-tab
+    file: content/docs/replenishment/inbound-shipments/external-inbound-shipments/images/eis_delivery_tab.png
+    tags: [replenishment]
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: content
+    filter: {theirReference: {equalTo: docs-in-po}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="tab-delivery"]'
+      - click: '[data-testid="tab-delivery"]'
+      - networkIdle: true
+      - waitFor: '[data-testid="cell-poQuantity"]'
+      - blur: true
+  # ok: Nav drawer with Replenishment open, arrow on Inbound Shipments. The section now also lists
+  # Procurements and Purchase Orders above it, and the crop shows a sliver of Home and Inventory.
+  # Minutes estimated.
+  - id: is-gotois
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_gotois.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: nav-part
+    clip: 'li:has(> [data-testid="nav-replenishment"])'
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-replenishment/inbound-shipment"] > *'
+        from: above-right
+        length: 60
+
+  # ok: Add filter button plus its open menu. Options are now Supplier, Invoice number, Type, Status,
+  # Reference, Linked order, Created, Delivered (old: Name, Invoice Number, Status, Reference, Created
+  # date, Delivered date). Minutes estimated.
+  - id: is-filter
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_filter.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: content-part
+    clip: ['[data-testid="filters-menu"]', '[role="menu"], [popover]:popover-open']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[data-testid^="filter-option-"]'
+
+  # ok: List filtered by Supplier contains General via the URL filter: 3 General Warehouse transfers
+  # (#1-#3, Shipped). The footer shows a large sync queue count from the e2e stack. Minutes estimated.
+  - id: is-filter-list
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_filter_list.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: content
+    filter: {otherPartyName: {like: General}}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+
+  # ok: Suppliers create modal with Gen typed, showing General Warehouse with the store icon; modal left
+  # open, nothing created. The new modal is a combobox with a dropdown, not a full-height list. Minutes
+  # estimated.
+  - id: is-select-supplier
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_select_supplier.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-shipment-button"], [data-testid="new-shipment-button-main"]'
+      - waitFor: '[data-testid="create-inbound-modal"]'
+      - fill: {selector: '[data-testid="create-inbound-modal"] [data-testid="name-search-input"]', text: 'Gen'}
+      - networkIdle: true
+
+  # ok: docs-in-empty (New, Banner Pharmacaps Ltd, manual banner) in full window. Its Reference field
+  # shows the seed reference docs-in-empty; a reviewer may want a realistic reference in the seed.
+  # Minutes estimated.
+  - id: is-newinboundshipment
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_newinboundshipment.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: full
+    filter: {theirReference: {equalTo: docs-in-empty}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+
+  # ok: Supplier name dropdown open on docs-in-empty, cropped to the name and reference fields plus the
+  # list. The list popover is narrow, so long codes and names wrap (UK04 2, DonorSupplier Uno): a client
+  # layout point. Minutes estimated.
+  - id: is-choose-supplier
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_choose_supplier.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: content-part
+    filter: {theirReference: {equalTo: docs-in-empty}}
+    openFirstRow: true
+    clip: ['[data-testid="name-search-input"]', '[data-testid="supplier-reference-field"]', '[role="listbox"]']
+    pad: {top: 40, right: 16, bottom: 16, left: 16}
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - click: '[data-testid="name-search-input"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+
+  # ok: Unblocked by the docs-in-foreign-currency seed at FEAT (Zz Storeless Supplier, AUD 0.7783) and
+  # the runner fix for non-UUID store ids. (Previously: failed.)
+  - id: is-change-foreign-currency
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_change_foreign_currency.png
+    route: replenishment/inbound-shipment
+    store: FEAT
+    region: modal
+    filter: {theirReference: {equalTo: docs-in-foreign-currency}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - openDetailPanel: true
+      - click: '[data-testid="change-currency-button"]'
+      - waitFor: '[data-testid="currency-modal"]'
+      - blur: true
+
+  # ok: Unblocked by the docs-in-foreign-currency seed at FEAT. Line editor in card view with Pricing &
+  # additional info expanded: Pack cost price (AUD) and Line total (AUD) beside the local values.
+  # (Recipe changed: expands the pricing section instead of waiting for a table cell.) (Previously:
+  # failed.)
+  - id: is-line-with-foreign-currency
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_line_with_foreign_currency.png
+    route: replenishment/inbound-shipment
+    store: FEAT
+    region: modal
+    filter: {theirReference: {equalTo: docs-in-foreign-currency}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-row"] >> nth=0 >> [data-testid="cell-itemName"]'
+      - waitFor: '[data-testid="add-item-modal"] [data-testid="accordion-trigger-pricing"]'
+      - click: '[data-testid="add-item-modal"] [data-testid="accordion-trigger-pricing"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Invoice #1 at GRY (Shipped transfer from General Warehouse): compact info banner with the
+  # automatic plus no-edit sentences, clipped by a structural selector because the kind banner has no
+  # test id. Minutes estimated.
+  - id: is-message-automatic
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_message_automatic.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: content-part
+    filter: {invoiceNumber: {equalTo: 1}}
+    openFirstRow: true
+    clip: 'div[class^="_page_"] > div[class^="_main_"] > header [role="alert"][data-compact]'
+    pad: 6
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: 'header [role="alert"][data-compact]'
+
+  # ok: Unblocked by the docs-in-transfer-delivered seed: transfer inbound #3 from General Warehouse
+  # taken off hold and moved to Delivered. Banner shows the created-automatically sentence only.
+  # (Previously: failed.)
+  - id: is-message-automatic-delivered
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_message_automatic_delivered.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: content-part
+    filter: {theirReference: {equalTo: docs-in-transfer-delivered}}
+    openFirstRow: true
+    clip: 'div[class^="_page_"] > div[class^="_main_"] > header [role="alert"][data-compact]'
+    pad: 6
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: 'header [role="alert"][data-compact]'
+  # ok: Clipped to the kind banner via 'header [role="alert"]' because the banner has no test id. Same
+  # text as the old image; new banner is compact and sized to its text rather than full width.
+  - id: is-message-manual
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_message_manual.png
+    route: replenishment/inbound-shipment
+    filter: {theirReference: {equalTo: docs-in-lines}}
+    openFirstRow: true
+    region: content-part
+    clip: 'header [role="alert"]' # the kind banner carries no test id
+    pad: 6
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+    store: GRY
+    tags: [replenishment]
+
+  # ok: Hold + crumbs + Status history card on the manual docs-in-lines shipment (New, Delivered,
+  # Received, Verified). Date is the seed date, not 24/04/2025, so the imagetitle caption above the
+  # image needs a neutral wording.
+  - id: is-statussequence-hover1
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_statussequence_hover1.png
+    route: replenishment/inbound-shipment
+    filter: {theirReference: {equalTo: docs-in-lines}}
+    openFirstRow: true
+    region: control
+    clip: ['[data-testid="on-hold-button"]', '[data-testid="status-crumbs"]', '[popover]:popover-open, [role="tooltip"]']
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - hover: '[data-testid="status-crumbs"]'
+      - wait: 400
+    store: GRY
+    tags: [replenishment]
+
+  # ok: Transfer #1 from General Warehouse: New/Picked/Shipped/Delivered/Received/Verified. Dates are
+  # 11/07/2018 and Picked has no date, so the caption's 10/11/12 April 2025 dates no longer match.
+  - id: is-statussequence-hover2
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_statussequence_hover2.png
+    route: replenishment/inbound-shipment
+    filter: {invoiceNumber: {equalTo: 1}} # transfer from General Warehouse, Shipped
+    openFirstRow: true
+    region: control
+    clip: ['[data-testid="status-crumbs"]', '[popover]:popover-open, [role="tooltip"]']
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - hover: '[data-testid="status-crumbs"]'
+      - wait: 400
+    store: GRY
+    tags: [replenishment]
+
+  # ok: Shipped transfer #1, menu open. New client lists only reachable statuses (Confirm Delivered,
+  # Received, Verified); the old greyed-out New/Picked/Shipped entries are gone, and Confirm Received is
+  # new.
+  - id: is-skipstatus
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_skipstatus.png
+    route: replenishment/inbound-shipment
+    filter: {invoiceNumber: {equalTo: 1}} # Shipped transfer: Confirm Delivered is the next step, as in the old image
+    openFirstRow: true
+    region: menu
+    clip: ['[role="menu"]', '[data-testid="status-change-button-main"]', '[data-testid="status-change-button-dropdown"]']
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - click: '[data-testid="status-change-button-dropdown"]'
+      - waitFor: '[data-testid^="status-change-button-option-"]'
+    store: GRY
+    tags: [replenishment]
+
+  # ok: Empty docs-in-empty shipment, full window, arrow to the Add item split button (now blue,
+  # labelled 'Add item', with a dropdown for master list etc.). Switched from region content to full to
+  # match the old framing.
+  - id: is-additem-button
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_additem_button.png
+    route: replenishment/inbound-shipment
+    filter: {theirReference: {equalTo: docs-in-empty}}
+    openFirstRow: true
+    region: full # the old image shows the whole window, nav rail included
+    steps:
+      - waitFor: '[data-testid="nothing-here"]'
+      - networkIdle: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="add-item-button-main"]'
+        from: below-left
+        length: 90
+    store: GRY
+    tags: [replenishment]
+
+  # ok: ZZ_ALLOC_VAC (3 doses/unit), 25 packs typed, unsaved; boxes on Doses per unit and Doses
+  # received. Pricing fields are folded into a 'Pricing & additional info' disclosure, so fewer fields
+  # show than in the old image.
+  - id: is-doses-columns
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_doses_columns.png
+    route: replenishment/inbound-shipment
+    filter: {theirReference: {equalTo: docs-in-empty}}
+    openFirstRow: true
+    region: modal
+    pad: 4 # the boxes sit inside the dialog
+    steps:
+      - waitFor: '[data-testid="nothing-here"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-main"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: 'ZZ_ALLOC_VAC'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_VAC"))'
+      - waitFor: 'dialog[open] [data-testid="cell-dosesPerUnit"]'
+      - networkIdle: true
+      - fill: {selector: 'dialog[open] [data-testid="cell-numberOfPacks"] input', text: '25'}
+      - blur: true
+    annotate:
+      - type: box
+        around: 'dialog[open] [data-testid="cell-dosesPerUnit"]'
+      - type: box
+        around: 'dialog[open] [data-testid="cell-dosesReceived"]'
+    store: GRY
+    tags: [replenishment]
+
+  # ok: Batch card clipped, box on VVM status. Layout differs (VVM status sits on the second row next to
+  # Doses received).
+  - id: is-vvm-status-column
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_vvm_status_column.png
+    route: replenishment/inbound-shipment
+    filter: {theirReference: {equalTo: docs-in-empty}}
+    openFirstRow: true
+    region: modal-part
+    clip: 'dialog[open] [data-testid="table-row"]'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="nothing-here"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-main"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: 'ZZ_ALLOC_VAC'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_VAC"))'
+      - waitFor: 'dialog[open] [data-testid="cell-vvmStatus"]'
+      - networkIdle: true
+      - fill: {selector: 'dialog[open] [data-testid="cell-numberOfPacks"] input', text: '25'}
+      - blur: true
+    annotate:
+      - type: box
+        around: 'dialog[open] [data-testid="cell-vvmStatus"]'
+    store: GRY
+    tags: [replenishment]
+
+  # ok: Two batches (61854 ×5 of 1000, 95425 ×10 of 50) typed into an unsaved editor on docs-in-empty.
+  # Uses 030453 Amoxicillin instead of 030063, whose e2e name carries a junk 'hehe' suffix; docs
+  # imagetitle names 030063 and should be updated.
+  - id: is-additem-quantities
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_additem_quantities.png
+    route: replenishment/inbound-shipment
+    filter: {theirReference: {equalTo: docs-in-empty}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="nothing-here"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-main"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '030453'} # 030063 carries a junk name suffix in the e2e data
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - fill: {selector: 'dialog[open] [data-testid="table-row"] >> nth=0 >> [data-testid="cell-batch"] input', text: '61854'}
+      - fill: {selector: 'dialog[open] [data-testid="table-row"] >> nth=0 >> [data-testid="cell-numberOfPacks"] input', text: '5'}
+      - fill: {selector: 'dialog[open] [data-testid="table-row"] >> nth=0 >> [data-testid="cell-packSize"] input', text: '1000'}
+      - fill: {selector: 'dialog[open] [data-testid="table-row"] >> nth=0 >> [data-testid="cell-expiryDate"] input', text: '09/09/2027'}
+      - blur: true
+      - click: 'dialog[open] [data-testid="add-batch-button"]'
+      - waitFor: 'dialog[open] [data-testid="table-row"] >> nth=1'
+      - fill: {selector: 'dialog[open] [data-testid="table-row"] >> nth=1 >> [data-testid="cell-batch"] input', text: '95425'}
+      - fill: {selector: 'dialog[open] [data-testid="table-row"] >> nth=1 >> [data-testid="cell-numberOfPacks"] input', text: '10'}
+      - fill: {selector: 'dialog[open] [data-testid="table-row"] >> nth=1 >> [data-testid="cell-packSize"] input', text: '50'}
+      - fill: {selector: 'dialog[open] [data-testid="table-row"] >> nth=1 >> [data-testid="cell-expiryDate"] input', text: '30/03/2028'}
+      - blur: true
+    store: GRY
+    tags: [replenishment]
+
+  # ok: Existing Captopril line on docs-in-lines with Pricing & additional info expanded: cost 4.50,
+  # sell 6.00, line total 45.00. Pricing is no longer a separate tab, and there is no Batch/Pack
+  # size/Pack Qty repeat in it; the docs' caption ($0.01/$0.10) no longer matches.
+  - id: is-additem-pricing
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_additem_pricing.png
+    route: replenishment/inbound-shipment
+    filter: {theirReference: {equalTo: docs-in-lines}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - networkIdle: true
+      - click: '[data-testid="table-row"]:has([data-testid="cell-itemCode"]:text-is("031661")) [data-testid="cell-itemName"]'
+      - waitFor: 'dialog[open] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="accordion-trigger-pricing"]'
+      - waitFor: 'dialog[open] [data-testid="cell-costPricePerPack"]'
+      - blur: true
+    store: GRY
+    tags: [replenishment]
+
+  # ok: Location picker open on the Captopril line (All / Empty / Available tabs, E2E locations). The
+  # list overflows the dialog and is cut by the viewport at the 6th row; crop also takes in some empty
+  # card area below.
+  - id: is-additem-location
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_additem_location.png
+    route: replenishment/inbound-shipment
+    filter: {theirReference: {equalTo: docs-in-lines}}
+    openFirstRow: true
+    region: modal-part
+    clip: ['dialog[open] [data-testid="table-row"]', '[role="listbox"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - networkIdle: true
+      - click: '[data-testid="table-row"]:has([data-testid="cell-itemCode"]:text-is("031661")) [data-testid="cell-itemName"]'
+      - waitFor: 'dialog[open] [data-testid="cell-location"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="cell-location"] input'
+      - waitFor: '[role="listbox"] [role="option"]'
+    store: GRY
+    tags: [replenishment]
+  # ok: Add from master list is now an entry in the Add item split button's dropdown, not its own
+  # button; shot shows the open dropdown with the entry ringed. Docs text saying 'Add from master list
+  # button (top right corner)' needs updating.
+  - id: is-add-from-master-list-button
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_add_from_master_list_button.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    filter: {theirReference: {equalTo: docs-in-empty}}
+    openFirstRow: true
+    region: control
+    steps:
+      - waitFor: '[data-testid="add-item-button-dropdown"]'
+      - click: '[data-testid="add-item-button-dropdown"]'
+      - waitFor: '[data-testid="add-item-button-option-masterList"]'
+    clip: ['[role="menu"], [popover]:popover-open', '[data-testid="add-item-button-main"]']
+    pad: 16
+    annotate:
+      - type: ring
+        around: '[data-testid="add-item-button-option-masterList"]'
+        pad: 4
+
+  # ok: Unblocked by the docs-in-master-list seed (#59, 44 zero-pack lines from the District Store
+  # list). Full window. (Previously: failed.)
+  - id: is-after-master-list
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is-after-master-list.png
+    route: replenishment/inbound-shipment
+    filter: {theirReference: {equalTo: docs-in-master-list}} # seeded: one zero-pack line per District Store item
+    openFirstRow: true
+    store: GRY
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+
+  # ok: docs-in-lines with 2 lines ticked and the delete confirmation open (not confirmed). Confirm
+  # button is now 'Delete' (was OK).
+  - id: is-delete-lines
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_delete_lines.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    filter: {theirReference: {equalTo: docs-in-lines}}
+    openFirstRow: true
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - selectRows: 2
+      - waitFor: '[data-testid="actions-footer"]'
+      - click: '[data-testid="delete-lines-button"]'
+      - waitFor: '[data-testid="confirmation-modal"]'
+      - blur: true
+
+  # ok: Documents tab now shows a drag and drop upload zone with 'Browse files' instead of an 'Upload
+  # Document' header button; arrow points at the zone. Docs text needs updating.
+  - id: is-upload-document
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_upload_document.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    filter: {theirReference: {equalTo: docs-in-lines}}
+    openFirstRow: true
+    region: content
+    steps:
+      - waitFor: '[data-testid="tab-documents"]'
+      - click: '[data-testid="tab-documents"]'
+      - waitFor: 'div:has(> [data-testid="document-upload-input"])'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: 'div:has(> [data-testid="document-upload-input"])'
+        from: below-right
+        length: 100
+
+  # ok: docs-in-documents Documents tab: box on the file-name link (opens/downloads) and ring on the
+  # row's remove (trash) button. The old select-row-then-footer Delete Document / Download actions no
+  # longer exist; the tab now also shows an upload drop zone above the list.
+  - id: is-download-delete-document
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_download_delete_document.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: content
+    filter: {theirReference: {equalTo: docs-in-documents}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="tab-documents"]'
+      - click: '[data-testid="tab-documents"]'
+      - waitFor: '[data-testid="document-remove-button"]'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="document-row"] a'
+      - type: ring
+        around: '[data-testid="document-remove-button"]'
+
+  # ok: docs-in-received, 2 lines ticked, arrow at Return selected lines in the selection footer. Footer
+  # now also shows Change location and Program / activity.
+  - id: return-inbound-shipment-line
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/return-inbound-shipment-line.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    filter: {theirReference: {equalTo: docs-in-received}}
+    openFirstRow: true
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - selectRows: 2
+      - waitFor: '[data-testid="return-lines-button"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="return-lines-button"]'
+        from: above-right
+        length: 110
+
+  # ok: Return items wizard step 1 on docs-in-received, 3 lines, quantities 0. New columns (Unit, Pack
+  # size, On hold) plus Return to and Supplier reference fields; the default supplier reference reads
+  # 'From outbound shipment...' on an inbound-sourced return, which looks wrong.
+  - id: is-return-select-quantity
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_return_select_quantity.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    filter: {theirReference: {equalTo: docs-in-received}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - selectRows: 3
+      - click: '[data-testid="return-lines-button"]'
+      - waitFor: '[data-testid="return-from-shipment-modal"] [data-testid="table-row"]'
+      - blur: true
+
+  # ok: Warning now shows in the dialog footer beside the buttons rather than above the table. Next step
+  # button looks slightly darker (pointer still over it after the click).
+  - id: is-selectquantity-warning
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_selectquantity_warning.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    filter: {theirReference: {equalTo: docs-in-received}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - selectRows: 3
+      - click: '[data-testid="return-lines-button"]'
+      - waitFor: '[data-testid="return-from-shipment-modal"] [data-testid="table-row"]'
+      - click: '[data-testid="return-from-shipment-modal"] [data-testid="dialog-button-ok"]'
+      - waitFor: '[data-testid="return-from-shipment-modal"] [role="alert"]'
+      - blur: true
+
+  # ok: Step 2 with 2 lines returned, first line reason 'Damaged in transit' and comment 'Broken seals'.
+  # Buttons are now Back and Save (docs say OK). Second row has a faint hover tint from the pointer.
+  - id: is-return-lines
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_return_lines.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    filter: {theirReference: {equalTo: docs-in-received}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - selectRows: 3
+      - click: '[data-testid="return-lines-button"]'
+      - waitFor: '[data-testid="return-from-shipment-modal"] [data-testid="table-row"]'
+      - fill: {selector: '[data-testid="return-from-shipment-modal"] [data-testid="table-row"]:nth-child(1) [data-testid="cell-numberOfPacksToReturn"] input', text: '2'}
+      - fill: {selector: '[data-testid="return-from-shipment-modal"] [data-testid="table-row"]:nth-child(2) [data-testid="cell-numberOfPacksToReturn"] input', text: '1'}
+      - blur: true
+      - click: '[data-testid="return-from-shipment-modal"] [data-testid="dialog-button-ok"]'
+      - waitFor: '[data-testid="return-from-shipment-modal"] [data-testid="cell-returnReasonInput"]'
+      - click: '[data-testid="return-from-shipment-modal"] [data-testid="table-row"]:nth-child(1) [data-testid="cell-returnReasonInput"] input'
+      - waitFor: '[role="option"]'
+      - click: '[role="option"] >> nth=0'
+      - waitForHidden: '[role="listbox"]'
+      - fill: {selector: '[data-testid="return-from-shipment-modal"] [data-testid="table-row"]:nth-child(1) [data-testid="cell-note"] input', text: 'Broken seals'}
+      - blur: true
+
+  # ok: New client: dialog titled Donor (was Update Shipment Donor), apply-to-lines is a radio group
+  # (always visible) not a dropdown, and the None option now reads Apply to new lines only. Donor
+  # DonorSupplierUno is typed in but not saved (the only donor GRY's picker offers). Minutes estimated.
+  - id: edit-donor
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/edit_donor.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: modal
+    filter: {theirReference: {equalTo: docs-in-lines}}
+    openFirstRow: true
+    steps:
+      - openDetailPanel: true
+      - click: '[data-testid="edit-donor-button"]'
+      - waitFor: 'dialog[open][data-testid="default-donor-modal"]'
+      - fill: {selector: 'dialog[open] [data-testid="name-search-input"]', text: 'DonorSupplierUno'}
+      - click: '[role="listbox"] [role="option"]:has-text("DonorSupplierUno")'
+      - blur: true
+
+  # ok: The line editor has no tabs now (no Other tab): Donor sits in the collapsed Pricing & additional
+  # info section of the batch card, which the recipe expands; DonorSupplierUno typed in, not saved. No
+  # dialog title is shown. Minutes estimated.
+  - id: edit-line-donor
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/edit_line_donor.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    region: modal
+    filter: {theirReference: {equalTo: docs-in-lines}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="table-row"]:has([data-testid="cell-itemCode"]:text-is("031661")) [data-testid="cell-itemCode"]'
+      - waitFor: 'dialog[open][data-testid="add-item-modal"]'
+      - click: 'dialog[open] [data-testid="accordion-trigger-pricing"]'
+      - waitFor: 'dialog[open] [data-testid="cell-donor"]'
+      - fill: {selector: 'dialog[open] [data-testid="cell-donor"] input', text: 'DonorSupplierUno'}
+      - click: '[role="listbox"] [role="option"]:has-text("DonorSupplierUno")'
+      - blur: true
+
+  # ok: FEAT, New shipment, supplier General Warehouse: 'Link internal order' window with docs-io-open
+  # (#2) and docs-io-linked (#1). Not confirmed; verified with a scratch run that blocked the insert
+  # mutation that no shipment is created by reaching this step. The already-linked docs-io-linked is
+  # still listed.
+  - id: linked-internal-orders
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/linked_internal_orders.png
+    route: replenishment/inbound-shipment
+    store: FEAT
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-shipment-button"], [data-testid="new-shipment-button-main"]'
+      - waitFor: '[data-testid="create-inbound-modal"]'
+      - fill: {selector: '[data-testid="create-inbound-modal"] [data-testid="name-search-input"]', text: 'General Warehouse'}
+      - networkIdle: true
+      - waitFor: '[role="listbox"] [role="option"]:has-text("General Warehouse")'
+      - click: '[role="listbox"] [role="option"]:has-text("General Warehouse")'
+      - waitFor: '[data-testid="link-internal-order-modal"] [data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: docs-in-linked More panel, Related documents section: 'Internal Orders IO-001' (old:
+  # 'Requisition #21').
+  - id: linked-related-docs
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/linked_related_docs.png
+    route: replenishment/inbound-shipment
+    store: FEAT
+    region: panel-part
+    filter: {theirReference: {equalTo: docs-in-linked}}
+    openFirstRow: true
+    clip: '[data-testid="panel-section-related-documents"]'
+    pad: 6
+    steps:
+      - waitFor: '[data-testid="add-item-button-dropdown"]'
+      - openDetailPanel: true
+      - waitFor: '[data-testid="panel-section-related-documents"]'
+      - networkIdle: true
+
+  # ok: docs-in-linked, Add item dropdown cropped with the split button, 'Add from internal order'
+  # hovered. Menu has no 'Upload document' entry any more (old image had it). An annotation box was
+  # dropped because it clipped at the crop edge.
+  - id: linked-add-from-order
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/linked_add_from_order.png
+    route: replenishment/inbound-shipment
+    store: FEAT
+    filter: {theirReference: {equalTo: docs-in-linked}}
+    openFirstRow: true
+    clip: ['[data-testid="add-item-button-main"]', '[data-testid="add-item-button-dropdown"]', '[role="menu"]']
+    pad: {top: 12, right: 24, bottom: 20, left: 24}
+    steps:
+      - waitFor: '[data-testid="add-item-button-dropdown"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-dropdown"]'
+      - waitFor: '[data-testid="add-item-button-option-internalOrder"]:not([aria-disabled="true"])'
+      - hover: '[data-testid="add-item-button-option-internalOrder"]'
+
+  # ok: docs-in-linked, 'Add lines from internal order' with the three docs-io-linked lines (030453,
+  # 030062, 088882), none ticked, Select disabled. Table toolbar icons from the old image are gone.
+  - id: linked-add-lines
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/linked_add_lines.png
+    route: replenishment/inbound-shipment
+    store: FEAT
+    region: modal
+    filter: {theirReference: {equalTo: docs-in-linked}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="add-item-button-dropdown"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-dropdown"]'
+      - waitFor: '[data-testid="add-item-button-option-internalOrder"]:not([aria-disabled="true"])'
+      - click: '[data-testid="add-item-button-option-internalOrder"]'
+      - waitFor: '[data-testid="add-internal-order-modal"] [data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: docs-in-transfer-received: New > Picked > Shipped > Delivered > Received > Verified with
+  # Received current, matching the caption. Current status is orange, passed black, future grey (docs
+  # say passed are blue).
+  - id: is-statussequence1
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_statussequence1.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    filter: {theirReference: {equalTo: docs-in-transfer-received}}
+    openFirstRow: true
+    clip: '[data-testid="status-crumbs"]'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+
+  # ok: Manual New shipment docs-in-lines: New > Delivered > Received > Verified, cropped to the crumb
+  # strip. Current status is orange (docs text says blue). Minutes estimated.
+  - id: is-statussequence2
+    tags: [replenishment]
+    file: content/docs/replenishment/inbound-shipments/inbound-shipments/images/is_statussequence2.png
+    route: replenishment/inbound-shipment
+    store: GRY
+    filter: {theirReference: {equalTo: docs-in-lines}}
+    openFirstRow: true
+    clip: '[data-testid="status-crumbs"]'
+    pad: 8
