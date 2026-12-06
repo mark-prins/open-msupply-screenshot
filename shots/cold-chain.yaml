@@ -1,0 +1,944 @@
+# Cold chain screenshots (equipment, temperature mapping, monitoring, sensors, plus two equipment
+# shots on the GAPS page) for the new (Solid) web client.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/cold-chain.md) and reviewed against
+# the old images, 2026-12-06. The comment above each shot is its review status and note.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+# reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server: store GRY,
+# on a central server. The e2e data-setup creates the equipment, sensors, readings and breaches; the
+# seed renames them, retires the filler sensors, resends the readings with realistic values, adds
+# status history, documents and temperature mapping entries, and gives Fridge 3 a reading every
+# minute for 7 days (the chart's "too much data" case).
+
+# Not capturable yet (capture: manual, the steps are there): the equipment import results
+# (cce-import-error, cce-import-warning, cce-failed-to-import) and the fridge tag import results
+# (import-fridge-tag-success, -2-success, -sensor-added, -3-new-sensor) need a file upload step and
+# fixture files; equipment-scan-error shows a popup that no longer exists.
+
+# Known partials: equipment-list is wider than the 1440px viewport; equipment-scan shows the
+# hardware scanner status chip (the Scan button is Android-only); status-log-document-upload is the
+# one-step status dialog with its upload zone boxed (no separate upload step any more);
+# breach-acknowledge-button can't show the native title tooltip; import-fridge-tag-4-sensor-detail
+# uses a seeded sensor, not one created by an import.
+
+shots:
+  # ok: Nav drawer with Cold chain open and Equipment selected, arrow on the Equipment entry. Equipment
+  # is now the first child (Equipment, Monitoring, Sensors) and the drawer is full viewport height, so
+  # the image is much taller than the old 534px one.
+  - id: equipment
+    file: content/docs/coldchain/equipment/equipment/images/equipment.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: nav
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-cold-chain/equipment"]'
+        from: above-right
+        length: 100
+
+  # partial: List of the six seeded assets with the toolbar and filter chips; drawer collapsed for
+  # width. At the 1440px viewport columns from Functional status onwards are cut off (old image showed
+  # every column); needs a wider per-shot viewport.
+  - id: equipment-list
+    file: content/docs/coldchain/equipment/equipment/images/equipment_list.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: content
+    store: GRY
+    steps:
+      - click: '[data-testid="drawer-toggle"]'
+      - waitFor: '[data-testid="table-row"]'
+      - wait: 400
+      - blur: true
+
+  # ok: Filter bar: Add filter plus the four default chips (Functional status, Category, Asset number,
+  # Serial number) and Clear all. Wraps onto two lines; Type is no longer a default filter.
+  - id: equipment-filter
+    file: content/docs/coldchain/equipment/equipment/images/equipment_filter.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: filter-bar
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+
+  # ok: Full window, the cold room and freezer room rows ticked, bulk-action footer '2 Selected / Delete
+  # / Clear selection' with arrow on Delete. Nothing deleted.
+  - id: delete-coldchain-equipment
+    file: content/docs/coldchain/equipment/equipment/images/delete-coldchain-equipment.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: full
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - selectRows: {count: 2, where: '[data-testid="table-row"]:has([data-testid="cell-assetNumber"]:text-matches("GRY-(CR|FR)-001"))'}
+      - waitFor: '[data-testid="delete-lines-button"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="delete-lines-button"]'
+        from: above-right
+        length: 100
+
+  # ok: Header band with arrow on the Import button. No Actions dropdown or filter row in this band any
+  # more (filters sit below in the filter bar).
+  - id: equipment-import-button
+    file: content/docs/coldchain/equipment/equipment/images/equipment_import_button.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: content-top
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="import-equipment-button"]'
+        from: left
+        length: 90
+    pad: {top: 4, right: 8, bottom: 4, left: 8}
+
+  # ok: Import cold chain equipment dialog, Upload step, arrow on 'Download a template.'. Footer is now
+  # Cancel / Export / Import (no 'OK & Next'). Dialog cancelled, nothing uploaded.
+  - id: equipment-import-modal
+    file: content/docs/coldchain/equipment/equipment/images/equipment_import_modal.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: modal
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="import-equipment-button"]'
+      - waitFor: '[data-testid="import-equipment-modal"]'
+      - wait: 600
+      - blur: true
+    pad: 0
+    annotate:
+      - type: arrow
+        to: '[data-testid="download-template-button"]'
+        from: right
+        length: 90
+
+  # ok: Same dialog with arrow on Browse files (structural selector button[class^=_browse_], the
+  # UploadZone has no test id on this dialog).
+  - id: equipment-import-upload
+    file: content/docs/coldchain/equipment/equipment/images/equipment_import_upload.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: modal
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="import-equipment-button"]'
+      - waitFor: '[data-testid="import-equipment-modal"]'
+      - wait: 600
+      - blur: true
+    pad: 0
+    annotate:
+      - type: arrow
+        to: '[data-testid="import-equipment-modal"] button[class^="_browse_"]'
+        from: left
+        length: 100
+
+  # failed: Needs the Review step with errors, which needs a CSV uploaded (batch rule: no uploads; no
+  # upload step in the tool). Needs: CSV with two rows sharing an asset number, set on
+  # import-file-input.
+  - id: cce-import-error
+    file: content/docs/coldchain/equipment/equipment/images/cce_import_error.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: modal
+    store: GRY
+    capture: manual
+
+  # failed: Needs the Review step with warnings: a CSV whose Installation date and other date cells are
+  # unparseable (e.g. 2024-13-45), uploaded via import-file-input. Blocked by the no-upload rule.
+  - id: cce-import-warning
+    file: content/docs/coldchain/equipment/equipment/images/cce_import_warning.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: modal
+    store: GRY
+    capture: manual
+
+  # failed: Needs the Import step's outcome banner (import-outcome): a CSV with an asset number that
+  # already exists (e.g. GRY-CCE-001) uploaded AND imported, which would create the other rows. Needs a
+  # seeded failed run or a throwaway stack.
+  - id: cce-failed-to-import
+    file: content/docs/coldchain/equipment/equipment/images/cce_failed_to_import.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: modal
+    store: GRY
+    capture: manual
+
+  # partial: Web client shows no Scan button (it exists only on camera devices, i.e. Android). Recipe
+  # enables Settings > Devices manual-input scanner, returns to Equipment and points at the 'Scanner
+  # ready' status chip, hiding the manual-input prompt. Check whether docs want this or an Android
+  # capture.
+  - id: equipment-scan
+    file: content/docs/coldchain/equipment/equipment/images/equipment_scan.png
+    tags: [cold-chain]
+    route: settings
+    region: content-top
+    store: GRY
+    steps:
+      - click: '[data-testid="accordion-trigger-devices"]'
+      - scrollTo: '[data-testid="mock-scanner-toggle"]'
+      - click: 'label:has([data-testid="mock-scanner-toggle"]) span[class^="_track_"]'
+      - wait: 300
+      - click: '[data-testid="nav-cold-chain"]'
+      - click: '[data-testid="nav-cold-chain/equipment"]'
+      - waitFor: '[data-testid="table-row"]'
+      - waitFor: '[data-testid="scan-status"]'
+      - hide: ['[class^="_panel_"]:has([data-testid="manual-scan-expand"])', '[class^="_panel_"]:has([data-testid="manual-scan-input"])']
+      - blur: true
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    annotate:
+      - type: arrow
+        to: '[data-testid="scan-status"]'
+        from: right
+        length: 90
+
+  # failed: The 'Unable to scan QR code' popover is gone. The nearest new state is the warning chip
+  # 'Scanner not connected. Set it up in Settings > Devices.', which needs a hardware scanner source
+  # that is configured but disconnected; cannot be produced in a browser.
+  - id: equipment-scan-error
+    file: content/docs/coldchain/equipment/equipment/images/equipment_scan_error.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: content-top
+    store: GRY
+    capture: manual
+
+  # ok: New asset button clipped with 10px pad (now a blue primary button, label 'New asset').
+  - id: create-asset-button
+    file: content/docs/coldchain/equipment/equipment/images/create_asset_button.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: control
+    store: GRY
+    clip: '[data-testid="new-asset-button"]'
+    pad: 10
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+  # ok: Title is now New CCE and there is no Store field: the store picker only shows in Manage >
+  # Equipment on a central server, not in Cold chain > Equipment. Cancelled, nothing saved.
+  - id: create-asset-modal
+    file: content/docs/coldchain/equipment/equipment/images/create_asset_modal.png
+    route: cold-chain/equipment
+    region: modal
+    store: GRY
+    steps:
+      - click: '[data-testid="new-asset-button"]'
+      - waitFor: '[data-testid="create-asset-modal"]'
+      - networkIdle: true
+      - blur: true
+    tags:
+      - cold-chain
+  # ok: GRY-CCE-002 Summary tab. New layout puts Store, Asset number and warranty dates on the Summary
+  # tab; the Location field is cut off by the footer as the page scrolls.
+  - id: asset-detail-view
+    file: content/docs/coldchain/equipment/equipment/images/asset_detail_view.png
+    route: cold-chain/equipment
+    region: content
+    store: GRY
+    filter: {assetNumber: {like: GRY-CCE-002}}
+    openFirstRow: true
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - networkIdle: true
+    tags:
+      - cold-chain
+  # ok: Box instead of ring: the tablist spans the full width and an annotation cannot enclose the union
+  # of the five tab buttons, so the box is full width. Reviewer: check it reads as the tab strip.
+  - id: asset-detail-view-tabs
+    file: content/docs/coldchain/equipment/equipment/images/asset_detail_view_tabs.png
+    route: cold-chain/equipment
+    region: content
+    store: GRY
+    filter: {assetNumber: {like: GRY-CCE-002}}
+    openFirstRow: true
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - networkIdle: true
+    pad: 0
+    annotate:
+      - type: box
+        around: '[role="tablist"]'
+        pad: 2
+    tags:
+      - cold-chain
+  # ok: Details tab of GRY-CCE-002: header plus the whole Asset properties section (two-column, 16
+  # properties) rather than the two rows in the old image.
+  - id: equipment-detail
+    file: content/docs/coldchain/equipment/equipment/images/equipment_detail.png
+    region: content-part
+    route: cold-chain/equipment
+    store: GRY
+    filter: {assetNumber: {like: GRY-CCE-002}}
+    openFirstRow: true
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="tab-details"]'
+      - waitFor: '[role="tabpanel"][data-selected] h2'
+      - networkIdle: true
+      - blur: true
+    clip: ['div[class^="_main_"] > header', '[role="tabpanel"][data-selected] > div']
+    tags:
+      - cold-chain
+  # ok: Header, the new From date / To date / Event filters and the first two timeline cards (today
+  # Functioning, then the 15/10 entry with the service report PDF).
+  - id: status-logs-tab
+    file: content/docs/coldchain/equipment/equipment/images/status_logs_tab.png
+    region: content-part
+    route: cold-chain/equipment
+    store: GRY
+    filter: {assetNumber: {like: GRY-CCE-002}}
+    openFirstRow: true
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="tab-statushistory"]'
+      - waitFor: '[data-testid="status-history-timeline"] a'
+      - networkIdle: true
+      - blur: true
+    clip: ['div[class^="_main_"] > header', '[data-testid="status-history-timeline"] > :nth-child(2)']
+    tags:
+      - cold-chain
+  # ok: Headings changed: Upload documents (was Upload CCE documents) and an Uploaded documents table
+  # (was Download CCE documents) with a delete icon; file name truncates.
+  - id: documents-tab
+    file: content/docs/coldchain/equipment/equipment/images/documents_tab.png
+    region: content-part
+    route: cold-chain/equipment
+    store: GRY
+    filter: {assetNumber: {like: GRY-CCE-002}}
+    openFirstRow: true
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="tab-documents"]'
+      - waitFor: '[role="tabpanel"][data-selected] a'
+      - networkIdle: true
+      - blur: true
+    clip: ['div[class^="_main_"] > header', '[role="tabpanel"][data-selected] > div']
+    tags:
+      - cold-chain
+  # ok: Button is now Update status (primary, blue) next to Print asset label (was Print QR code). Crop
+  # includes the tab strip because content-top is the whole header.
+  - id: update-status-button
+    file: content/docs/coldchain/equipment/equipment/images/update_status_button.png
+    region: content-top
+    route: cold-chain/equipment
+    store: GRY
+    filter: {assetNumber: {like: GRY-CCE-002}}
+    openFirstRow: true
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - networkIdle: true
+      - blur: true
+    pad: 0
+    annotate:
+      - type: arrow
+        to: '[data-testid="update-status-button"]'
+        from: left
+        length: 90
+    tags:
+      - cold-chain
+  # ok: Single-step dialog now: status, reason, observations and the upload zone are all on one screen,
+  # OK instead of OK & Next. Cancelled.
+  - id: status-log-modal
+    file: content/docs/coldchain/equipment/equipment/images/status_log_modal.png
+    region: modal
+    route: cold-chain/equipment
+    store: GRY
+    filter: {assetNumber: {like: GRY-CCE-002}}
+    openFirstRow: true
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="update-status-button"]'
+      - waitFor: '[data-testid="update-status-modal"]'
+      - networkIdle: true
+      - blur: true
+    tags:
+      - cold-chain
+  # partial: There is no separate Upload files step any more, so this is the same dialog as
+  # status-log-modal with the upload zone boxed. Consider dropping this image from the docs and keeping
+  # status-log-modal only.
+  - id: status-log-document-upload
+    file: content/docs/coldchain/equipment/equipment/images/status_log_document_upload.png
+    region: modal
+    route: cold-chain/equipment
+    store: GRY
+    filter: {assetNumber: {like: GRY-CCE-002}}
+    openFirstRow: true
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="update-status-button"]'
+      - waitFor: '[data-testid="update-status-modal"]'
+      - networkIdle: true
+      - blur: true
+    pad: 0
+    annotate:
+      - type: box
+        around: 'div:has(> [data-testid="status-files-input"])'
+    tags:
+      - cold-chain
+  # ok: Arrow to service-report-HTCD160.pdf on the 15/10 entry, which now sits in a Documents row of the
+  # card. The link element is full width, so the arrow comes from below-left to land on the text; pad
+  # bottom shows a sliver of the next card.
+  - id: status-log-document
+    file: content/docs/coldchain/equipment/equipment/images/status_log_document.png
+    region: content-part
+    route: cold-chain/equipment
+    store: GRY
+    filter: {assetNumber: {like: GRY-CCE-002}}
+    openFirstRow: true
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="tab-statushistory"]'
+      - waitFor: '[data-testid="status-history-timeline"] a'
+      - networkIdle: true
+      - blur: true
+    clip: ['div[class^="_main_"] > header', '[data-testid="status-history-timeline"] > :nth-child(2)']
+    pad: {bottom: 70}
+    annotate:
+      - type: arrow
+        to: '[data-testid="status-history-timeline"] a'
+        from: below-left
+        length: 60
+    tags:
+      - cold-chain
+  # ok: GRY-CR-001 Details tab scrolled to the last row, mapping-date row boxed. Dates render as raw ISO
+  # (2024-06-15, 2026-10-27), not dd/mm/yyyy: a client formatting bug worth raising. Initial date comes
+  # from the 2024 test entry (only the date shows, not its comment).
+  - id: cm-mapping-dates
+    file: content/docs/coldchain/equipment/temperature_mapping/images/cm_mapping_dates.png
+    route: cold-chain/equipment
+    store: GRY
+    filter: {assetNumber: {like: GRY-CR-001}}
+    openFirstRow: true
+    region: content-part
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="tab-details"]'
+      - waitFor: '[role="tabpanel"][data-selected] section > div[class^="_row_"]'
+      - networkIdle: true
+      - scrollTo: '[role="tabpanel"][data-selected] section > div[class^="_row_"]:last-of-type'
+      - blur: true
+    clip: ['[role="tablist"]', '[role="tabpanel"][data-selected] section > div[class^="_row_"]:last-of-type']
+    pad: {bottom: 12}
+    annotate:
+      - type: box
+        around: '[role="tabpanel"][data-selected] section > div[class^="_row_"]:last-of-type'
+    tags:
+      - cold-chain
+  # ok: Split button main stays Update status; the caret menu has Update status and Temperature mapping
+  # (hovered). Picking the option opens the dialog directly.
+  - id: cm-temperature-mapping-button
+    file: content/docs/coldchain/equipment/temperature_mapping/images/cm_temperature_mapping_button.png
+    route: cold-chain/equipment
+    store: GRY
+    filter: {assetNumber: {like: GRY-CR-001}}
+    openFirstRow: true
+    region: menu
+    steps:
+      - click: '[data-testid="status-split-button-dropdown"]'
+      - waitFor: '[data-testid="status-split-button-option-record-mapping"]'
+      - hover: '[data-testid="status-split-button-option-record-mapping"]'
+    clip: ['[role="menu"]', '[data-testid="status-split-button-main"]', '[data-testid="status-split-button-dropdown"]']
+    pad: 12
+    tags:
+      - cold-chain
+  # ok: Title Temperature mapping, Date (required, defaults to today) and Observations, Cancel/OK.
+  # Cancelled, nothing saved.
+  - id: cm-mapping-dialog
+    file: content/docs/coldchain/equipment/temperature_mapping/images/cm_mapping_dialog.png
+    route: cold-chain/equipment
+    store: GRY
+    filter: {assetNumber: {like: GRY-CR-001}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - click: '[data-testid="status-split-button-dropdown"]'
+      - click: '[data-testid="status-split-button-option-record-mapping"]'
+      - waitFor: '[data-testid="temperature-mapping-modal"]'
+      - blur: true
+    tags:
+      - cold-chain
+  # ok: Event filter set to Temperature mapping. The crop is the header plus the first two cards
+  # (27/10/2026 and 01/11/2025, both with clean comments); the 2024 test-comment entry sorts third and
+  # stays out of the crop.
+  - id: cm-mapping-history
+    file: content/docs/coldchain/equipment/temperature_mapping/images/cm_mapping_history.png
+    route: cold-chain/equipment
+    store: GRY
+    filter: {assetNumber: {like: GRY-CR-001}}
+    openFirstRow: true
+    region: content-part
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="tab-statushistory"]'
+      - waitFor: '[data-testid="status-history-timeline"] > li'
+      - click: '[data-testid="log-event-select"]'
+      - click: '[role="option"][data-key="mapping"]'
+      - networkIdle: true
+      - waitFor: '[data-testid="status-history-timeline"] > li'
+      - blur: true
+    clip: ['div[class^="_main_"] > header', '[data-testid="status-history-timeline"] > :nth-child(2)']
+    tags:
+      - cold-chain
+  # ok: GRY-CCE-002 Details tab with two boxes (+5 field, and the -20/-70 row) instead of the old single
+  # spotlight; values 100, 40, 0 litres.
+  - id: cce-storage-capacity
+    file: content/docs/coldchain/gaps/images/cce_storage_capacity.png
+    route: cold-chain/equipment
+    store: GRY
+    filter: {assetNumber: {like: GRY-CCE-002}}
+    openFirstRow: true
+    region: content
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - click: '[data-testid="tab-details"]'
+      - waitFor: '[role="tabpanel"][data-selected] section > div[class^="_row_"]'
+      - networkIdle: true
+      - blur: true
+    pad: 0
+    annotate:
+      - type: box
+        around: '[role="tabpanel"][data-selected] section > div[class^="_row_"]:nth-of-type(1) > :nth-child(2)'
+      - type: box
+        around: '[role="tabpanel"][data-selected] section > div[class^="_row_"]:nth-of-type(2)'
+    tags:
+      - cold-chain
+  # ok: Functional status filter chip open with its options, matching the alt text. The old image
+  # instead spotlighted the status column; that column is off-screen right at 1440px and is covered by
+  # the menu here.
+  - id: cce-functional-status
+    file: content/docs/coldchain/gaps/images/cce_functional_status.png
+    route: cold-chain/equipment
+    store: GRY
+    region: content
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - waitFor: '[data-testid="cell-functionalStatus"]'
+      - click: '[data-testid="filter-input-functionalStatus"]'
+      - waitFor: '[role="menu"] [data-testid^="filter-option-"]'
+    tags:
+      - cold-chain
+  # ok: Drawer from the brand to Cold chain > Sensors, Monitoring highlighted. The nav label span runs
+  # to the drawer edge, so the arrow now comes in from the left margin instead of above-right. Menu now
+  # starts with Home; Cold chain order is Equipment, Monitoring, Sensors.
+  - id: goto-monitoring
+    file: content/docs/coldchain/monitoring/images/goto_monitoring.png
+    route: cold-chain/monitoring
+    region: nav-part
+    store: GRY
+    clip: ['[data-testid="nav-brand"]', '[data-testid="nav-cold-chain/sensors"]']
+    pad: {top: 8, right: 12, bottom: 16, left: 8}
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])', '[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-cold-chain/monitoring"] span[class^="_label_"]'
+        # The label span runs to the drawer's right edge, so any arrow from
+        # the right points at empty space; come in from the left margin.
+        from: left
+        length: 50
+    tags:
+      - cold-chain
+  # ok: Default 24-hour window, six sensors now including Fridge 3 (dense one-minute line), two breach
+  # markers (Cold room ongoing hot, Fridge 2 cold). Filters are now an Add filter button plus Date/time
+  # range and Unacknowledged chips; tabs moved into the header above the filters; Import fridge sensor
+  # is an outlined button.
+  - id: chart-view
+    file: content/docs/coldchain/monitoring/images/chart_view.png
+    route: cold-chain/monitoring
+    region: content
+    store: GRY
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])', '[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    steps:
+      - waitFor: '[data-testid="temperature-chart"]'
+      - networkIdle: true
+    tags:
+      - cold-chain
+  # ok: Header plus the Add filter menu open (Sensor name, Location, Breach type). Remove all filters is
+  # no longer in the menu; a Clear all link sits beside the chips. Crop is full content width (1180px)
+  # against the old 699px.
+  - id: chart-filter
+    file: content/docs/coldchain/monitoring/images/chart_filter.png
+    route: cold-chain/monitoring
+    region: content-part
+    store: GRY
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])', '[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[role="menu"], [popover]:popover-open']
+    pad: {bottom: 8}
+    steps:
+      - waitFor: '[data-testid="temperature-chart"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[role="menu"], [popover]:popover-open'
+    tags:
+      - cold-chain
+  # ok: Breach summary popover for the Fridge 2 cold breach (ended, so Breach end has a value; the old
+  # image showed an ongoing one). The popover sits over its marker, so the marker itself is hidden;
+  # first marker (Cold room, ongoing) was at the chart edge and the popover overlapped the header. Close
+  # is a grey X, not a red x.
+  - id: chart-breach
+    file: content/docs/coldchain/monitoring/images/chart_breach.png
+    route: cold-chain/monitoring
+    region: content-part
+    store: GRY
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])', '[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    clip: ['[popover]:popover-open:has([data-testid="breach-summary"])', '[data-testid="breach-marker"] >> nth=1']
+    pad: 24
+    steps:
+      - waitFor: '[data-testid="breach-marker"]'
+      - click: '[data-testid="breach-marker"] >> nth=1'
+      - waitFor: '[data-testid="breach-summary"]'
+      - networkIdle: true
+    tags:
+      - cold-chain
+  # ok: Date/time range chip cleared via ?query= (no bounds), so the chart reads all readings; Fridge 3
+  # has 10,080 one-minute readings and the warning shows above the plot, with the 24 short hot breach
+  # markers 5 to 7 days ago. Unlike the old image the date chip is empty rather than showing a long
+  # range; warning is now an orange notice box.
+  - id: chart-view-too-much-data
+    file: content/docs/coldchain/monitoring/images/chart_view_too_much_data.png
+    route: 'cold-chain/monitoring?query={"filter":{"startDatetime":null,"unacknowledged":null}}'
+    region: content
+    store: GRY
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])', '[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    steps:
+      - waitFor: '[data-testid="chart-truncated"]'
+    tags:
+      - cold-chain
+  # ok: Breaches tab with the date range cleared (?query= with empty chips) so all 29 breaches list,
+  # drawer collapsed so every column fits. Nine columns now: icon, Status, Sensor name, Location (code),
+  # Breach start, Breach end, Duration, Type, Max/Min; CCE is gone. Status cell icon is an outlined
+  # button.
+  - id: breaches-list
+    file: content/docs/coldchain/monitoring/images/breaches_list.png
+    route: 'cold-chain/monitoring?tab=breaches&query={"filter":{"startDatetime":null,"unacknowledged":null}}'
+    region: content
+    store: GRY
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])']
+    steps:
+      - click: '[data-testid="drawer-toggle"]'
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    tags:
+      - cold-chain
+  # ok: Add filter menu open on the Breaches tab (Sensor name, Location, Breach type) with the Date/time
+  # range and Unacknowledged chips beside it. Date/Time Range is no longer a menu item (chip shown by
+  # default); Type is now Breach type; Unacknowledged is a checkbox chip, not a switch; no Remove all
+  # filters in the menu.
+  - id: breach-filter
+    file: content/docs/coldchain/monitoring/images/breach_filter.png
+    route: 'cold-chain/monitoring?tab=breaches&query={"filter":{"startDatetime":null,"unacknowledged":null}}'
+    region: content-part
+    store: GRY
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])', '[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    clip: ['[role="menu"], [popover]:popover-open', '[data-testid="filters-menu"]', '[data-testid="filter-input-unacknowledged"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[role="menu"], [popover]:popover-open'
+    tags:
+      - cold-chain
+  # partial: Status column with the unacknowledged icon buttons, the Fridge 2 one ringed. The hover hint
+  # (Press to acknowledge this breach) is a native title tooltip, which headless Chromium never paints,
+  # so it is missing; a ring stands in for it.
+  - id: breach-acknowledge-button
+    file: content/docs/coldchain/monitoring/images/breach_acknowledge_button.png
+    route: 'cold-chain/monitoring?tab=breaches&query={"filter":{"startDatetime":null,"unacknowledged":null}}'
+    region: content-part
+    store: GRY
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])', '[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    clip: ['[data-testid="header-status"]', '[data-testid="header-statusLabel"]', '[data-testid="table-row"]:nth-child(3) [data-testid="cell-statusLabel"]']
+    pad: {top: 0, right: 8, bottom: 8, left: 0}
+    steps:
+      - waitFor: '[data-testid="acknowledge-breach-button"]'
+    annotate:
+      - type: ring
+        around: '[data-testid="table-row"]:has([data-testid="cell-sensorName"]:text-is("Fridge 2 (+5°C)")) [data-testid="acknowledge-breach-button"]'
+    tags:
+      - cold-chain
+  # ok: Acknowledge breach dialog for the ended Fridge 2 cold breach, comment empty, OK disabled; Cancel
+  # not pressed through. Details are now stacked label over value. Breach start reads as relative time
+  # (20 hr ... ago), so it changes between runs.
+  - id: breach-acknowledge
+    file: content/docs/coldchain/monitoring/images/breach_acknowledge.png
+    route: 'cold-chain/monitoring?tab=breaches&query={"filter":{"startDatetime":null,"unacknowledged":null}}'
+    region: modal
+    store: GRY
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])', '[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    steps:
+      - waitFor: '[data-testid="acknowledge-breach-button"]'
+      - click: '[data-testid="table-row"]:has([data-testid="cell-sensorName"]:text-is("Fridge 2 (+5°C)")) [data-testid="acknowledge-breach-button"]'
+      - waitFor: '[data-testid="acknowledge-breach-comment"]'
+      - blur: true
+    tags:
+      - cold-chain
+  # ok: Dialog for the ongoing Cold room breach (list narrowed to Cold room, first row) with the ongoing
+  # notice in place of the comment field, OK disabled. Same notice wording as before.
+  - id: breach-acknowledge-ongoing
+    file: content/docs/coldchain/monitoring/images/breach_acknowledge_ongoing.png
+    route: 'cold-chain/monitoring?tab=breaches&query={"filter":{"sensorName":"Cold room","startDatetime":null,"unacknowledged":null}}'
+    region: modal
+    store: GRY
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])', '[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    steps:
+      - waitFor: '[data-testid="acknowledge-breach-button"]'
+      - click: '[data-testid="acknowledge-breach-button"]'
+      - waitFor: '[data-testid="breach-ongoing-notice"]'
+      - blur: true
+    tags:
+      - cold-chain
+  # ok: Comment popover on the acknowledged Cold room breach. The popover extends left past the content
+  # edge, so the drawer is hidden for this shot to keep nav text out of the crop. The seeded comment has
+  # no Acknowledged by ... on ... prefix (it was set through the API), so a human should check whether
+  # the server still adds one when acknowledging from the client.
+  - id: breach-comment
+    file: content/docs/coldchain/monitoring/images/breach_comment.png
+    route: 'cold-chain/monitoring?tab=breaches&query={"filter":{"sensorName":"Cold room","startDatetime":null,"unacknowledged":null}}'
+    region: content-part
+    store: GRY
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])', '[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    clip: ['[data-testid="breach-comment"]', '[popover]:popover-open, [role="tooltip"]']
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="breach-comment"]'
+      - hide: '[data-testid="drawer"]'
+      - hover: '[data-testid="breach-comment"]'
+      - wait: 600
+    tags:
+      - cold-chain
+  # ok: Log tab, default 24-hour window, oldest first (old image was newest first). Fridge 3 one-minute
+  # readings now fill most rows (1618 rows), with a Cold room reading showing a Cumulative breach type.
+  # Five columns: Date time, Sensor name, Location (code), Temperature, Breach type; CCE gone. Breach
+  # banner hidden.
+  - id: log-list
+    file: content/docs/coldchain/monitoring/images/log_list.png
+    route: cold-chain/monitoring?tab=log
+    region: content
+    store: GRY
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])', '[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    tags:
+      - cold-chain
+  # ok: Log tab header with the Add filter menu open (Sensor name, Location, Breach type), Date/time
+  # range and Unacknowledged chips beside it. Crop is the full content width.
+  - id: log-filter
+    file: content/docs/coldchain/monitoring/images/log_filter.png
+    route: cold-chain/monitoring?tab=log
+    region: content-part
+    store: GRY
+    hide: ['[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])', '[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[role="menu"], [popover]:popover-open']
+    pad: {bottom: 8}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[role="menu"], [popover]:popover-open'
+    tags:
+      - cold-chain
+
+  # ok: Button now reads 'Import fridge sensor' (was 'Import Fridge Sensor' in the image, 'Import
+  # Fridge-tag' in the docs text).
+  - tags: [cold-chain]
+    id: import-fridge-tag-button
+    file: content/docs/coldchain/monitoring/images/import_fridge_tag_button.png
+    route: cold-chain/monitoring
+    region: control
+    store: GRY
+    clip: '[data-testid="import-fridge-tag-button"]'
+    pad: {top: 12, right: 12, bottom: 12, left: 12}
+    steps:
+      - waitFor: '[data-testid="import-fridge-tag-button"]'
+      - networkIdle: true
+      - blur: true
+
+  # failed: Needs a real upload: a Berlinger .txt file for an already-known sensor set on
+  # [data-testid=import-fridge-tag-input] (no setInputFiles step exists, and uploading writes to the
+  # shared server). The new client has no snackbar: the outcome is an inline success alert under the
+  # filter bar (import-fridge-tag-outcome), so the docs' 'bottom left notification' is wrong. Recipe
+  # parked as capture: manual.
+  - tags: [cold-chain]
+    id: import-fridge-tag-success
+    file: content/docs/coldchain/monitoring/images/import_fridge_tag_success.png
+    route: cold-chain/monitoring
+    region: control
+    store: GRY
+    capture: manual
+    # The new client has no toast: the outcome is an inline success alert
+    # under the filter bar, cleared after 8 seconds.
+    clip: '[data-testid="import-fridge-tag-outcome"]'
+    steps:
+      - waitFor: '[data-testid="import-fridge-tag-button"]'
+      # - setInputFiles: {selector: '[data-testid="import-fridge-tag-input"]', file: fixtures/fridge-tag-known-sensor.txt}
+      - waitFor: '[data-testid="import-fridge-tag-outcome"]'
+
+  # failed: The 'New sensor added' prompt still exists (shared confirmation-modal, desktop widths only;
+  # on phones the screen narrows to the new sensor instead) but only appears after importing a file
+  # whose sensor is unknown, which creates a sensor on the shared server. Needs a new-sensor Fridge-tag
+  # .txt fixture and a throwaway stack. Parked as capture: manual.
+  - tags: [cold-chain]
+    id: import-fridge-tag-sensor-added
+    file: content/docs/coldchain/monitoring/images/import_fridge_tag_sensor_added.png
+    route: cold-chain/monitoring
+    region: modal
+    store: GRY
+    capture: manual
+    # The "New sensor added" prompt is the shared confirmation-modal; it only
+    # appears when the file's sensor did not exist yet (desktop width only).
+    steps:
+      - waitFor: '[data-testid="import-fridge-tag-button"]'
+      # - setInputFiles: {selector: '[data-testid="import-fridge-tag-input"]', file: fixtures/fridge-tag-new-sensor.txt}
+      - waitFor: '[data-testid="confirmation-modal"]'
+
+  # ok: Same capture as import-fridge-tag-button; label is now 'Import fridge sensor', not 'Import
+  # Fridge-tag'.
+  - tags: [cold-chain]
+    id: import-fridge-tag
+    file: content/docs/coldchain/sensors/images/import_fridge_tag.png
+    route: cold-chain/monitoring
+    region: control
+    store: GRY
+    clip: '[data-testid="import-fridge-tag-button"]'
+    pad: {top: 12, right: 12, bottom: 12, left: 12}
+    steps:
+      - waitFor: '[data-testid="import-fridge-tag-button"]'
+      - networkIdle: true
+      - blur: true
+
+  # failed: Same as import-fridge-tag-success: needs an uploaded Fridge-tag file; the outcome is now an
+  # inline alert under the filter bar, not a bottom-left snackbar. Parked as capture: manual.
+  - tags: [cold-chain]
+    id: import-fridge-tag-2-success
+    file: content/docs/coldchain/sensors/images/import_fridge_tag_2_success.png
+    route: cold-chain/monitoring
+    region: control
+    store: GRY
+    capture: manual
+    clip: '[data-testid="import-fridge-tag-outcome"]'
+    steps:
+      - waitFor: '[data-testid="import-fridge-tag-button"]'
+      # - setInputFiles: {selector: '[data-testid="import-fridge-tag-input"]', file: fixtures/fridge-tag-known-sensor.txt}
+      - waitFor: '[data-testid="import-fridge-tag-outcome"]'
+
+  # failed: Same prompt as import-fridge-tag-sensor-added, over the chart: needs an import of a file
+  # with an unknown sensor. Parked as capture: manual.
+  - tags: [cold-chain]
+    id: import-fridge-tag-3-new-sensor
+    file: content/docs/coldchain/sensors/images/import_fridge_tag_3_new_sensor.png
+    route: cold-chain/monitoring
+    region: full
+    store: GRY
+    capture: manual
+    clip: '[data-testid="confirmation-modal"]'
+    pad: {top: 40, right: 40, bottom: 40, left: 40}
+    steps:
+      - waitFor: '[data-testid="import-fridge-tag-button"]'
+      # - setInputFiles: {selector: '[data-testid="import-fridge-tag-input"]', file: fixtures/fridge-tag-new-sensor.txt}
+      - waitFor: '[data-testid="confirmation-modal"]'
+
+  # partial: Shows the same Sensor details modal on the seeded 'Spare sensor' (no location), not a
+  # sensor created by a real import, so sensor type reads mSupply rather than Berlinger. In the new
+  # client confirming 'New sensor added' navigates to Sensors with ?edit=<id>, opening this modal.
+  - tags: [cold-chain]
+    id: import-fridge-tag-4-sensor-detail
+    file: content/docs/coldchain/sensors/images/import_fridge_tag_4_sensor_detail.png
+    route: cold-chain/sensors
+    region: modal
+    store: GRY
+    # The import's hand-off lands on cold-chain/sensors?edit=<new sensor id>
+    # with this modal open. Without importing a file, open the same modal on
+    # the seeded sensor with no location, which is the state a new one is in.
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - openRow: '[data-testid="cell-name"]:text-is("Spare sensor")'
+      - waitFor: '[data-testid="sensor-edit-modal"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Spare sensor with location A-01 picked, OK pressed, 'Are you sure?' captured and never accepted
+  # (nothing saved). Buttons are Cancel / OK as before.
+  - tags: [cold-chain]
+    id: import-fridge-tag-5-confirm
+    file: content/docs/coldchain/sensors/images/import_fridge_tag_5_confirm.png
+    route: cold-chain/sensors
+    region: full
+    store: GRY
+    clip: ['[data-testid="sensor-edit-modal"]', '[data-testid="confirmation-modal"]']
+    # Pick a location, press OK to raise the "Are you sure?" step, capture,
+    # and never accept it: accepting saves the sensor for every other shot.
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - openRow: '[data-testid="cell-name"]:text-is("Spare sensor")'
+      - waitFor: '[data-testid="sensor-edit-modal"]'
+      - networkIdle: true
+      - click: '[data-testid="sensor-location-input"]'
+      - waitFor: '[role="option"]'
+      - click: '[role="option"]'
+      - waitFor: '[data-testid="sensor-edit-modal"] [data-testid="dialog-button-ok"]:not([disabled])'
+      - click: '[data-testid="sensor-edit-modal"] [data-testid="dialog-button-ok"]'
+      - waitFor: '[data-testid="confirmation-modal"]'
+      - blur: true
+  # ok: Nav now reads Home first and Cold chain lists Equipment, Monitoring, Sensors. The highlighted
+  # entry spans the drawer, so the crop is padded 90px right to fit the arrow's tail (a sliver of the
+  # sensor table shows).
+  - tags: [cold-chain]
+    id: goto-sensors
+    file: content/docs/coldchain/sensors/images/goto_sensors.png
+    route: cold-chain/sensors
+    region: nav
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-cold-chain/sensors"]'
+        from: right
+        length: 80
+    # The nav entry spans the drawer's full width, so the arrow's tail needs
+    # room to the right of it.
+    pad: {right: 90}
+
+  # ok: Uses the table's full-screen toggle so all ten columns fit at 1440px; the page header and app
+  # footer are therefore not in the crop. New Status column, Active only switch, and Serial number /
+  # Location filter chips; 7 active seeded sensors, Cold room shows a Cumulative breach.
+  - tags: [cold-chain]
+    id: sensor-list
+    file: content/docs/coldchain/sensors/images/sensor_list.png
+    route: cold-chain/sensors
+    region: full
+    store: GRY
+    # The ten columns are wider than the content area beside the nav, so the
+    # table's own full-screen toggle is used to show Sensor type and Breach type.
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - click: '[data-testid="table-fullscreen"]'
+      - wait: 300
+      - blur: true
+
+  # ok: Fridge 1 (+5C) opened from the list. Title is now 'Sensor details', labels sit above values, and
+  # a new 'Active' switch is added; the name field is disabled for mSupply sensors. Location shows code
+  # and name and is truncated in the field.
+  - tags: [cold-chain]
+    id: sensor-details
+    file: content/docs/coldchain/sensors/images/sensor_details.png
+    route: cold-chain/sensors
+    region: modal
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - openRow: '[data-testid="cell-name"]:text-is("Fridge 1 (+5°C)")'
+      - waitFor: '[data-testid="sensor-edit-modal"]'
+      - networkIdle: true
+      - blur: true
