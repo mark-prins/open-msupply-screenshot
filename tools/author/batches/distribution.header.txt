@@ -1,0 +1,22 @@
+Distribution screenshots for customers, customer requisitions and customer returns, for the new
+(Solid) web client. Outbound shipments are in outbound-shipment.yaml.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/distribution.md) and reviewed against
+the old images, 2026-12-07. The comment above each shot is its review status and note.
+
+These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server: store GRY,
+on a central server. The seed deletes the e2e paging requisitions and returns, sends a customer
+requisition and two supplier returns from Slytherin Health Centre (so they arrive at GRY as a
+customer store's would), and adds manual requisitions and returns from two clinics in the overlay.
+
+Not capturable (capture: manual): ir-group-by-item and ir-group-by-item-expanded (Group by item
+no longer exists in the client); delete-customer-return-line-deleted (no notification after a
+line delete; the recipe shows the confirmation instead); population-based-forecasting-display
+(needs the population forecasting preference, a population served, a vaccine course and an
+internal order line on the Population method; the recipe shows the AMC Forecast block).
+
+Known partials: requisition-supply-requested-button (the finalise banner is gone),
+select-requisition-for-internal-order-gen (the picker is wider than its dialog at 1440px),
+plus list shots that hide the one finalised e2e requisition, so their "N rows" count is one more
+than the rows shown.

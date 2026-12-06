@@ -1337,3 +1337,198 @@ for (const [oldNumber, want] of Object.entries(ASSETS)) {
   assetsRenamed++;
 }
 console.log(assetsRenamed ? `made  ${assetsRenamed} assets renamed (with status history and documents)` : 'skip  assets: renamed already');
+
+// ---------------------------------------------------------------------------
+// Distribution: customer requisitions and customer returns at GRY. The e2e
+// data-setup fills both lists with empty test records from "E2E Facility
+// Customer" and "E2E On-Hold Customer" (paging fixtures); the New ones are
+// deleted here, so the lists show the docs records. Two of each kind come
+// from Slytherin Health Centre (SLY), sent from that store so the transfer
+// creates them at GRY, as a customer store's would be; the rest are manual,
+// from the two clinics in tools/overlay.json. Transferred records get their
+// docs reference once they arrive.
+
+const SLY = (await storeIdFor('SLY')) ?? (() => { throw new Error('no store SLY'); })();
+const GRY_NAME_AT_SLY = '6582C406F549451DABDBFE141B34F766';
+const customerId = async (name) => {
+  const id = (await gql(`query($s: String!, $n: String!) { names(storeId: $s, filter: { isCustomer: true, name: { equalTo: $n } }) { ... on NameConnector { nodes { id } } } }`, { s: storeId, n: name })).names.nodes[0]?.id;
+  if (!id) throw new Error(`no customer "${name}" at ${STORE_CODE}: is tools/overlay.json applied?`);
+  return id;
+};
+async function waitFor(fn, what, seconds = 60) {
+  for (let i = 0; i < seconds * 2; i++) {
+    const r = await fn();
+    if (r) return r;
+    await new Promise((res) => setTimeout(res, 500));
+  }
+  throw new Error(`timed out waiting for ${what}`);
+}
+const responseByRef = async (ref) =>
+  (await gql(`query($s: String!, $r: String!) { requisitions(storeId: $s, filter: { type: { equalTo: RESPONSE }, theirReference: { equalTo: $r } }) { ... on RequisitionConnector { nodes { id requisitionNumber } } } }`, { s: storeId, r: ref })).requisitions.nodes[0];
+
+// Clear the e2e paging records that can be deleted (New, no lines).
+const e2eRequisitions = (await gql(`query($s: String!) { requisitions(storeId: $s, filter: { type: { equalTo: RESPONSE }, status: { equalTo: NEW }, theirReference: { like: "E2E-CR-PAGE" } }, page: { first: 100 }) { ... on RequisitionConnector { nodes { id } } } }`, { s: storeId })).requisitions.nodes;
+for (const r of e2eRequisitions) await gql(`mutation($s: String!, $i: DeleteResponseRequisitionInput!) { deleteResponseRequisition(storeId: $s, input: $i) { __typename } }`, { s: storeId, i: { id: r.id } });
+const e2eReturns = (await gql(`query($s: String!) { invoices(storeId: $s, filter: { type: { equalTo: CUSTOMER_RETURN }, status: { equalTo: NEW }, theirReference: { like: "E2E-CRN" } }, page: { first: 100 }) { ... on InvoiceConnector { nodes { id } } } }`, { s: storeId })).invoices.nodes;
+for (const r of e2eReturns) await gql(`mutation($s: String!, $id: String!) { deleteCustomerReturn(storeId: $s, id: $id) { __typename } }`, { s: storeId, id: r.id });
+if (e2eRequisitions.length || e2eReturns.length) console.log(`made  ${e2eRequisitions.length} e2e customer requisitions and ${e2eReturns.length} e2e customer returns deleted`);
+
+/**
+ * Customer requisitions. `from: 'SLY'` is sent from Slytherin Health Centre
+ * (requested quantities only: the customer stats come from SLY's own stock);
+ * the others are manual, with the customer's figures entered on each line.
+ * Units throughout. 048548 Sodium Chloride has no stock at GRY (the "no
+ * available stock" message).
+ */
+const REQUISITIONS = [
+  { ref: 'docs-req-sly', from: 'SLY', comment: 'Monthly order', lines: [
+    { item: '030453', requested: 500 }, { item: '088882', requested: 300 }, { item: '042744', requested: 40 },
+    { item: '050457', requested: 60 }, { item: '038423', requested: 1000 }, { item: '048548', requested: 24 },
+  ] },
+  { ref: 'docs-req-sly-supplied', from: 'SLY', comment: 'Monthly order', supplyAndShip: true, lines: [
+    // Supplied in full and shipped, then Captopril's supply is raised, so it has some remaining to supply.
+    { item: '031661', requested: 400, supply: 300, raiseTo: 400 }, { item: '047288', requested: 100, supply: 100 }, { item: '042304', requested: 50, supply: 50 },
+  ] },
+  { ref: 'docs-req-manual', customer: "St Luke's Mission Clinic", comment: 'Quarterly order, phoned in', lines: [
+    { item: '030453', requested: 600, soh: 150, amc: 250, incoming: 0, outgoing: 240, losses: 10, additions: 0, expiring: 0, daysOut: 0 },
+    { item: '088882', requested: 400, soh: 80, amc: 160, incoming: 100, outgoing: 170, losses: 0, additions: 0, expiring: 20, daysOut: 0 },
+    { item: '037020', requested: 1000, soh: 0, amc: 300, incoming: 0, outgoing: 280, losses: 0, additions: 0, expiring: 0, daysOut: 9 },
+    { item: '850804', requested: 200, soh: 45, amc: 60, incoming: 0, outgoing: 55, losses: 5, additions: 0, expiring: 0, daysOut: 0 },
+    { item: '030062', requested: 300, soh: 120, amc: 140, incoming: 0, outgoing: 130, losses: 0, additions: 10, expiring: 0, daysOut: 0 },
+  ] },
+  { ref: 'docs-req-finalised', customer: 'Riverside Community Clinic', comment: 'Monthly order', finalise: true, lines: [
+    { item: '030453', requested: 200, supply: 200, soh: 60, amc: 90 }, { item: '038423', requested: 500, supply: 500, soh: 300, amc: 280 },
+  ] },
+];
+
+for (const req of REQUISITIONS) {
+  const found = await responseByRef(req.ref);
+  if (found) { console.log(`skip  ${req.ref}: customer requisition #${found.requisitionNumber} exists`); continue; }
+  let id;
+  const lineIds = new Map(); // item code -> response line id
+  if (req.from === 'SLY') {
+    const reqId = crypto.randomUUID();
+    const c = await gql(`mutation($s: String!, $i: InsertRequestRequisitionInput!) { insertRequestRequisition(storeId: $s, input: $i) { __typename ... on RequisitionNode { requisitionNumber } } }`,
+      { s: SLY, i: { id: reqId, otherPartyId: GRY_NAME_AT_SLY, minMonthsOfStock: 1, maxMonthsOfStock: 3, theirReference: req.ref, comment: req.comment } });
+    ok(c.insertRequestRequisition, 'RequisitionNode', `request ${req.ref} at SLY`);
+    for (const l of req.lines) {
+      const lid = crypto.randomUUID();
+      const r = await gql(`mutation($s: String!, $i: InsertRequestRequisitionLineInput!) { insertRequestRequisitionLine(storeId: $s, input: $i) { __typename } }`, { s: SLY, i: { id: lid, requisitionId: reqId, itemId: await itemId(l.item, SLY) } });
+      ok(r.insertRequestRequisitionLine, 'RequisitionLineNode', `request line ${l.item}`);
+      const u = await gql(`mutation($s: String!, $i: UpdateRequestRequisitionLineInput!) { updateRequestRequisitionLine(storeId: $s, input: $i) { __typename } }`, { s: SLY, i: { id: lid, requestedQuantity: l.requested } });
+      ok(u.updateRequestRequisitionLine, 'RequisitionLineNode', `request quantity ${l.item}`);
+    }
+    const sent = await gql(`mutation($s: String!, $i: UpdateRequestRequisitionInput!) { updateRequestRequisition(storeId: $s, input: $i) { __typename } }`, { s: SLY, i: { id: reqId, status: 'SENT' } });
+    ok(sent.updateRequestRequisition, 'RequisitionNode', `send ${req.ref}`);
+    // The transfer copies the request's reference to the customer requisition.
+    id = (await waitFor(() => responseByRef(req.ref), `${req.ref} to reach GRY`)).id;
+    const lines = (await gql(`query($s: String!, $id: String!) { requisition(storeId: $s, id: $id) { ... on RequisitionNode { lines { nodes { id item { code } } } } } }`, { s: storeId, id })).requisition.lines.nodes;
+    for (const l of lines) lineIds.set(l.item.code, l.id);
+  } else {
+    id = crypto.randomUUID();
+    const c = await gql(`mutation($s: String!, $i: InsertResponseRequisitionInput!) { insertResponseRequisition(storeId: $s, input: $i) { __typename } }`,
+      { s: storeId, i: { id, otherPartyId: await customerId(req.customer), minMonthsOfStock: 1, maxMonthsOfStock: 3 } });
+    ok(c.insertResponseRequisition, 'RequisitionNode', `create ${req.ref}`);
+    const u = await gql(`mutation($s: String!, $i: UpdateResponseRequisitionInput!) { updateResponseRequisition(storeId: $s, input: $i) { __typename } }`, { s: storeId, i: { id, theirReference: req.ref, comment: req.comment } });
+    ok(u.updateResponseRequisition, 'RequisitionNode', `reference ${req.ref}`);
+    for (const l of req.lines) {
+      const lid = crypto.randomUUID();
+      const r = await gql(`mutation($s: String!, $i: InsertResponseRequisitionLineInput!) { insertResponseRequisitionLine(storeId: $s, input: $i) { __typename } }`, { s: storeId, i: { id: lid, requisitionId: id, itemId: await itemId(l.item) } });
+      ok(r.insertResponseRequisitionLine, 'RequisitionLineNode', `line ${l.item}`);
+      lineIds.set(l.item, lid);
+    }
+  }
+  for (const l of req.lines) {
+    const input = { id: lineIds.get(l.item) };
+    if (!req.from) Object.assign(input, { requestedQuantity: l.requested, stockOnHand: l.soh, initialStockOnHand: l.soh, averageMonthlyConsumption: l.amc, incomingUnits: l.incoming,
+      outgoingUnits: l.outgoing, lossInUnits: l.losses, additionInUnits: l.additions, expiringUnits: l.expiring, daysOutOfStock: l.daysOut });
+    if (l.supply != null) input.supplyQuantity = l.supply;
+    if (Object.keys(input).length === 1) continue;
+    const r = await gql(`mutation($s: String!, $i: UpdateResponseRequisitionLineInput!) { updateResponseRequisitionLine(storeId: $s, input: $i) { __typename } }`, { s: storeId, i: input });
+    ok(r.updateResponseRequisitionLine, 'RequisitionLineNode', `${req.ref} line ${l.item}`);
+  }
+  let shipped = '';
+  if (req.supplyAndShip) {
+    const s = await gql(`mutation($s: String!, $i: CreateRequisitionShipmentInput!) { createRequisitionShipment(storeId: $s, input: $i) { __typename ... on InvoiceNode { invoiceNumber } } }`, { s: storeId, i: { responseRequisitionId: id } });
+    ok(s.createRequisitionShipment, 'InvoiceNode', `shipment from ${req.ref}`);
+    shipped = `, outbound #${s.createRequisitionShipment.invoiceNumber}`;
+    for (const l of req.lines.filter((x) => x.raiseTo)) {
+      const r = await gql(`mutation($s: String!, $i: UpdateResponseRequisitionLineInput!) { updateResponseRequisitionLine(storeId: $s, input: $i) { __typename } }`, { s: storeId, i: { id: lineIds.get(l.item), supplyQuantity: l.raiseTo } });
+      ok(r.updateResponseRequisitionLine, 'RequisitionLineNode', `raise supply ${l.item}`);
+    }
+  }
+  if (req.finalise) {
+    const r = await gql(`mutation($s: String!, $i: UpdateResponseRequisitionInput!) { updateResponseRequisition(storeId: $s, input: $i) { __typename } }`, { s: storeId, i: { id, status: 'FINALISED' } });
+    ok(r.updateResponseRequisition, 'RequisitionNode', `finalise ${req.ref}`);
+  }
+  console.log(`made  ${req.ref}: customer requisition (${req.lines.length} lines${req.from ? ', sent from SLY' : ''}${shipped}${req.finalise ? ', finalised' : ''})`);
+}
+
+/**
+ * Customer returns. Manual ones carry their own batches; the SLY ones are
+ * supplier returns of SLY's bandage stock, shipped to GRY (the "automatic"
+ * banner). Received and verified returns add stock, so they use the items the
+ * inbound shots already receive.
+ */
+const returnReasons = new Map((await gql(`{ returnReasons(page: { first: 50 }) { ... on ReturnReasonConnector { nodes { id reason } } } }`)).returnReasons.nodes.map((n) => [n.reason, n.id]));
+const returnReasonId = (r) => returnReasons.get(r) ?? (() => { throw new Error(`no return reason "${r}": is tools/overlay.json applied?`); })();
+const RETURNS = [
+  { ref: 'docs-ret-manual', customer: "St Luke's Mission Clinic", lines: [
+    { item: '030453', batch: 'AMX2405', expiry: '2027-03-31', packSize: 100, packs: 2, reason: 'Damaged in transit', note: 'Two boxes crushed' },
+    { item: '030453', batch: 'AMX2411', expiry: '2027-09-30', packSize: 100, packs: 1, reason: 'Over-supplied' },
+    { item: '088882', batch: 'IBU2402', expiry: '2026-12-31', packSize: 100, packs: 3, reason: 'Wrong item supplied', note: 'Ordered paracetamol' },
+  ] },
+  { ref: 'docs-ret-received', customer: 'Riverside Community Clinic', status: ['RECEIVED'], lines: [
+    { item: '031661', batch: 'CPT2406', expiry: '2027-06-30', packSize: 100, packs: 2, reason: 'Over-supplied' },
+    { item: '042304', batch: 'CLX2402', expiry: '2026-02-28', packSize: 10, packs: 1, reason: 'Expired on arrival' },
+  ] },
+  { ref: 'docs-ret-verified', customer: "St Luke's Mission Clinic", status: ['RECEIVED', 'VERIFIED'], lines: [
+    { item: '047288', batch: 'BPN2311', expiry: '2026-11-30', packSize: 10, packs: 2, reason: 'Damaged in transit' },
+  ] },
+  { ref: 'docs-ret-sly-shipped', fromSly: { packs: 20, reason: 'Damaged in transit', note: 'Wet in storage' } },
+  { ref: 'docs-ret-sly-received', fromSly: { packs: 10, reason: 'Over-supplied' }, status: ['RECEIVED'] },
+];
+const returnByRef = async (ref) =>
+  (await gql(`query($s: String!, $r: String!) { invoices(storeId: $s, filter: { type: { equalTo: CUSTOMER_RETURN }, theirReference: { equalTo: $r } }) { ... on InvoiceConnector { nodes { id invoiceNumber } } } }`, { s: storeId, r: ref })).invoices.nodes[0];
+
+// SLY's bandage stock line has a test batch name; give it a realistic one (it shows on the returns).
+const slyBandage = (await gql(`query($s: String!) { stockLines(storeId: $s, filter: { itemCodeOrName: { equalTo: "201116" } }) { ... on StockLineConnector { nodes { id batch } } } }`, { s: SLY })).stockLines.nodes[0];
+if (!slyBandage) throw new Error('no bandage stock at SLY');
+if (slyBandage.batch !== 'BND2406') {
+  const r = await gql(`mutation($s: String!, $i: UpdateStockLineInput!) { updateStockLine(storeId: $s, input: $i) { __typename } }`, { s: SLY, i: { id: slyBandage.id, batch: 'BND2406', expiryDate: { value: '2028-06-30' } } });
+  ok(r.updateStockLine, 'StockLineNode', 'rename SLY bandage batch');
+}
+
+for (const ret of RETURNS) {
+  const found = await returnByRef(ret.ref);
+  if (found) { console.log(`skip  ${ret.ref}: customer return #${found.invoiceNumber} exists`); continue; }
+  let id;
+  if (ret.fromSly) {
+    const sid = crypto.randomUUID();
+    const c = await gql(`mutation($s: String!, $i: SupplierReturnInput!) { insertSupplierReturn(storeId: $s, input: $i) { __typename ... on InvoiceNode { invoiceNumber } } }`,
+      { s: SLY, i: { id: sid, supplierId: GRY_NAME_AT_SLY, theirReference: ret.ref, supplierReturnLines: [{ id: crypto.randomUUID(), stockLineId: slyBandage.id, numberOfPacksToReturn: ret.fromSly.packs, reasonId: returnReasonId(ret.fromSly.reason), note: ret.fromSly.note }] } });
+    ok(c.insertSupplierReturn, 'InvoiceNode', `supplier return ${ret.ref} at SLY`);
+    for (const status of ['PICKED', 'SHIPPED']) {
+      const u = await gql(`mutation($s: String!, $i: UpdateSupplierReturnInput!) { updateSupplierReturn(storeId: $s, input: $i) { __typename } }`, { s: SLY, i: { id: sid, status } });
+      ok(u.updateSupplierReturn, 'InvoiceNode', `${ret.ref} ${status}`);
+    }
+    const n = c.insertSupplierReturn.invoiceNumber;
+    // The transfer sets the reference to "From invoice number: N (<SLY's reference>)".
+    id = (await waitFor(async () => (await gql(`query($s: String!) { invoices(storeId: $s, filter: { type: { equalTo: CUSTOMER_RETURN } }, page: { first: 200 }) { ... on InvoiceConnector { nodes { id otherPartyName theirReference } } } }`, { s: storeId }))
+      .invoices.nodes.find((x) => x.otherPartyName === 'Slytherin Health Centre' && x.theirReference?.includes(ret.ref)), `${ret.ref} to reach GRY`)).id;
+    const u = await gql(`mutation($s: String!, $i: UpdateCustomerReturnInput!) { updateCustomerReturn(storeId: $s, input: $i) { __typename } }`, { s: storeId, i: { id, theirReference: ret.ref } });
+    ok(u.updateCustomerReturn, 'InvoiceNode', `reference ${ret.ref}`);
+  } else {
+    id = crypto.randomUUID();
+    const lines = [];
+    for (const l of ret.lines) lines.push({ id: crypto.randomUUID(), itemId: await itemId(l.item), batch: l.batch, expiryDate: l.expiry, packSize: l.packSize, numberOfPacksReturned: l.packs, reasonId: returnReasonId(l.reason), note: l.note });
+    const c = await gql(`mutation($s: String!, $i: CustomerReturnInput!) { insertCustomerReturn(storeId: $s, input: $i) { __typename } }`,
+      { s: storeId, i: { id, customerId: await customerId(ret.customer), theirReference: ret.ref, customerReturnLines: lines } });
+    ok(c.insertCustomerReturn, 'InvoiceNode', `create ${ret.ref}`);
+  }
+  for (const status of ret.status ?? []) {
+    const u = await gql(`mutation($s: String!, $i: UpdateCustomerReturnInput!) { updateCustomerReturn(storeId: $s, input: $i) { __typename } }`, { s: storeId, i: { id, status } });
+    ok(u.updateCustomerReturn, 'InvoiceNode', `${ret.ref} ${status}`);
+  }
+  console.log(`made  ${ret.ref}: customer return${ret.fromSly ? ' (shipped from SLY)' : ''}${ret.status ? `, ${ret.status.at(-1)}` : ''}`);
+}

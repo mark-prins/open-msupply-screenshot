@@ -1,0 +1,878 @@
+# Distribution screenshots for customers, customer requisitions and customer returns, for the new
+# (Solid) web client. Outbound shipments are in outbound-shipment.yaml.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/distribution.md) and reviewed against
+# the old images, 2026-12-07. The comment above each shot is its review status and note.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+# reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server: store GRY,
+# on a central server. The seed deletes the e2e paging requisitions and returns, sends a customer
+# requisition and two supplier returns from Slytherin Health Centre (so they arrive at GRY as a
+# customer store's would), and adds manual requisitions and returns from two clinics in the overlay.
+
+# Not capturable (capture: manual): ir-group-by-item and ir-group-by-item-expanded (Group by item
+# no longer exists in the client); delete-customer-return-line-deleted (no notification after a
+# line delete; the recipe shows the confirmation instead); population-based-forecasting-display
+# (needs the population forecasting preference, a population served, a vaccine course and an
+# internal order line on the Population method; the recipe shows the AMC Forecast block).
+
+# Known partials: requisition-supply-requested-button (the finalise banner is gone),
+# select-requisition-for-internal-order-gen (the picker is wider than its dialog at 1440px),
+# plus list shots that hide the one finalised e2e requisition, so their "N rows" count is one more
+# than the rows shown.
+
+shots:
+  # ok: Distribution section of the drawer with Customer Returns highlighted; arrow now comes from the
+  # left (the item spans the drawer width, so an above-right arrow left the crop or crossed the list).
+  # Section order is now Requisitions, Outbound Shipments, Customer Returns, Customers.
+  - id: gotoir
+    file: content/docs/distribution/customer returns/images/gotoir.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: nav-part
+    clip: 'li:has(> [data-testid="nav-distribution"])'
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-distribution/customer-return"] > *'
+        from: left
+        length: 45
+
+  # ok: Full window, Name filter chip (St Luke) via URL: two St Luke's Mission Clinic returns (Verified
+  # #56, New #54). Filter UI is now an Add filter button plus a chip, not a Filters dropdown and a
+  # separate Name field; references show the seed values docs-ret-*.
+  - id: ir-filter
+    file: content/docs/distribution/customer returns/images/ir_filter.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: full
+    filter: {otherPartyName: {like: St Luke}}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Full window rather than the old narrow crop: list filtered to St Luke's, the New docs-ret-manual
+  # row ticked, ring on Delete in the selection footer (1 Selected, Delete, Clear selection). Nothing
+  # deleted; the confirmation was not opened.
+  - id: delete-customer-return
+    file: content/docs/distribution/customer returns/images/delete-customer-return.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: full
+    filter: {otherPartyName: {like: St Luke}}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - selectRows: {count: 1, where: '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-is("docs-ret-manual"))'}
+      - waitFor: '[data-testid="actions-footer"] [data-testid="delete-lines-button"]'
+      - blur: true
+    annotate:
+      - type: ring
+        around: '[data-testid="actions-footer"] [data-testid="delete-lines-button"]'
+
+  # ok: Header band with arrow to New return (now blue, sentence case) beside an Export CSV split
+  # button. The filter bar is no longer part of the header, so the crop is shorter than the old image.
+  - id: ir-newreturn
+    file: content/docs/distribution/customer returns/images/ir_newreturn.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: content-top
+    pad: {top: 4, right: 8, bottom: 0, left: 8}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="new-return-button"]'
+        from: left
+        length: 90
+
+  # ok: New return opened, Sly typed: dialog titled Customer name with a combobox listing SLY Slytherin
+  # Health Centre with the store icon. Old window was titled Customers with an inline list; dialog left
+  # open and cancelled, nothing created.
+  - id: ir-create
+    file: content/docs/distribution/customer returns/images/ir_create.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-return-button"]'
+      - waitFor: '[data-testid="customer-search-modal"] [data-testid="customer-search-input"]'
+      - fill: {selector: '[data-testid="customer-search-modal"] [data-testid="customer-search-input"]', text: 'Sly'}
+      - networkIdle: true
+      - waitFor: '[role="listbox"] [role="option"]'
+
+  # ok: docs-ret-sly-shipped (transfer, Shipped): banner shows both sentences; second sentence now ends
+  # confirmed as Received, not Delivered. Compact banner sized to its text.
+  - id: ir-message-automatic
+    file: content/docs/distribution/customer returns/images/ir_message_automatic.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: content-part
+    filter: {theirReference: {equalTo: docs-ret-sly-shipped}}
+    openFirstRow: true
+    clip: '[data-testid="return-kind-banner"]'
+    pad: 6
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="return-kind-banner"]'
+      - networkIdle: true
+
+  # ok: docs-ret-sly-received (transfer, Received): banner shows only the created-automatically
+  # sentence, as the client drops the no-edit sentence once the return is editable (Received) or
+  # Verified.
+  - id: ir-message-automatic-delivered
+    file: content/docs/distribution/customer returns/images/ir_message_automatic_delivered.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: content-part
+    filter: {theirReference: {equalTo: docs-ret-sly-received}}
+    openFirstRow: true
+    clip: '[data-testid="return-kind-banner"]'
+    pad: 6
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="return-kind-banner"]'
+      - networkIdle: true
+
+  # ok: docs-ret-manual: same wording as the old image, compact banner.
+  - id: ir-message-manual
+    file: content/docs/distribution/customer returns/images/ir_message_manual.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: content-part
+    filter: {theirReference: {equalTo: docs-ret-manual}}
+    openFirstRow: true
+    clip: '[data-testid="return-kind-banner"]'
+    pad: 6
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="return-kind-banner"]'
+      - networkIdle: true
+
+  # ok: docs-ret-manual crumbs New > Received > Verified, New current in orange (old image used blue).
+  - id: ir-statussequence-manual
+    file: content/docs/distribution/customer returns/images/ir_statussequence_manual.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: control
+    filter: {theirReference: {equalTo: docs-ret-manual}}
+    openFirstRow: true
+    clip: 'ol[data-testid="status-crumbs"]'
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: docs-ret-verified (manual, Verified): Status history card with New, Received, Verified all dated
+  # with the seed date, so the caption date 28/03/2024 above it needs neutral wording.
+  - id: ir-status-sequence-hover-manual
+    file: content/docs/distribution/customer returns/images/ir_status_sequence_hover_manual.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: control
+    filter: {theirReference: {equalTo: docs-ret-verified}}
+    openFirstRow: true
+    clip: ['ol[data-testid="status-crumbs"]', '[data-testid="status-history"]']
+    pad: {top: 20, right: 16, bottom: 12, left: 12}
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - hover: 'ol[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="status-history"]'
+      - wait: 400
+
+  # ok: docs-ret-sly-received: New, Picked, Shipped, Received dated (seed date), Verified pending; old
+  # image had no Picked step. Caption (created, picked and shipped on 26/03/24) needs neutral wording.
+  - id: ir-status-sequence-hover-auto
+    file: content/docs/distribution/customer returns/images/ir_status_sequence_hover_auto.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: control
+    filter: {theirReference: {equalTo: docs-ret-sly-received}}
+    openFirstRow: true
+    clip: ['ol[data-testid="status-crumbs"]', '[data-testid="status-history"]']
+    pad: {top: 20, right: 16, bottom: 12, left: 12}
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - hover: 'ol[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="status-history"]'
+      - wait: 400
+
+  # ok: docs-ret-manual (New): split button reads Confirm Received (old: Confirm Delivered), dropdown
+  # half hovered and an arrow drawn in place of the old mouse cursor. Menu not opened (that is
+  # ir-confirm-skip-status-2).
+  - id: ir-confirm-skip-status-1
+    file: content/docs/distribution/customer returns/images/ir_confirm_skip_status_1.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: control
+    filter: {theirReference: {equalTo: docs-ret-manual}}
+    openFirstRow: true
+    clip: ['[data-testid="status-change-button-main"]', '[data-testid="status-change-button-dropdown"]']
+    pad: {top: 70, right: 16, bottom: 8, left: 16}
+    steps:
+      - waitFor: '[data-testid="status-change-button-dropdown"]'
+      - networkIdle: true
+      - hover: '[data-testid="status-change-button-dropdown"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="status-change-button-dropdown"]'
+        from: left
+        length: 45
+  # ok: Confirm split-button menu open on docs-ret-manual, cropped to menu plus button. Options are now
+  # Confirm Received / Confirm Verified (Delivered is now Received); the current status (Confirm New) is
+  # no longer listed greyed out.
+  - id: ir-confirm-skip-status-2
+    file: content/docs/distribution/customer returns/images/ir_confirm_skip_status_2.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-ret-manual}}
+    openFirstRow: true
+    region: control
+    clip: ['[role="menu"]', '[data-testid="status-change-button-main"]', '[data-testid="status-change-button-dropdown"]']
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="status-change-button-dropdown"]'
+      - waitFor: '[role="menu"]'
+
+  # ok: Full window of docs-ret-manual with an arrow to Add item. The old image showed an empty return;
+  # this one has 3 lines (no empty manual return in the seed). Button is now Add item (lower-case i),
+  # Print is Export/Print, and the Group by item switch and Actions menu are gone.
+  - id: ir-additembutton
+    file: content/docs/distribution/customer returns/images/ir_additembutton.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-ret-manual}}
+    openFirstRow: true
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="add-item-button"]'
+        from: left
+        length: 110
+
+  # ok: Add item on docs-ret-manual, Amoxicillin (030453) picked: the editor seeds the return's own two
+  # batches AMX2405 / AMX2411, arrow to Add batch. In the new client the batch list is the item's
+  # existing lines on this return (generateCustomerReturnLines existingLinesInput), not what was
+  # shipped, so Packs issued is always blank here; Code and Name columns are gone (the item is in the
+  # title search) and the Batch input is narrow, so batch numbers are cut off.
+  - id: ir-list-of-batches
+    file: content/docs/distribution/customer returns/images/ir_list_of_batches.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-ret-manual}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '030453'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] >> nth=1'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: arrow
+        to: 'dialog[open] [data-testid="add-batch-button"]'
+        from: below-left
+        length: 70
+
+  # ok: Add item, 030062 Acetylsalicylic Acid (not on the return, so one blank row), Next step pressed
+  # with quantity 0: red alert now sits in the dialog footer beside the buttons, not above the table.
+  # Old image had two blank batches; one is enough to show the warning.
+  - id: ir-addquantities-warning
+    file: content/docs/distribution/customer returns/images/ir_addquantities_warning.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-ret-manual}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '030062'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030062"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="dialog-button-ok"]'
+      - waitFor: 'dialog[open] [data-testid="zero-quantity-alert"]'
+      - blur: true
+
+  # ok: Amoxicillin batches with their seeded reasons (Damaged in transit + comment, Over-supplied) on
+  # step 2 Select reason, left unsaved. Buttons are now Back / Save / Save & next (were Back / OK / OK &
+  # Next).
+  - id: ir-additem-returnstep
+    file: content/docs/distribution/customer returns/images/ir_additem_returnstep.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-ret-manual}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '030453'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] >> nth=1'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="dialog-button-ok"]'
+      - waitFor: 'dialog[open] [data-testid="cell-returnReasonInput"]'
+      - blur: true
+
+  # ok: Ibuprofen line opened from the table (Edit mode, item search disabled), Quantity returned set to
+  # 0, Next step pressed once: orange warning shown, nothing saved. The client's own message still says
+  # Click OK again but the button is Next step; the warning wraps onto its own row above Cancel / Next
+  # step.
+  - id: ir-edit-noquantities
+    file: content/docs/distribution/customer returns/images/ir_edit_noquantities.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-ret-manual}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - openRow: '[data-testid="cell-item.code"]:text-is("088882")'
+      - waitFor: 'dialog[open] [data-testid="cell-numberOfPacksReturned"] input'
+      - networkIdle: true
+      - fill: {selector: 'dialog[open] [data-testid="cell-numberOfPacksReturned"] input', text: '0'}
+      - blur: true
+      - click: 'dialog[open] [data-testid="dialog-button-ok"]'
+      - waitFor: 'dialog[open] [data-testid="zero-quantity-alert"]'
+      - blur: true
+
+  # ok: Two Amoxicillin lines ticked on docs-ret-manual, ring on Delete in the footer bar (2 items
+  # selected / Delete / Clear selection). Full window rather than the old tight crop; checkboxes are on
+  # the left of the list (docs say right).
+  - id: delete-customer-return-line-selected
+    file: content/docs/distribution/customer returns/images/delete-customer-return-line-selected.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-ret-manual}}
+    openFirstRow: true
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - selectRows: {count: 2, where: '[data-testid="table-row"]:has([data-testid="cell-item.code"]:text-is("030453"))'}
+      - waitFor: '[data-testid="delete-lines-button"]'
+      - blur: true
+    annotate:
+      - type: ring
+        around: '[data-testid="delete-lines-button"]'
+
+  # failed: The new client shows no Deleted N lines toast after a line delete (DeleteLinesAction just
+  # refetches), and a delete would change the shared record anyway. The recipe captures the confirmation
+  # instead (Are you sure? / This will permanently remove 2 lines from this return), usable if the docs
+  # step is reworded to show it.
+  - id: delete-customer-return-line-deleted
+    file: content/docs/distribution/customer returns/images/delete-customer-return-line-deleted.png
+    tags: [distribution]
+    route: distribution/customer-return
+    capture: manual
+    store: GRY
+    filter: {theirReference: {equalTo: docs-ret-manual}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - selectRows: {count: 2, where: '[data-testid="table-row"]:has([data-testid="cell-item.code"]:text-is("030453"))'}
+      - click: '[data-testid="delete-lines-button"]'
+      - waitFor: 'dialog[open]'
+      - blur: true
+
+  # failed: Group by item no longer exists in the new client (customer return lines are one row per
+  # batch, with no grouping switch). Kept so the image is tracked; remove with the docs section.
+  - id: ir-group-by-item
+    file: content/docs/distribution/customer returns/images/ir_group_by_item.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    capture: manual
+
+  # failed: Group by item no longer exists in the new client (customer return lines are one row per
+  # batch, with no grouping switch). Kept so the image is tracked; remove with the docs section.
+  - id: ir-group-by-item-expanded
+    file: content/docs/distribution/customer returns/images/ir_group_by_item_expanded.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    capture: manual
+
+  # ok: Edit columns popover open on docs-ret-manual with Batch, Expiry and Unit hidden (toggles clicked
+  # by row position, so it breaks if the default column order changes). Popover now has Show all / Hide
+  # all / Reset order / Unpin all and Move up/down arrows instead of drag handles; Volume per pack is
+  # hidden by default.
+  - id: ir-filter-columns
+    file: content/docs/distribution/customer returns/images/ir_filter_columns.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-ret-manual}}
+    openFirstRow: true
+    region: content
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-columns"]'
+      - waitFor: '[data-testid="table-columns-panel"]'
+      # Rows: 1 bulk actions, 2 heading, then columns in order – 5 Batch, 6 Expiry, 7 Unit.
+      # Breaks if the default column order changes.
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(5) label'
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(6) label'
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(7) label'
+      - waitForHidden: '[data-testid="header-batch"]'
+      - hover: '[data-testid="table-row-count"]' # clear the hover highlight off the last toggled row
+      - blur: true
+  # ok: Distribution section only (crop to the Distribution group), arrow on Customers. Main content
+  # hidden so the right-hand pad is blank; arrow tip lands on the row's right edge because the nav label
+  # span is full width.
+  - id: cust-gotocust2
+    file: content/docs/distribution/customers/images/cust_gotocust2.png
+    route: distribution/customers
+    region: nav-part
+    clip: ['[data-testid="nav-distribution"]', '[data-testid="nav-distribution/customers"]']
+    pad: {top: 8, right: 90, bottom: 8, left: 8}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+      - hide: 'div[class^="_main_"]:has(> div[class^="_content_"])'
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-distribution/customers"]'
+        from: right
+        length: 70
+    store: GRY
+    tags: [distribution]
+
+  # ok: Customer detail dialog for Slytherin Health Centre, opened from the list by name. Fields are now
+  # read-only text, Address is split into Address line 1/2 and Supply level is new; only an OK button.
+  - id: cust-detailedview
+    file: content/docs/distribution/customers/images/cust_detailedview.png
+    route: distribution/customers
+    region: modal
+    openRow: '[data-testid="table-row"]:has-text("Slytherin Health Centre")'
+    steps:
+      - waitFor: '[data-testid="customer-detail-modal"]'
+      - networkIdle: true
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: Same recipe as cust-gotocust2 with the arrow on Requisitions, which is now the first entry under
+  # Distribution.
+  - id: req-gotoreq2
+    file: content/docs/distribution/requisitions/images/req_gotoreq2.png
+    route: distribution/customer-requisition
+    region: nav-part
+    clip: ['[data-testid="nav-distribution"]', '[data-testid="nav-distribution/customers"]']
+    pad: {top: 8, right: 90, bottom: 8, left: 8}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+      - hide: 'div[class^="_main_"]:has(> div[class^="_content_"])'
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-distribution/customer-requisition"]'
+        from: right
+        length: 70
+    store: GRY
+    tags: [distribution]
+
+  # ok: Header plus table rows with the drawer collapsed so Program/Order type/Period fit. The E2E
+  # Facility Customer row is hidden with hide:, so the '7 rows' count shows one more than visible;
+  # General Warehouse shows number -1 (seed data quirk).
+  - id: req-list
+    file: content/docs/distribution/requisitions/images/req_list.png
+    route: distribution/customer-requisition
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:has-text("Hufflepuff Health Centre")']
+    steps:
+      - click: '[data-testid="drawer-toggle"]'
+      - waitFor: '[data-testid="table-row"]:has-text("Hufflepuff Health Centre")'
+      - hide: ['[data-testid="table-row"]:has-text("E2E ")', '[data-testid="drawer-toggle"]']
+      - wait: 400
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: Add filter menu with the button: Name, Requisition number, Status, Shipment created, Created. No
+  # Emergency entry (only with the programs module).
+  - id: req-filter
+    file: content/docs/distribution/requisitions/images/req_filter.png
+    route: distribution/customer-requisition
+    region: menu
+    clip: ['[role="menu"], [popover]:popover-open', '[data-testid="filters-menu"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[role="menu"], [popover]:popover-open'
+    store: GRY
+    tags: [distribution]
+
+  # ok: Full window, St Luke's and General Warehouse ticked (New rows), arrow on the footer Delete
+  # button. E2E row hidden; '7 rows' count therefore one higher than visible. Footer also has Clear
+  # selection.
+  - id: delete-response-requisition
+    file: content/docs/distribution/requisitions/images/delete_response_requisition.png
+    route: distribution/customer-requisition
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - hide: '[data-testid="table-row"]:has-text("E2E ")'
+      - selectRows: {count: 2, where: '[data-testid="table-row"]:is(:has-text("St Luke"), :has-text("General Warehouse"))'}
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="delete-lines-button"]'
+        from: above-right
+        length: 100
+    store: GRY
+    tags: [distribution]
+
+  # ok: docs-req-sly (Slytherin) with the drawer collapsed and the Doses per unit and Activity columns
+  # hidden via hide: so Issued and Remaining fit at 1440px; a reviewer may prefer the real default
+  # column set. Add item is disabled because the requisition came from a store.
+  - id: requisition-detail
+    file: content/docs/distribution/requisitions/images/requisition-detail.png
+    route: distribution/customer-requisition
+    region: content
+    filter: {theirReference: {equalTo: docs-req-sly}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="drawer-toggle"]'
+      - waitFor: '[data-testid="table-row"]:has-text("030453")'
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="header-dosesPerUnit"]', '[data-testid="cell-dosesPerUnit"]', '[data-testid="header-activity"]', '[data-testid="cell-activity"]']
+      - wait: 400
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # partial: Header with arrow on Supply requested. The old image's 'Finalising this requisition will
+  # prevent you from creating a shipment' info banner no longer exists in the new client.
+  - id: requisition-supply-requested-button
+    file: content/docs/distribution/requisitions/images/requisition_supply_requested_button.png
+    route: distribution/customer-requisition
+    region: content-top
+    filter: {theirReference: {equalTo: docs-req-sly}}
+    openFirstRow: true
+    pad: {top: 4, right: 8, bottom: 2, left: 8}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - hide: '[data-testid="drawer-toggle"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="supply-to-requested-button"]'
+        from: below-right
+        length: 70
+    store: GRY
+    tags: [distribution]
+
+  # ok: Set supply to requested confirmation from docs-req-sly, left open (Cancel/OK, nothing
+  # confirmed).
+  - id: requisition-supply-to-requested
+    file: content/docs/distribution/requisitions/images/requisition-supply-to-requested.png
+    route: distribution/customer-requisition
+    region: modal
+    filter: {theirReference: {equalTo: docs-req-sly}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="supply-to-requested-button"]'
+      - waitFor: '[data-testid="confirmation-modal"]'
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: Line editor for Amoxicillin 250mg tabs on docs-req-sly, unsaved. Shows the 'requested exceeds
+  # suggested' warning because suggested is 0; buttons are now Cancel/Save/Save & next.
+  - id: requisition-line-edit
+    file: content/docs/distribution/requisitions/images/requisition-line-edit.png
+    route: distribution/customer-requisition
+    region: modal
+    filter: {theirReference: {equalTo: docs-req-sly}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - openRow: '[data-testid="table-row"]:has-text("Amoxicillin 250mg")'
+      - waitFor: '[data-testid="requisition-line-edit-modal"]'
+      - networkIdle: true
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: My store tab panel of the same line editor (Our stock and Requested bars). The old image's
+  # Name/Code/Unit header is gone and the panel is wider (824px vs 400px); a Stock on order legend row
+  # is new.
+  - id: response-store-stats
+    file: content/docs/distribution/requisitions/images/response_store_stats.png
+    route: distribution/customer-requisition
+    region: modal-part
+    filter: {theirReference: {equalTo: docs-req-sly}}
+    openFirstRow: true
+    clip: '[data-testid="requisition-line-edit-modal"] [role="tabpanel"] div[class^="_panelBody_"]'
+    pad: {top: 0, right: 12, bottom: 2, left: 12}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - openRow: '[data-testid="table-row"]:has-text("Amoxicillin 250mg")'
+      - waitFor: '[data-testid="requisition-line-edit-modal"]'
+      - networkIdle: true
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: My store tab of the Sodium Chloride line (no stock at GRY) on docs-req-sly: 'There is currently
+  # no stock available' over the Requested section. Unlike the old image no red requested bar is drawn
+  # (the client sizes it against our stock of 0), and the legend adds 'Other requested 0 Each'.
+  - id: req-no-available-stock-message
+    file: content/docs/distribution/requisitions/images/req-no-available-stock-message.png
+    route: distribution/customer-requisition
+    region: modal-part
+    filter: {theirReference: {equalTo: docs-req-sly}}
+    openFirstRow: true
+    clip: ['[data-testid="tab-my-store"]', '[data-testid="tab-customer"]', 'dialog[open] [role="tabpanel"] > div']
+    steps:
+      - waitFor: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("048548"))'
+      - click: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("048548")) [data-testid="cell-code"]'
+      - waitFor: '[data-testid="requisition-line-edit-modal"]'
+      - waitFor: 'dialog[open] [role="tabpanel"] [role="status"]'
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: Customer tab of Acetylsalicylic Acid 030062 on docs-req-manual: 'Target quantity (Tablet)' month
+  # axis 140/280/420 with a Stock on hand bar of 120. The old image's Name/Code/Unit lines above the
+  # chart no longer exist.
+  - id: customer-store-stats
+    file: content/docs/distribution/requisitions/images/customer_store_stats.png
+    route: distribution/customer-requisition
+    region: modal-part
+    filter: {theirReference: {equalTo: docs-req-manual}}
+    openFirstRow: true
+    clip: ['[data-testid="tab-my-store"]', '[data-testid="tab-customer"]', 'dialog[open] [role="tabpanel"] > div']
+    steps:
+      - waitFor: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("030062"))'
+      - click: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("030062")) [data-testid="cell-code"]'
+      - waitFor: '[data-testid="requisition-line-edit-modal"]'
+      - click: '[data-testid="tab-customer"]'
+      - waitFor: 'dialog[open] [role="tabpanel"] h3'
+      - networkIdle: true
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # failed: No population forecast exists: needs the global preference displayPopulationBasedForecasting
+  # on (false here), a population_served property on Slytherin's facility record, a vaccine course
+  # (demographic, doses, coverage) covering a vaccine item, configured for SLY, and an internal order
+  # from SLY with that item's line on forecast method POPULATION, sent to GRY. The recipe currently
+  # captures the AMC Forecast block of a docs-req-sly line as a placeholder.
+  - id: population-based-forecasting-display
+    file: content/docs/distribution/requisitions/images/population_based_forecasting_display.png
+    route: distribution/customer-requisition
+    capture: manual
+    region: modal-part
+    filter: {theirReference: {equalTo: docs-req-sly}}
+    openFirstRow: true
+    clip: ['[data-testid="tab-my-store"]', '[data-testid="tab-customer"]', 'dialog[open] [role="tabpanel"] > div']
+    # Needs a population-forecast line (see results/population-based-forecasting-display.json).
+    # Until then this captures the AMC forecast block of a store-raised line.
+    steps:
+      - waitFor: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("030453"))'
+      - click: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("030453")) [data-testid="cell-code"]'
+      - waitFor: '[data-testid="requisition-line-edit-modal"]'
+      - click: '[data-testid="tab-customer"]'
+      - waitFor: '[data-testid="customer-forecast"]'
+      - networkIdle: true
+      - scrollTo: '[data-testid="forecast-target-stock"]'
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: Create outbound shipment confirmation from the footer's Create shipment split button on
+  # docs-req-sly-supplied (100 remaining); left open, not confirmed.
+  - id: requisition-create-shipment
+    file: content/docs/distribution/requisitions/images/requisition-create-shipment.png
+    route: distribution/customer-requisition
+    region: modal
+    filter: {theirReference: {equalTo: docs-req-sly-supplied}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-change-button-main"]'
+      - click: '[data-testid="status-change-button-main"]'
+      - waitFor: '[data-testid="create-shipment-modal"] [data-testid="confirmation-modal-ok"]'
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: Line table of docs-req-sly-supplied scrolled to its right end (the table is wider than the
+  # viewport), arrow from above to Remaining; Captopril shows Units to supply 400, Issued 300, Remaining
+  # 100. The table toolbar icons are hidden so the arrow does not sit on them.
+  - id: remaining
+    file: content/docs/distribution/requisitions/images/remaining.png
+    route: distribution/customer-requisition
+    region: content-part
+    filter: {theirReference: {equalTo: docs-req-sly-supplied}}
+    openFirstRow: true
+    clip: ['[data-testid="header-ourSoh"]', '[data-testid="table-row"]:last-child [data-testid="cell-remaining"]']
+    pad: {top: 48, right: 0, bottom: 8, left: 8}
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-remaining"]'
+      # The table toolbar's icons sit right above the column, under the arrow.
+      - hide: ['[data-testid="table-columns"]', '[data-testid="table-settings"]', '[data-testid="table-fullscreen"]']
+      # The line table is wider than the viewport; Remaining starts off-screen.
+      - scrollTo: '[data-testid="header-remaining"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="header-remaining"]'
+        from: above
+        length: 36
+    store: GRY
+    tags: [distribution]
+
+  # ok: Side panel (opened with More) cropped to the Details header, Additional info and Related
+  # documents: Shipment #59. 'Edited by' is now 'Entered by'; the shipment link has no test id, so the
+  # wait uses structure.
+  - id: related-documents
+    file: content/docs/distribution/requisitions/images/related-documents.png
+    route: distribution/customer-requisition
+    region: panel
+    filter: {theirReference: {equalTo: docs-req-sly-supplied}}
+    openFirstRow: true
+    clip: ['[data-testid="close-detail-panel-button"]', '[data-testid="panel-section-additional-info"]', '[data-testid="panel-section-related-documents"]']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - openDetailPanel: true
+      # The shipment link is a popover trigger with no test id of its own.
+      - waitFor: '[data-testid="panel-section-related-documents"] button[aria-controls]'
+    store: GRY
+    tags: [distribution]
+  # ok: List header and first two rows with an arrow to New requisition. Button is now 'New requisition'
+  # (blue) beside 'Create order' and 'Export CSV'; first rows are Riverside (Finalised) and St Luke's.
+  - id: click-new-requisition
+    file: content/docs/distribution/requisitions/images/click_new_requisition.png
+    route: distribution/customer-requisition
+    region: content
+    clip:
+      - 'div[class^="_page_"] > div[class^="_main_"] > header'
+      - '[data-testid="table-row"]:nth-child(2)'
+    pad: {top: 8, right: 8, bottom: 0, left: 0}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="new-requisition-button"]'
+        from: below-left
+        length: 100
+    store: GRY
+    tags: [distribution]
+
+  # ok: New requisition modal on its General tab with the customer search typed 'Clinic' (shows RCC and
+  # SLMC), keeping the E2E test names out. The modal now opens on a Program tab when customer programs
+  # exist; the docs' non-program flow is the General tab.
+  - id: requisition-customer-modal
+    file: content/docs/distribution/requisitions/images/requisition_customer_modal.png
+    route: distribution/customer-requisition
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-requisition-button"]'
+      - waitFor: '[data-testid="create-requisition-modal"]'
+      - click: '[data-testid="tab-general"]'
+      - waitFor: '[data-testid="create-general-customer"]'
+      - click: '[data-testid="create-general-customer"]'
+      - fill: {selector: '[data-testid="create-general-customer"]', text: 'Clinic'}
+      - waitFor: '[role="listbox"] [data-testid="item-option-name"]'
+      - networkIdle: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: Whole line editor for Amoxicillin 250mg on docs-req-manual: Requested and Their avail. stock are
+  # editable inputs (600 / 150), My store tab bars, Cancel/Save/Save & next. The 'requested exceeds
+  # suggested' warning shows because the excess-request preference is on.
+  - id: manual-requisition-line-edit
+    file: content/docs/distribution/requisitions/images/manual-requisition-line-edit.png
+    route: distribution/customer-requisition
+    region: modal
+    filter: {theirReference: {equalTo: docs-req-manual}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("030453"))'
+      - click: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("030453")) [data-testid="cell-code"]'
+      - waitFor: '[data-testid="requisition-line-edit-modal"]'
+      - waitFor: 'dialog[open] [role="tabpanel"] h3'
+      - networkIdle: true
+      - blur: true
+    store: GRY
+    tags: [distribution]
+
+  # ok: Header and filter bar with an arrow to 'Create order' (gated by the
+  # canCreateInternalOrderFromARequisition preference, on in this stack).
+  - id: create-order-button
+    file: content/docs/distribution/requisitions/images/create_order_button.png
+    route: distribution/customer-requisition
+    region: content-top
+    clip:
+      - 'div[class^="_page_"] > div[class^="_main_"] > header'
+      - 'div[class^="_toolbar_"]:has([data-testid="filters-menu"])'
+    pad: {top: 8, right: 8, bottom: 0, left: 0}
+    steps:
+      - waitFor: '[data-testid="create-order-button"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="create-order-button"]'
+        from: below-left
+        length: 70
+    store: GRY
+    tags: [distribution]
+
+  # partial: Create order requisition picker after choosing supplier General Warehouse (nothing clicked
+  # in the table). The dialog is 896px wide at a 1440 viewport, so the table scrolls horizontally and
+  # the Reference column is cut, Status and Comment are off-screen; references show seed data
+  # (docs-req-…).
+  - id: select-requisition-for-internal-order-gen
+    file: content/docs/distribution/requisitions/images/select-requisition-for-internal-order-gen.png
+    route: distribution/customer-requisition
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="create-order-button"]'
+      - waitFor: '[data-testid="supplier-search-modal"]'
+      - click: '[data-testid="create-order-supplier"]'
+      - fill: {selector: '[data-testid="create-order-supplier"]', text: 'General Warehouse'}
+      - waitFor: '[role="listbox"] [data-testid="item-option-name"]'
+      - click: '[role="listbox"] [data-testid="item-option-name"]:text-is("General Warehouse")'
+      - waitFor: '[data-testid="create-order-modal"] [data-testid="table-row"]'
+      - networkIdle: true
+    store: GRY
+    tags: [distribution]
