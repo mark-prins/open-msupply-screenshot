@@ -1,0 +1,8 @@
+Locations screenshots for the new (Solid) web client.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/stock-view.md) and reviewed
+against the old images, 2026-12-06. The comment above each shot is its review status and note.
+
+These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the
+e2e reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server:
+store GRY, whose e2e locations the seed renames to aisle shelves, cold rooms and bays.
