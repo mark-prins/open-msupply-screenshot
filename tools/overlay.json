@@ -146,6 +146,186 @@
         "deleted_datetime": null,
         "is_auto_created": false
       }
+    },
+    {
+      "why": "Realistic ancillary supplies and vaccines with diluents, for the item Ancillary items and variant bundling shots (the e2e data has no syringes, safety boxes or diluents). Copies of the DPT Vaccine row with new ids; seed-docs.mjs adds their variants, the bundle, the ancillary links and stock. The e2e data-setup picks fixture items by position in GRY's first 20 visible items sorted by name, so only items whose names sort after those (after \"Service charge\") are made visible, on the Immunisation supplies list below: the two syringe items and the sterile diluent, which the ancillary and bundle item pickers (visible items only) must offer. The MR and BCG vaccines and the MR diluent stay off every list; their stock at GRY puts them in the items list.",
+      "table_name": "item",
+      "record_id": "docs_item_ad_syringe",
+      "data": {
+        "code": "SYR-AD05",
+        "default_pack_size": 1.0,
+        "id": "docs_item_ad_syringe",
+        "is_active": true,
+        "is_vaccine": false,
+        "legacy_record": "{\"ABC_category\": \"\", \"ID\": \"docs_item_ad_syringe\", \"Message\": \"\", \"VEN_category\": \"\", \"account_income_ID\": \"EF34ADD07C014AB8914E30CA2E3FEA8D\", \"account_purchases_ID\": \"330ACC81721C4126BD5DD6769466C5C4\", \"account_stock_ID\": \"52923505A91447B9923BA34A4F332014\", \"atc_category\": \"\", \"barcode_spare\": \"1\", \"builds_only\": false, \"buy_price\": 0, \"catalogue_code\": \"\", \"category2_ID\": \"\", \"category3_ID\": \"\", \"category_ID\": \"\", \"code\": \"SYR-AD05\", \"critical_stock\": false, \"cross_ref_item_ID\": \"\", \"custom_data\": null, \"ddd factor\": 0, \"ddd_value\": \"\", \"default_pack_size\": 1, \"department_ID\": \"\", \"description\": \"\", \"doses\": 0, \"essential_drug_list\": false, \"expiry_date_mandatory\": false, \"flags\": \"\", \"indic_price\": 0, \"instructions\": \"\", \"interaction_group_ID\": \"\", \"is_sync\": false, \"is_vaccine\": false, \"item_name\": \"Syringe, auto-disable 0.5ml\", \"kit_data\": null, \"manufacture_method\": \"\", \"margin\": 0, \"medication_purpose\": \"\", \"non_stock_name_ID\": \"\", \"normal_stock\": false, \"other_names\": \"\", \"outer_pack_size\": 0, \"price_editable\": false, \"print_units_in_dis_labels\": false, \"product_specifications\": \"\", \"reference_bom_quantity\": 0, \"restricted_location_type_ID\": \"\", \"sms_code\": \"\", \"sms_pack_size\": 0, \"spare_hold_for_issue\": false, \"spare_hold_for_receive\": false, \"spare_ignore_for_orders\": false, \"spare_internal_analysis\": 0, \"spare_non_stock\": false, \"spare_pack_to_one_on_receive\": false, \"start_of_year_date\": \"0000-00-00\", \"strength\": \"\", \"type_of\": \"general\", \"unit_ID\": \"FDA67BB122EC4D97B4F3933B1296BD8E\", \"universalcodes_code\": \"\", \"universalcodes_name\": \"\", \"use_bill_of_materials\": false, \"user_field_1\": \"\", \"user_field_2\": \"\", \"user_field_3\": \"\", \"user_field_4\": false, \"user_field_5\": 0, \"user_field_6\": \"\", \"user_field_7\": false, \"volume_per_outer_pack\": 0, \"volume_per_pack\": 0, \"warning_quantity\": 0, \"weight\": 1}",
+        "name": "Syringe, auto-disable 0.5ml",
+        "restricted_location_type_id": null,
+        "strength": null,
+        "type": "Stock",
+        "unit_id": "FDA67BB122EC4D97B4F3933B1296BD8E",
+        "universal_code": null,
+        "vaccine_doses": 0,
+        "ven_category": "NotAssigned",
+        "volume_per_pack": 0.0
+      }
+    },
+    {
+      "table_name": "item",
+      "record_id": "docs_item_safety_box",
+      "data": {
+        "code": "SAFE-BOX5",
+        "default_pack_size": 1.0,
+        "id": "docs_item_safety_box",
+        "is_active": true,
+        "is_vaccine": false,
+        "legacy_record": "{\"ABC_category\": \"\", \"ID\": \"docs_item_safety_box\", \"Message\": \"\", \"VEN_category\": \"\", \"account_income_ID\": \"EF34ADD07C014AB8914E30CA2E3FEA8D\", \"account_purchases_ID\": \"330ACC81721C4126BD5DD6769466C5C4\", \"account_stock_ID\": \"52923505A91447B9923BA34A4F332014\", \"atc_category\": \"\", \"barcode_spare\": \"1\", \"builds_only\": false, \"buy_price\": 0, \"catalogue_code\": \"\", \"category2_ID\": \"\", \"category3_ID\": \"\", \"category_ID\": \"\", \"code\": \"SAFE-BOX5\", \"critical_stock\": false, \"cross_ref_item_ID\": \"\", \"custom_data\": null, \"ddd factor\": 0, \"ddd_value\": \"\", \"default_pack_size\": 1, \"department_ID\": \"\", \"description\": \"\", \"doses\": 0, \"essential_drug_list\": false, \"expiry_date_mandatory\": false, \"flags\": \"\", \"indic_price\": 0, \"instructions\": \"\", \"interaction_group_ID\": \"\", \"is_sync\": false, \"is_vaccine\": false, \"item_name\": \"Syringe safety box 5 litre\", \"kit_data\": null, \"manufacture_method\": \"\", \"margin\": 0, \"medication_purpose\": \"\", \"non_stock_name_ID\": \"\", \"normal_stock\": false, \"other_names\": \"\", \"outer_pack_size\": 0, \"price_editable\": false, \"print_units_in_dis_labels\": false, \"product_specifications\": \"\", \"reference_bom_quantity\": 0, \"restricted_location_type_ID\": \"\", \"sms_code\": \"\", \"sms_pack_size\": 0, \"spare_hold_for_issue\": false, \"spare_hold_for_receive\": false, \"spare_ignore_for_orders\": false, \"spare_internal_analysis\": 0, \"spare_non_stock\": false, \"spare_pack_to_one_on_receive\": false, \"start_of_year_date\": \"0000-00-00\", \"strength\": \"\", \"type_of\": \"general\", \"unit_ID\": \"FDA67BB122EC4D97B4F3933B1296BD8E\", \"universalcodes_code\": \"\", \"universalcodes_name\": \"\", \"use_bill_of_materials\": false, \"user_field_1\": \"\", \"user_field_2\": \"\", \"user_field_3\": \"\", \"user_field_4\": false, \"user_field_5\": 0, \"user_field_6\": \"\", \"user_field_7\": false, \"volume_per_outer_pack\": 0, \"volume_per_pack\": 0, \"warning_quantity\": 0, \"weight\": 1}",
+        "name": "Syringe safety box 5 litre",
+        "restricted_location_type_id": null,
+        "strength": null,
+        "type": "Stock",
+        "unit_id": "FDA67BB122EC4D97B4F3933B1296BD8E",
+        "universal_code": null,
+        "vaccine_doses": 0,
+        "ven_category": "NotAssigned",
+        "volume_per_pack": 0.0
+      }
+    },
+    {
+      "table_name": "item",
+      "record_id": "docs_item_mr_vaccine",
+      "data": {
+        "code": "MR-VAC10",
+        "default_pack_size": 1.0,
+        "id": "docs_item_mr_vaccine",
+        "is_active": true,
+        "is_vaccine": true,
+        "legacy_record": "{\"ABC_category\": \"\", \"ID\": \"docs_item_mr_vaccine\", \"Message\": \"\", \"VEN_category\": \"\", \"account_income_ID\": \"EF34ADD07C014AB8914E30CA2E3FEA8D\", \"account_purchases_ID\": \"330ACC81721C4126BD5DD6769466C5C4\", \"account_stock_ID\": \"52923505A91447B9923BA34A4F332014\", \"atc_category\": \"\", \"barcode_spare\": \"1\", \"builds_only\": false, \"buy_price\": 0, \"catalogue_code\": \"\", \"category2_ID\": \"\", \"category3_ID\": \"\", \"category_ID\": \"\", \"code\": \"MR-VAC10\", \"critical_stock\": false, \"cross_ref_item_ID\": \"\", \"custom_data\": null, \"ddd factor\": 0, \"ddd_value\": \"\", \"default_pack_size\": 1, \"department_ID\": \"\", \"description\": \"\", \"doses\": 10, \"essential_drug_list\": false, \"expiry_date_mandatory\": false, \"flags\": \"\", \"indic_price\": 0, \"instructions\": \"\", \"interaction_group_ID\": \"\", \"is_sync\": false, \"is_vaccine\": true, \"item_name\": \"Measles Rubella Vaccine\", \"kit_data\": null, \"manufacture_method\": \"\", \"margin\": 0, \"medication_purpose\": \"\", \"non_stock_name_ID\": \"\", \"normal_stock\": false, \"other_names\": \"\", \"outer_pack_size\": 0, \"price_editable\": false, \"print_units_in_dis_labels\": false, \"product_specifications\": \"\", \"reference_bom_quantity\": 0, \"restricted_location_type_ID\": \"84AA2B7A18694A2AB1E84DCABAD19617\", \"sms_code\": \"\", \"sms_pack_size\": 0, \"spare_hold_for_issue\": false, \"spare_hold_for_receive\": false, \"spare_ignore_for_orders\": false, \"spare_internal_analysis\": 0, \"spare_non_stock\": false, \"spare_pack_to_one_on_receive\": false, \"start_of_year_date\": \"0000-00-00\", \"strength\": \"\", \"type_of\": \"general\", \"unit_ID\": \"97674EFD5DFD4D8CABCAF58AAB4ED054\", \"universalcodes_code\": \"\", \"universalcodes_name\": \"\", \"use_bill_of_materials\": false, \"user_field_1\": \"\", \"user_field_2\": \"\", \"user_field_3\": \"\", \"user_field_4\": false, \"user_field_5\": 0, \"user_field_6\": \"\", \"user_field_7\": false, \"volume_per_outer_pack\": 0, \"volume_per_pack\": 0, \"warning_quantity\": 0, \"weight\": 1}",
+        "name": "Measles Rubella Vaccine",
+        "restricted_location_type_id": "84AA2B7A18694A2AB1E84DCABAD19617",
+        "strength": null,
+        "type": "Stock",
+        "unit_id": "97674EFD5DFD4D8CABCAF58AAB4ED054",
+        "universal_code": null,
+        "vaccine_doses": 10,
+        "ven_category": "NotAssigned",
+        "volume_per_pack": 0.0
+      }
+    },
+    {
+      "table_name": "item",
+      "record_id": "docs_item_mr_diluent",
+      "data": {
+        "code": "MR-DIL05",
+        "default_pack_size": 1.0,
+        "id": "docs_item_mr_diluent",
+        "is_active": true,
+        "is_vaccine": false,
+        "legacy_record": "{\"ABC_category\": \"\", \"ID\": \"docs_item_mr_diluent\", \"Message\": \"\", \"VEN_category\": \"\", \"account_income_ID\": \"EF34ADD07C014AB8914E30CA2E3FEA8D\", \"account_purchases_ID\": \"330ACC81721C4126BD5DD6769466C5C4\", \"account_stock_ID\": \"52923505A91447B9923BA34A4F332014\", \"atc_category\": \"\", \"barcode_spare\": \"1\", \"builds_only\": false, \"buy_price\": 0, \"catalogue_code\": \"\", \"category2_ID\": \"\", \"category3_ID\": \"\", \"category_ID\": \"\", \"code\": \"MR-DIL05\", \"critical_stock\": false, \"cross_ref_item_ID\": \"\", \"custom_data\": null, \"ddd factor\": 0, \"ddd_value\": \"\", \"default_pack_size\": 1, \"department_ID\": \"\", \"description\": \"\", \"doses\": 0, \"essential_drug_list\": false, \"expiry_date_mandatory\": false, \"flags\": \"\", \"indic_price\": 0, \"instructions\": \"\", \"interaction_group_ID\": \"\", \"is_sync\": false, \"is_vaccine\": false, \"item_name\": \"Measles Rubella Diluent 5ml\", \"kit_data\": null, \"manufacture_method\": \"\", \"margin\": 0, \"medication_purpose\": \"\", \"non_stock_name_ID\": \"\", \"normal_stock\": false, \"other_names\": \"\", \"outer_pack_size\": 0, \"price_editable\": false, \"print_units_in_dis_labels\": false, \"product_specifications\": \"\", \"reference_bom_quantity\": 0, \"restricted_location_type_ID\": \"\", \"sms_code\": \"\", \"sms_pack_size\": 0, \"spare_hold_for_issue\": false, \"spare_hold_for_receive\": false, \"spare_ignore_for_orders\": false, \"spare_internal_analysis\": 0, \"spare_non_stock\": false, \"spare_pack_to_one_on_receive\": false, \"start_of_year_date\": \"0000-00-00\", \"strength\": \"\", \"type_of\": \"general\", \"unit_ID\": \"97674EFD5DFD4D8CABCAF58AAB4ED054\", \"universalcodes_code\": \"\", \"universalcodes_name\": \"\", \"use_bill_of_materials\": false, \"user_field_1\": \"\", \"user_field_2\": \"\", \"user_field_3\": \"\", \"user_field_4\": false, \"user_field_5\": 0, \"user_field_6\": \"\", \"user_field_7\": false, \"volume_per_outer_pack\": 0, \"volume_per_pack\": 0, \"warning_quantity\": 0, \"weight\": 1}",
+        "name": "Measles Rubella Diluent 5ml",
+        "restricted_location_type_id": null,
+        "strength": null,
+        "type": "Stock",
+        "unit_id": "97674EFD5DFD4D8CABCAF58AAB4ED054",
+        "universal_code": null,
+        "vaccine_doses": 0,
+        "ven_category": "NotAssigned",
+        "volume_per_pack": 0.0
+      }
+    },
+    {
+      "table_name": "item",
+      "record_id": "docs_item_bcg_vaccine",
+      "data": {
+        "code": "BCG-VAC20",
+        "default_pack_size": 1.0,
+        "id": "docs_item_bcg_vaccine",
+        "is_active": true,
+        "is_vaccine": true,
+        "legacy_record": "{\"ABC_category\": \"\", \"ID\": \"docs_item_bcg_vaccine\", \"Message\": \"\", \"VEN_category\": \"\", \"account_income_ID\": \"EF34ADD07C014AB8914E30CA2E3FEA8D\", \"account_purchases_ID\": \"330ACC81721C4126BD5DD6769466C5C4\", \"account_stock_ID\": \"52923505A91447B9923BA34A4F332014\", \"atc_category\": \"\", \"barcode_spare\": \"1\", \"builds_only\": false, \"buy_price\": 0, \"catalogue_code\": \"\", \"category2_ID\": \"\", \"category3_ID\": \"\", \"category_ID\": \"\", \"code\": \"BCG-VAC20\", \"critical_stock\": false, \"cross_ref_item_ID\": \"\", \"custom_data\": null, \"ddd factor\": 0, \"ddd_value\": \"\", \"default_pack_size\": 1, \"department_ID\": \"\", \"description\": \"\", \"doses\": 20, \"essential_drug_list\": false, \"expiry_date_mandatory\": false, \"flags\": \"\", \"indic_price\": 0, \"instructions\": \"\", \"interaction_group_ID\": \"\", \"is_sync\": false, \"is_vaccine\": true, \"item_name\": \"BCG Vaccine\", \"kit_data\": null, \"manufacture_method\": \"\", \"margin\": 0, \"medication_purpose\": \"\", \"non_stock_name_ID\": \"\", \"normal_stock\": false, \"other_names\": \"\", \"outer_pack_size\": 0, \"price_editable\": false, \"print_units_in_dis_labels\": false, \"product_specifications\": \"\", \"reference_bom_quantity\": 0, \"restricted_location_type_ID\": \"84AA2B7A18694A2AB1E84DCABAD19617\", \"sms_code\": \"\", \"sms_pack_size\": 0, \"spare_hold_for_issue\": false, \"spare_hold_for_receive\": false, \"spare_ignore_for_orders\": false, \"spare_internal_analysis\": 0, \"spare_non_stock\": false, \"spare_pack_to_one_on_receive\": false, \"start_of_year_date\": \"0000-00-00\", \"strength\": \"\", \"type_of\": \"general\", \"unit_ID\": \"E6120D8AF27147289A4DB68419D37F2E\", \"universalcodes_code\": \"\", \"universalcodes_name\": \"\", \"use_bill_of_materials\": false, \"user_field_1\": \"\", \"user_field_2\": \"\", \"user_field_3\": \"\", \"user_field_4\": false, \"user_field_5\": 0, \"user_field_6\": \"\", \"user_field_7\": false, \"volume_per_outer_pack\": 0, \"volume_per_pack\": 0, \"warning_quantity\": 0, \"weight\": 1}",
+        "name": "BCG Vaccine",
+        "restricted_location_type_id": "84AA2B7A18694A2AB1E84DCABAD19617",
+        "strength": null,
+        "type": "Stock",
+        "unit_id": "E6120D8AF27147289A4DB68419D37F2E",
+        "universal_code": null,
+        "vaccine_doses": 20,
+        "ven_category": "NotAssigned",
+        "volume_per_pack": 0.0
+      }
+    },
+    {
+      "table_name": "item",
+      "record_id": "docs_item_bcg_diluent",
+      "data": {
+        "code": "BCG-DIL01",
+        "default_pack_size": 1.0,
+        "id": "docs_item_bcg_diluent",
+        "is_active": true,
+        "is_vaccine": false,
+        "legacy_record": "{\"ABC_category\": \"\", \"ID\": \"docs_item_bcg_diluent\", \"Message\": \"\", \"VEN_category\": \"\", \"account_income_ID\": \"EF34ADD07C014AB8914E30CA2E3FEA8D\", \"account_purchases_ID\": \"330ACC81721C4126BD5DD6769466C5C4\", \"account_stock_ID\": \"52923505A91447B9923BA34A4F332014\", \"atc_category\": \"\", \"barcode_spare\": \"1\", \"builds_only\": false, \"buy_price\": 0, \"catalogue_code\": \"\", \"category2_ID\": \"\", \"category3_ID\": \"\", \"category_ID\": \"\", \"code\": \"BCG-DIL01\", \"critical_stock\": false, \"cross_ref_item_ID\": \"\", \"custom_data\": null, \"ddd factor\": 0, \"ddd_value\": \"\", \"default_pack_size\": 1, \"department_ID\": \"\", \"description\": \"\", \"doses\": 0, \"essential_drug_list\": false, \"expiry_date_mandatory\": false, \"flags\": \"\", \"indic_price\": 0, \"instructions\": \"\", \"interaction_group_ID\": \"\", \"is_sync\": false, \"is_vaccine\": false, \"item_name\": \"Sterile diluent for BCG vaccine 1ml\", \"kit_data\": null, \"manufacture_method\": \"\", \"margin\": 0, \"medication_purpose\": \"\", \"non_stock_name_ID\": \"\", \"normal_stock\": false, \"other_names\": \"\", \"outer_pack_size\": 0, \"price_editable\": false, \"print_units_in_dis_labels\": false, \"product_specifications\": \"\", \"reference_bom_quantity\": 0, \"restricted_location_type_ID\": \"\", \"sms_code\": \"\", \"sms_pack_size\": 0, \"spare_hold_for_issue\": false, \"spare_hold_for_receive\": false, \"spare_ignore_for_orders\": false, \"spare_internal_analysis\": 0, \"spare_non_stock\": false, \"spare_pack_to_one_on_receive\": false, \"start_of_year_date\": \"0000-00-00\", \"strength\": \"\", \"type_of\": \"general\", \"unit_ID\": \"E6120D8AF27147289A4DB68419D37F2E\", \"universalcodes_code\": \"\", \"universalcodes_name\": \"\", \"use_bill_of_materials\": false, \"user_field_1\": \"\", \"user_field_2\": \"\", \"user_field_3\": \"\", \"user_field_4\": false, \"user_field_5\": 0, \"user_field_6\": \"\", \"user_field_7\": false, \"volume_per_outer_pack\": 0, \"volume_per_pack\": 0, \"warning_quantity\": 0, \"weight\": 1}",
+        "name": "Sterile diluent for BCG vaccine 1ml",
+        "restricted_location_type_id": null,
+        "strength": null,
+        "type": "Stock",
+        "unit_id": "E6120D8AF27147289A4DB68419D37F2E",
+        "universal_code": null,
+        "vaccine_doses": 0,
+        "ven_category": "NotAssigned",
+        "volume_per_pack": 0.0
+      }
+    },
+    {
+      "why": "A master list for the ancillary supplies and the BCG diluent, joined to GRY so they are visible there (see the syringe item above). Also gives the master lists page a realistic fourth list.",
+      "table_name": "master_list",
+      "record_id": "docs_ml_immunisation",
+      "data": {
+        "id": "docs_ml_immunisation",
+        "name": "Immunisation supplies",
+        "code": "IMM",
+        "description": "Syringes, safety boxes and diluents for vaccination sessions",
+        "discount_percentage": 0.0,
+        "is_active": true,
+        "is_default_price_list": false
+      }
+    },
+    {
+      "table_name": "master_list_name_join",
+      "record_id": "docs_mlnj_immunisation_gry",
+      "data": {
+        "id": "docs_mlnj_immunisation_gry",
+        "master_list_id": "docs_ml_immunisation",
+        "name_id": "6582C406F549451DABDBFE141B34F766"
+      }
+    },
+    {
+      "table_name": "master_list_line",
+      "record_id": "docs_item_ad_syringe_mll",
+      "data": {
+        "id": "docs_item_ad_syringe_mll",
+        "item_id": "docs_item_ad_syringe",
+        "master_list_id": "docs_ml_immunisation",
+        "price_per_unit": 0.0
+      }
+    },
+    {
+      "table_name": "master_list_line",
+      "record_id": "docs_item_safety_box_mll",
+      "data": {
+        "id": "docs_item_safety_box_mll",
+        "item_id": "docs_item_safety_box",
+        "master_list_id": "docs_ml_immunisation",
+        "price_per_unit": 0.0
+      }
+    },
+    {
+      "table_name": "master_list_line",
+      "record_id": "docs_item_bcg_diluent_mll",
+      "data": {
+        "id": "docs_item_bcg_diluent_mll",
+        "item_id": "docs_item_bcg_diluent",
+        "master_list_id": "docs_ml_immunisation",
+        "price_per_unit": 0.0
+      }
     }
   ],
   "patch": [
@@ -217,6 +397,26 @@
       },
       "set": {
         "description": "Stage 4"
+      }
+    },
+    {
+      "why": "An e2e test suffix (\"hehe\") in a name that tops the catalogue item list.",
+      "table_name": "item",
+      "where": {
+        "code": "030063"
+      },
+      "set": {
+        "name": "Acetylsalicylic Acid 100mg tabs"
+      }
+    },
+    {
+      "why": "The e2e asset log reason is named for its test; it shows in the asset log reasons list.",
+      "table_name": "asset_log_reason",
+      "where": {
+        "id": "e2e_reason_nf_obs"
+      },
+      "set": {
+        "reason": "Door seal damaged"
       }
     }
   ]
