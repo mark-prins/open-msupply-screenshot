@@ -1,0 +1,13 @@
+Stock view screenshots for the new (Solid) web client.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/stock-view.md) and reviewed
+against the old images, 2026-12-06. The comment above each shot is its review status and note.
+
+These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the
+e2e reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server:
+store GRY. Stock lines SLB2611 (moved, repriced, repacked) and DPT2604 (item variant, VVM
+history) and the location names come from the seed; the DPT item variants and VVM status names
+from the overlay.
+
+Known failures: stock-line-edit-scan shows the Scan button, which the new client only renders
+with a camera scanner (Android).

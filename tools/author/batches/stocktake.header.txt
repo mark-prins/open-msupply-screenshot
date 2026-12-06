@@ -1,0 +1,12 @@
+Stocktake screenshots for the new (Solid) web client.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/stocktake.md) and reviewed
+against the old images, 2026-12-05. The comment above each shot is its review status and note.
+
+These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the
+e2e reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server:
+store GRY, and SLY (no stocktakes) for the initial stocktake. The Annual stocktake, Monthly
+pharmacy count and Spot check stocktakes come from the seed; the adjustment reasons from the
+overlay.
+
+Known failures: restricted-locations-warning shows a warning the new client dropped.

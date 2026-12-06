@@ -37,6 +37,187 @@
         "prescription_validity_days": 90,
         "comment": null
       }
+    },
+    {
+      "why": "Realistic inventory adjustment reasons for the stocktake and adjustment shots (central data, no API).",
+      "table_name": "reason_option",
+      "record_id": "docs_reason_pos_found",
+      "data": {
+        "id": "docs_reason_pos_found",
+        "is_active": true,
+        "reason": "Found during count",
+        "type": "PositiveInventoryAdjustment"
+      }
+    },
+    {
+      "table_name": "reason_option",
+      "record_id": "docs_reason_pos_unrecorded",
+      "data": {
+        "id": "docs_reason_pos_unrecorded",
+        "is_active": true,
+        "reason": "Receipt not recorded",
+        "type": "PositiveInventoryAdjustment"
+      }
+    },
+    {
+      "table_name": "reason_option",
+      "record_id": "docs_reason_neg_damaged",
+      "data": {
+        "id": "docs_reason_neg_damaged",
+        "is_active": true,
+        "reason": "Damaged",
+        "type": "NegativeInventoryAdjustment"
+      }
+    },
+    {
+      "table_name": "reason_option",
+      "record_id": "docs_reason_neg_expired",
+      "data": {
+        "id": "docs_reason_neg_expired",
+        "is_active": true,
+        "reason": "Expired",
+        "type": "NegativeInventoryAdjustment"
+      }
+    },
+    {
+      "table_name": "reason_option",
+      "record_id": "docs_reason_neg_lost",
+      "data": {
+        "id": "docs_reason_neg_lost",
+        "is_active": true,
+        "reason": "Lost or stolen",
+        "type": "NegativeInventoryAdjustment"
+      }
+    },
+    {
+      "table_name": "reason_option",
+      "record_id": "docs_reason_cvw_broken",
+      "data": {
+        "id": "docs_reason_cvw_broken",
+        "is_active": true,
+        "reason": "Vial broken",
+        "type": "ClosedVialWastage"
+      }
+    },
+    {
+      "table_name": "reason_option",
+      "record_id": "docs_reason_cvw_vvm",
+      "data": {
+        "id": "docs_reason_cvw_vvm",
+        "is_active": true,
+        "reason": "VVM stage 3 or 4",
+        "type": "ClosedVialWastage"
+      }
+    },
+    {
+      "why": "Item variants for DPT Vaccine, the e2e data's one realistically named vaccine: the new stock line window's variant panel and the stock line detail show them. The e2e data has no item variants.",
+      "table_name": "item_variant",
+      "record_id": "docs_variant_dpt_10",
+      "data": {
+        "id": "docs_variant_dpt_10",
+        "name": "DPT 10-dose vial",
+        "item_id": "7DD04E0B8C4B4418A99A728F359FF967",
+        "item_link_id": "7DD04E0B8C4B4418A99A728F359FF967",
+        "cold_storage_type_id": "84AA2B7A18694A2AB1E84DCABAD19617",
+        "manufacturer_id": "02FA57103C9E4AB78B4CA3C849AF5ACF",
+        "manufacturer_link_id": "02FA57103C9E4AB78B4CA3C849AF5ACF",
+        "vvm_type": "VVM14",
+        "created_datetime": "@datetime(-60)",
+        "created_by": null,
+        "deleted_datetime": null,
+        "is_auto_created": false
+      }
+    },
+    {
+      "why": "Item variants for DPT Vaccine, the e2e data's one realistically named vaccine: the new stock line window's variant panel and the stock line detail show them. The e2e data has no item variants.",
+      "table_name": "item_variant",
+      "record_id": "docs_variant_dpt_20",
+      "data": {
+        "id": "docs_variant_dpt_20",
+        "name": "DPT 20-dose vial",
+        "item_id": "7DD04E0B8C4B4418A99A728F359FF967",
+        "item_link_id": "7DD04E0B8C4B4418A99A728F359FF967",
+        "cold_storage_type_id": "84AA2B7A18694A2AB1E84DCABAD19617",
+        "manufacturer_id": "C157BDE3DA6D43F78B52FD521149DE4F",
+        "manufacturer_link_id": "C157BDE3DA6D43F78B52FD521149DE4F",
+        "vvm_type": "VVM7",
+        "created_datetime": "@datetime(-60)",
+        "created_by": null,
+        "deleted_datetime": null,
+        "is_auto_created": false
+      }
+    }
+  ],
+  "patch": [
+    {
+      "why": "The e2e inventory adjustment reasons are test values (POS 1, NEG 2, asd, many duplicates), and they show in the stocktake and adjustment reason pickers. Deactivated here and replaced below.",
+      "table_name": "reason_option",
+      "where": {
+        "type": "PositiveInventoryAdjustment"
+      },
+      "set": {
+        "is_active": false
+      }
+    },
+    {
+      "why": "As above, for the negative adjustment reasons.",
+      "table_name": "reason_option",
+      "where": {
+        "type": "NegativeInventoryAdjustment"
+      },
+      "set": {
+        "is_active": false
+      }
+    },
+    {
+      "why": "The closed vial wastage reason is named for the tests (Zz E2E ...). Replaced below.",
+      "table_name": "reason_option",
+      "where": {
+        "type": "ClosedVialWastage"
+      },
+      "set": {
+        "is_active": false
+      }
+    },
+    {
+      "why": "VVM status names as on the monitor (the e2e data has test names such as \"Stage1\" and \"E2E Unusable\"); they show in the VVM status pickers and the stock line VVM history.",
+      "table_name": "vvm_status",
+      "where": {
+        "code": "stage-uno"
+      },
+      "set": {
+        "description": "Stage 1"
+      }
+    },
+    {
+      "why": "VVM status names as on the monitor (the e2e data has test names such as \"Stage1\" and \"E2E Unusable\"); they show in the VVM status pickers and the stock line VVM history.",
+      "table_name": "vvm_status",
+      "where": {
+        "code": "stage-duo"
+      },
+      "set": {
+        "description": "Stage 2"
+      }
+    },
+    {
+      "why": "VVM status names as on the monitor (the e2e data has test names such as \"Stage1\" and \"E2E Unusable\"); they show in the VVM status pickers and the stock line VVM history.",
+      "table_name": "vvm_status",
+      "where": {
+        "code": "stage-trio"
+      },
+      "set": {
+        "description": "Stage 3"
+      }
+    },
+    {
+      "why": "VVM status names as on the monitor (the e2e data has test names such as \"Stage1\" and \"E2E Unusable\"); they show in the VVM status pickers and the stock line VVM history.",
+      "table_name": "vvm_status",
+      "where": {
+        "code": "e2e-unusable"
+      },
+      "set": {
+        "description": "Stage 4"
+      }
     }
   ]
 }

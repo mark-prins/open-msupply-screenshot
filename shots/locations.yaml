@@ -1,0 +1,115 @@
+# Locations screenshots for the new (Solid) web client.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/stock-view.md) and reviewed
+# against the old images, 2026-12-06. The comment above each shot is its review status and note.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the
+# e2e reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server:
+# store GRY, whose e2e locations the seed renames to aisle shelves, cold rooms and bays.
+
+shots:
+  # partial: Drawer cropped from the brand to Inventory > Stock movements, Locations highlighted. The
+  # nav row spans the full drawer width, so an above-right arrow (as in the old image) starts outside
+  # the crop; it now points straight down and its tail touches the 'Inventory' label. A 12px strip of
+  # the list shows at the right edge. Menu order changed: Home, Replenishment, Inventory (Stock,
+  # Locations, Stocktakes, Stock movements).
+  - id: loc-gotoloc
+    file: content/docs/inventory/locations/images/loc_gotoloc.png
+    route: inventory/locations
+    region: nav-part
+    store: GRY
+    clip: ['[data-testid="nav-brand"]', '[data-testid="nav-inventory/stock-movement"]']
+    pad: {top: 8, right: 12, bottom: 16, left: 8}
+    hide: '[data-testid="drawer-toggle"], [data-testid="drawer-edge-toggle"]'
+    annotate:
+      - type: arrow
+        # The nav row spans the drawer's full width, so a diagonal arrow
+        # starts outside the crop; point down at the row instead.
+        to: '[data-testid="nav-inventory/locations"]'
+        from: above
+        length: 45
+    tags:
+      - inventory
+
+  # ok: Header, filter bar and first 10 rows, sorted by Name descending via ?query= (Vaccine stores,
+  # store rooms, Recalled stock and Quarantine on hold, fridges with volume used) so the 25 empty aisle
+  # shelves do not fill the shot. Location type is blank on every visible row (COOL-01, the only typed
+  # one, is further down). New columns: On hold; buttons now 'New location' and 'Export CSV' split
+  # button; '44 rows' and column/settings/fullscreen icons are new.
+  - id: loc-loclist
+    file: content/docs/inventory/locations/images/loc_loclist.png
+    # Name descending puts the varied locations (cold rooms, quarantine, bulk
+    # store, fridges) first; ascending starts with 25 empty aisle shelves.
+    route: 'inventory/locations?query={"sort":[{"key":"name","desc":true}]}'
+    region: content-part
+    store: GRY
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:nth-child(10)']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    tags:
+      - inventory
+
+  # ok: 'Add filter' button with its menu open (Name, Code, On hold). The old dropdown was labelled
+  # 'Filters' and offered Name and On Hold only; Code is new. The page title is no longer in the crop
+  # because the filter now sits in the table toolbar.
+  - id: location-filter
+    file: content/docs/inventory/locations/images/location_filter.png
+    route: inventory/locations
+    region: content-part
+    store: GRY
+    clip: ['[role="menu"], [popover]:popover-open', '[data-testid="filters-menu"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[role="menu"], [popover]:popover-open'
+    tags:
+      - inventory
+
+  # ok: Button is now a filled blue 'New location' (lower-case l) instead of the white 'New Location'
+  # pill.
+  - id: loc-newlocbutton
+    file: content/docs/inventory/locations/images/loc_newlocbutton.png
+    route: inventory/locations
+    region: control
+    store: GRY
+    clip: '[data-testid="new-location-button"]'
+    pad: 10
+    tags:
+      - inventory
+
+  # ok: Empty 'Create location' window, cancelled after capture (old image was the Edit window for Shelf
+  # A2, but the docs text is about creating). Same fields (Name*, Code*, Location type, Volume, Volume
+  # used, On hold); buttons are now Cancel / Save / Save & next instead of Cancel / OK / OK & Next, and
+  # Name and Code are marked required.
+  - id: loc-createloc
+    file: content/docs/inventory/locations/images/loc_createloc.png
+    route: inventory/locations
+    region: modal
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-location-button"]'
+      - waitFor: '[data-testid="location-edit-modal"]'
+      - blur: true
+    tags:
+      - inventory
+
+  # ok: Full screen with B-01 and B-02 (empty aisle shelves) ticked, footer showing '2 Selected', a red
+  # Delete button and a new 'Clear selection' button; arrow from the right points at Delete. Nothing was
+  # deleted; the confirmation was not opened since the old image shows only the footer.
+  - id: delete-location
+    file: content/docs/inventory/locations/images/delete-location.png
+    route: inventory/locations
+    region: full
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - selectRows: {count: 2, where: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-matches("^B-0[12]$"))'}
+    annotate:
+      - type: arrow
+        to: '[data-testid="delete-lines-button"]'
+        from: right
+        length: 100
+    tags:
+      - inventory

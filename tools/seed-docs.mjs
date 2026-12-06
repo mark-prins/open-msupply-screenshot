@@ -805,3 +805,262 @@ const featStock = 'docs-feat-stock';
     console.log(`made  ${ref}: outbound #${r.insertOutboundShipment.invoiceNumber} at FEAT in AUD (${featLines.length} lines)`);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Stocktakes at GRY. Found by description (the list shows it). SLY has no
+// stocktakes, so it keeps the "Initial stocktake" button for that shot.
+// Counted values equal the snapshot, so finalising changes no stock.
+
+const STOCKTAKES = [
+  {
+    description: 'Annual stocktake',
+    comment: 'Whole store, counted by two staff',
+    lines: [
+      // Lines no other shot shows. Finalising writes each line's batch,
+      // expiry and pack size back to its stock line.
+      { item: '050457', batch: 'e2e-050457-a', count: true },
+      { item: '050457', batch: 'e2e-050457-b', count: true },
+    ],
+    finalise: true,
+  },
+  {
+    // The working stocktake: some lines counted, the rest still placeholders.
+    // Vaccine batches for the doses and VVM shots, 850804 for two pack sizes.
+    description: 'Monthly pharmacy count',
+    lines: [
+      { item: '030453', batch: 'e2e-030453-a', count: true },
+      { item: '030453', batch: 'e2e-030453-b' },
+      { item: '030062', batch: 'e2e-030062-a', count: true },
+      { item: '088882', batch: 'e2e-ob-fefo-late' },
+      { item: '850804', batch: 'e2e-ob-lens-p1' },
+      { item: '850804', batch: 'e2e-ob-lens-p12' },
+      { item: '050457', batch: 'e2e-volume' },
+      { item: 'ZZ_ALLOC_VAC', batch: 'e2e-sa-vac-s1', count: true },
+      { item: 'ZZ_ALLOC_VAC', batch: 'e2e-sa-vac-s2' },
+      { item: 'ZZ_ALLOC_VAC', batch: 'e2e-sa-vac-novvm' },
+    ],
+  },
+  { description: 'Spot check', comment: 'Items added one at a time', blank: true },
+];
+
+const stockLineIds = (
+  await gql(
+    `query($s: String!) { stockLines(storeId: $s, filter: { hasPacksInStore: true }, page: { first: 1000 }) {
+       ... on StockLineConnector { nodes { id batch expiryDate packSize costPricePerPack sellPricePerPack location { id } vvmStatus { id } item { code } } } } }`,
+    { s: storeId }
+  )
+).stockLines.nodes;
+
+for (const st of STOCKTAKES) {
+  const existing = (
+    await gql(
+      `query($s: String!, $d: String!) { stocktakes(storeId: $s, filter: { description: { equalTo: $d } }) {
+         ... on StocktakeConnector { nodes { stocktakeNumber } } } }`,
+      { s: storeId, d: st.description }
+    )
+  ).stocktakes.nodes[0];
+  if (existing) {
+    console.log(`skip  ${st.description}: stocktake #${existing.stocktakeNumber} exists`);
+    continue;
+  }
+  const id = crypto.randomUUID();
+  const r = await gql(
+    `mutation($s: String!, $i: InsertStocktakeInput!) { insertStocktake(storeId: $s, input: $i) {
+       __typename ... on StocktakeNode { stocktakeNumber } } }`,
+    { s: storeId, i: { id, description: st.description, comment: st.comment, createBlankStocktake: true } }
+  );
+  if (r.insertStocktake.__typename !== 'StocktakeNode') fail(r, `create ${st.description}`);
+
+  for (const line of st.lines ?? []) {
+    const sl = stockLineIds.find((l) => l.item.code === line.item && l.batch === line.batch);
+    if (!sl) throw new Error(`no stock line ${line.item} / ${line.batch} at GRY`);
+    const lr = await gql(
+      `mutation($s: String!, $i: InsertStocktakeLineInput!) { insertStocktakeLine(storeId: $s, input: $i) {
+         __typename ... on StocktakeLineNode { id snapshotNumberOfPacks } } }`,
+      // Copy batch, expiry, pack size, prices, location and VVM status too: the client shows the stocktake
+      // line's own fields, which the server leaves empty for a stock line insert.
+      { s: storeId, i: { id: crypto.randomUUID(), stocktakeId: id, stockLineId: sl.id, batch: sl.batch, expiryDate: sl.expiryDate, packSize: sl.packSize,
+          costPricePerPack: sl.costPricePerPack, sellPricePerPack: sl.sellPricePerPack,
+          ...(sl.location ? { location: { value: sl.location.id } } : {}), ...(sl.vvmStatus ? { vvmStatusId: sl.vvmStatus.id } : {}) } }
+    );
+    if (lr.insertStocktakeLine.__typename !== 'StocktakeLineNode') fail(lr, `line ${line.item} on ${st.description}`);
+    if (line.count) {
+      const ur = await gql(
+        `mutation($s: String!, $i: UpdateStocktakeLineInput!) { updateStocktakeLine(storeId: $s, input: $i) { __typename } }`,
+        { s: storeId, i: { id: lr.insertStocktakeLine.id, countedNumberOfPacks: lr.insertStocktakeLine.snapshotNumberOfPacks } }
+      );
+      if (ur.updateStocktakeLine.__typename !== 'StocktakeLineNode') fail(ur, `count ${line.item} on ${st.description}`);
+    }
+  }
+  if (st.finalise) {
+    const fr = await gql(
+      `mutation($s: String!, $i: UpdateStocktakeInput!) { updateStocktake(storeId: $s, input: $i) { __typename } }`,
+      { s: storeId, i: { id, status: 'FINALISED' } }
+    );
+    if (fr.updateStocktake.__typename !== 'StocktakeNode') fail(fr, `finalise ${st.description}`);
+  }
+  console.log(`made  ${st.description}: stocktake #${r.insertStocktake.stocktakeNumber} (${st.lines?.length ?? 0} lines${st.finalise ? ', finalised' : ''})`);
+}
+
+// ---------------------------------------------------------------------------
+// Locations and stock lines (Stock view and Locations pages)
+// ---------------------------------------------------------------------------
+
+/**
+ * The e2e data-setup creates GRY's locations with test names (E2E-LOC-01..25,
+ * E2E-SMV-A, ...). Rename them to what a district store would call them, so the
+ * locations list and every location column read like a real store. Old code ->
+ * new code, name, and optionally on hold / volume. Idempotent: a location whose
+ * old code is gone has been renamed already.
+ */
+const LOCATION_RENAMES = {
+  ...Object.fromEntries(
+    Array.from({ length: 25 }, (_, i) => {
+      const aisle = 'ABCDE'[Math.floor(i / 5)];
+      const shelf = (i % 5) + 1;
+      return [`E2E-LOC-${String(i + 1).padStart(2, '0')}`, { code: `${aisle}-0${shelf}`, name: `Aisle ${aisle}, shelf ${shelf}` }];
+    })
+  ),
+  'E2E-FRIDGE': { code: 'COLD-01', name: 'Cold room', locationTypeId: '84AA2B7A18694A2AB1E84DCABAD19617' },
+  // Location types are the export's Cool Room, Freezer and Secure. DPT Vaccine (DPT2604 below) may only be stored in a Cool Room.
+  'E2E-COOL': { code: 'COOL-01', name: 'Cool room', locationTypeId: '84AA2B7A18694A2AB1E84DCABAD19617' },
+  'E2E-HELD': { code: 'QUAR', name: 'Quarantine', locationTypeId: '75B9F27365894C098F8A9CEF804D57A5' },
+  'E2E-ALLOC-HELD': { code: 'DMG', name: 'Damaged stock' },
+  'E2E-SMV-HOLD': { code: 'RECALL', name: 'Recalled stock', locationTypeId: '75B9F27365894C098F8A9CEF804D57A5' },
+  'E2E-VOL': { code: 'BULK-01', name: 'Bulk store', volume: 120 },
+  'E2E-SMV-A': { code: 'RECV', name: 'Receiving bay' },
+  'E2E-SMV-B': { code: 'DISP', name: 'Dispatch bay' },
+  'E2E-SMV-C': { code: 'OVF', name: 'Overflow' },
+  'E2E-CCS-A': { code: 'VAC-A', name: 'Vaccine store A', locationTypeId: '84AA2B7A18694A2AB1E84DCABAD19617' },
+  'E2E-CCS-B': { code: 'VAC-B', name: 'Vaccine store B', locationTypeId: '84AA2B7A18694A2AB1E84DCABAD19617' },
+  'E2E-CCE-ROOM-A': { code: 'RM-01', name: 'Store room 1' },
+  'E2E-CCE-ROOM-B': { code: 'RM-02', name: 'Store room 2' },
+  'E2E-CCE-NOSTATUS': { code: 'ANNEX', name: 'Annex' },
+  'E2E-CCS-FRIDGE-1 +5°C': { code: 'FRIDGE-1 +5°C', name: 'Fridge 1 (+5°C)', locationTypeId: '84AA2B7A18694A2AB1E84DCABAD19617' },
+  'E2E-CCS-FRIDGE-1 -20°C': { code: 'FRIDGE-1 -20°C', name: 'Fridge 1 freezer (-20°C)', locationTypeId: '549A524888694E3F9D069AB08F29EFB5' },
+  'E2E-CCE-CAT-2Z +5°C': { code: 'FRIDGE-2 +5°C', name: 'Fridge 2 (+5°C)', locationTypeId: '84AA2B7A18694A2AB1E84DCABAD19617' },
+  'E2E-CCE-CAT-2Z -20°C': { code: 'FRIDGE-2 -20°C', name: 'Fridge 2 freezer (-20°C)', locationTypeId: '549A524888694E3F9D069AB08F29EFB5' },
+  'E2E-CCE-CAT-1Z +5°C': { code: 'FRIDGE-3 +5°C', name: 'Fridge 3 (+5°C)', locationTypeId: '84AA2B7A18694A2AB1E84DCABAD19617' },
+};
+
+const locations = (
+  await gql(
+    `query($s: String!) { locations(storeId: $s, page: { first: 500 }) { ... on LocationConnector { nodes { id code name onHold volume locationType { id } } } } }`,
+    { s: storeId }
+  )
+).locations.nodes;
+let renamed = 0;
+for (const loc of locations) {
+  const to = LOCATION_RENAMES[loc.code] ?? Object.values(LOCATION_RENAMES).find((r) => r.code === loc.code && r.locationTypeId && loc.locationType?.id !== r.locationTypeId);
+  if (!to) continue;
+  const r = await gql(
+    `mutation($s: String!, $i: UpdateLocationInput!) { updateLocation(storeId: $s, input: $i) { __typename } }`,
+    { s: storeId, i: { id: loc.id, code: to.code, name: to.name, ...(to.volume != null ? { volume: to.volume } : {}), ...(to.locationTypeId ? { locationTypeId: to.locationTypeId } : {}) } }
+  );
+  ok(r.updateLocation, 'LocationNode', `rename location ${loc.code}`);
+  loc.code = to.code;
+  renamed++;
+}
+console.log(renamed ? `made  ${renamed} locations renamed` : 'skip  locations: renamed already');
+const locationId = (code) => {
+  const l = locations.find((x) => x.code === code);
+  if (!l) throw new Error(`no location ${code} at GRY`);
+  return l.id;
+};
+
+const reasonId = async (type) =>
+  (
+    await gql(
+      `query($t: ReasonOptionNodeType!) { reasonOptions(filter: { type: { equalTo: $t }, isActive: true }) { ... on ReasonOptionConnector { nodes { id reason } } } }`,
+      { t: type }
+    )
+  ).reasonOptions.nodes[0]?.id;
+
+const vvmStatusId = async (description) => {
+  const r = await gql(`query($s: String!) { activeVvmStatuses(storeId: $s) { ... on VvmstatusConnector { nodes { id description } } } }`, { s: storeId });
+  const id = r.activeVvmStatuses.nodes.find((n) => n.description === description)?.id;
+  if (!id) throw new Error(`no VVM status ${description}`);
+  return id;
+};
+
+const monthsFromNow = (m) => {
+  const d = new Date();
+  d.setMonth(d.getMonth() + m);
+  return d.toISOString().slice(0, 10);
+};
+
+/**
+ * Stock lines for the stock line detail shots, each with a history to show:
+ * - SLB2611: moved and repriced (Log tab), part repacked into packs of 10
+ *   (Repack list, Ledger tab).
+ * - DPT2604: a vaccine with an item variant and a VVM status change (VVM
+ *   History tab, doses).
+ * Created with an inventory adjustment, like the "New stock" flow. Idempotent
+ * by batch.
+ */
+const DOCS_STOCK = [
+  {
+    // Salbutamol: no other recipe uses it. A batch of a stocktake item (030453) added rows to
+    // that item's stocktake line editor and shifted the stocktake recipes' row positions.
+    item: '038423', batch: 'SLB2611', packSize: 100, packs: 60, expiry: monthsFromNow(20), manufactured: monthsFromNow(-4),
+    cost: 4.5, sell: 6.25, location: 'A-01',
+    updates: [{ location: { value: locationId('A-03') } }, { costPricePerPack: 4.8, sellPricePerPack: 6.5 }],
+    repack: { packs: 10, newPackSize: 10, location: 'DISP' },
+  },
+  {
+    item: '07_9898', batch: 'DPT2604', packSize: 10, packs: 40, expiry: monthsFromNow(14), manufactured: monthsFromNow(-6),
+    cost: 12, sell: 12, location: 'COOL-01', vvm: 'Stage 1', itemVariantId: 'docs_variant_dpt_10',
+    vvmChanges: [{ status: 'Stage 2', comment: 'Monitor darkened after the fridge alarm on Tuesday' }],
+  },
+];
+
+const existingStock = (
+  await gql(
+    `query($s: String!) { stockLines(storeId: $s, page: { first: 1000 }) { ... on StockLineConnector { nodes { batch } } } }`,
+    { s: storeId }
+  )
+).stockLines.nodes.map((n) => n.batch);
+const positiveReason = await reasonId('POSITIVE_INVENTORY_ADJUSTMENT');
+for (const sl of DOCS_STOCK) {
+  if (existingStock.includes(sl.batch)) {
+    console.log(`skip  stock line ${sl.item} ${sl.batch}: exists`);
+    continue;
+  }
+  const id = crypto.randomUUID();
+  const r = await gql(
+    `mutation($s: String!, $i: InsertStockLineInput!) { insertStockLine(storeId: $s, input: $i) { __typename ... on InsertStockLineError { error { description } } } }`,
+    {
+      s: storeId,
+      i: {
+        id, itemId: await itemId(sl.item), batch: sl.batch, packSize: sl.packSize, numberOfPacks: sl.packs,
+        expiryDate: sl.expiry, manufactureDate: sl.manufactured, costPricePerPack: sl.cost, sellPricePerPack: sl.sell,
+        onHold: false, location: { value: locationId(sl.location) }, reasonOptionId: positiveReason,
+        ...(sl.vvm ? { vvmStatusId: await vvmStatusId(sl.vvm) } : {}),
+        ...(sl.itemVariantId ? { itemVariantId: sl.itemVariantId } : {}),
+      },
+    }
+  );
+  ok(r.insertStockLine, 'StockLineNode', `stock line ${sl.batch}`);
+  for (const u of sl.updates ?? []) {
+    const ur = await gql(
+      `mutation($s: String!, $i: UpdateStockLineInput!) { updateStockLine(storeId: $s, input: $i) { __typename ... on UpdateStockLineError { error { description } } } }`,
+      { s: storeId, i: { id, ...u } }
+    );
+    ok(ur.updateStockLine, 'StockLineNode', `update stock line ${sl.batch}`);
+  }
+  if (sl.repack) {
+    const rr = await gql(
+      `mutation($s: String!, $i: InsertRepackInput!) { insertRepack(storeId: $s, input: $i) { __typename ... on InsertRepackError { error { description } } } }`,
+      { s: storeId, i: { stockLineId: id, numberOfPacks: sl.repack.packs, newPackSize: sl.repack.newPackSize, newLocationId: locationId(sl.repack.location) } }
+    );
+    ok(rr.insertRepack, 'InvoiceNode', `repack ${sl.batch}`);
+  }
+  for (const v of sl.vvmChanges ?? []) {
+    const vr = await gql(
+      `mutation($s: String!, $i: InsertVVMStatusLogInput!) { insertVvmStatusLog(storeId: $s, input: $i) { __typename } }`,
+      { s: storeId, i: { id: crypto.randomUUID(), stockLineId: id, statusId: await vvmStatusId(v.status), comment: v.comment } }
+    );
+    ok(vr.insertVvmStatusLog, 'VvmstatusLogNode', `VVM change ${sl.batch}`);
+  }
+  console.log(`made  stock line ${sl.item} ${sl.batch} (${sl.packs} x ${sl.packSize}${sl.repack ? ', repacked' : ''}${sl.vvmChanges ? ', VVM history' : ''})`);
+}
