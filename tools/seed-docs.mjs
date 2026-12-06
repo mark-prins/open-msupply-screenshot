@@ -1164,3 +1164,176 @@ for (const sl of CATALOGUE_STOCK) {
   ok(r.insertStockLine, 'StockLineNode', `stock line ${sl.batch}`);
   console.log(`made  stock line ${sl.item} ${sl.batch}`);
 }
+
+// ---------------------------------------------------------------------------
+// Cold chain: the e2e data-setup creates GRY's equipment, sensors, readings
+// and breaches through the API (assets, the cold-chain REST API), with test
+// names and flat readings. Rename them to what a district store would have,
+// retire the filler sensors the sensor-list tests page through, and resend
+// the readings with a realistic daily swing and noise. The breach windows and
+// their timing (relative to stack start) are kept: the Monitoring shots rely
+// on an ongoing hot breach, ended hot and cold ones, and an acknowledged one.
+
+const SENSORS = {
+  'e2e-cce-sensor-a': { name: 'Cold room', location: 'COLD-01', base: 4.2 },
+  'e2e-cce-sensor-b': { name: 'Fridge 2 (+5°C)', location: 'FRIDGE-2 +5°C', base: 5.0 },
+  'e2e-cce-sensor-c': { name: 'Fridge 3 (+5°C)', location: 'FRIDGE-3 +5°C', base: 4.6 },
+  'e2e-ccs-primary': { name: 'Vaccine store A', location: 'VAC-A', base: 4.8 },
+  'e2e-ccs-mover': { name: 'Vaccine store A, back shelf', location: 'VAC-A', base: 5.3 },
+  'e2e-ccs-placer': { name: 'Fridge 1 (+5°C)', location: 'FRIDGE-1 +5°C', base: 4.4 },
+  'e2e-ccs-unplaced': { name: 'Spare sensor', location: null },
+  'e2e-ccs-retired': { name: 'Old cold room sensor', active: false },
+  'e2e-ccs-cycle': { name: 'Vaccine store B', active: false },
+  'e2e-ccs-stripped': { name: 'Returned sensor', active: false },
+};
+for (let i = 1; i <= 16; i++) {
+  const n = String(i).padStart(2, '0');
+  SENSORS[`e2e-ccs-fill-${n}`] = { name: `Retired sensor ${n}`, active: false };
+}
+const sensorsNow = new Map(
+  (await gql(`query($s: String!) { sensors(storeId: $s, page: { first: 100 }) { ... on SensorConnector { nodes { id name isActive location { id } } } } }`, { s: storeId }))
+    .sensors.nodes.map((n) => [n.id, n])
+);
+let sensorsChanged = 0;
+for (const [id, want] of Object.entries(SENSORS)) {
+  const have = sensorsNow.get(id);
+  if (!have) throw new Error(`no sensor ${id} at ${STORE_CODE}`);
+  const locId = want.location === undefined ? have.location?.id ?? null : want.location && locationId(want.location);
+  const active = want.active ?? true;
+  if (have.name === want.name && have.isActive === active && (have.location?.id ?? null) === locId) continue;
+  const r = await gql(
+    `mutation($s: String!, $i: UpdateSensorInput!) { updateSensor(storeId: $s, input: $i) { __typename } }`,
+    { s: storeId, i: { id, name: want.name, isActive: active, locationId: { value: locId } } }
+  );
+  ok(r.updateSensor, 'SensorNode', `sensor ${id}`);
+  sensorsChanged++;
+}
+console.log(sensorsChanged ? `made  ${sensorsChanged} sensors renamed or retired` : 'skip  sensors: renamed already');
+
+// Readings: resent through the cold-chain REST API, which upserts by id (and
+// takes the sensor's current location, hence after the moves above). The value
+// is a function of the log id and time, so a rerun sends the same numbers.
+const restLogin = await fetch(`${BASE}/coldchain/v1/login`, {
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: USER, password: PASS }),
+});
+if (!restLogin.ok) throw new Error(`cold-chain login: ${restLogin.status} ${await restLogin.text()}`);
+const coldCookie = (restLogin.headers.get('set-cookie') ?? '').split(';')[0];
+const hash = (s) => {
+  let h = 2166136261;
+  for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return ((h >>> 0) % 10000) / 10000;
+};
+const logs = (
+  await gql(`query($s: String!) { temperatureLogs(storeId: $s, page: { first: 20000 }) { ... on TemperatureLogConnector { nodes { id datetime temperature sensor { id } temperatureBreach { id } } } } }`, { s: storeId })
+).temperatureLogs.nodes;
+// The Fridge 3 minute readings (below) are generated whole; resend only the e2e ones.
+const fridge3Minutes = logs.filter((l) => l.id.startsWith('docs-fridge3-')).length;
+logs.splice(0, logs.length, ...logs.filter((l) => !l.id.startsWith('docs-fridge3-')));
+const reading = (log) => {
+  const t = Date.parse(log.datetime) / 1000;
+  const noise = hash(log.id) - 0.5;
+  const base = SENSORS[log.sensor.id]?.base ?? 5;
+  let v;
+  if (log.temperatureBreach && log.temperature > 8) v = 8.5 + 1.4 * hash(`${log.id}h`) + 0.3 * Math.sin(t / 1800);
+  else if (log.temperatureBreach && log.temperature < 2) v = 1.2 - 1.6 * hash(`${log.id}c`) - 0.2 * Math.sin(t / 1800);
+  else v = base + 0.9 * Math.sin((2 * Math.PI * t) / 86400 + base) + 0.35 * Math.sin((2 * Math.PI * t) / 10800) + 0.5 * noise;
+  if (!log.temperatureBreach) v = Math.min(7.6, Math.max(2.4, v));
+  return Math.round(v * 10) / 10;
+};
+const restLogs = logs.map((l) => ({
+  id: l.id, sensorId: l.sensor.id, timestamp: Math.round(Date.parse(l.datetime) / 1000),
+  temperature: reading(l), temperatureBreachId: l.temperatureBreach?.id ?? null,
+}));
+const putLogs = await fetch(`${BASE}/coldchain/v1/temperature-log`, {
+  method: 'PUT', headers: { 'content-type': 'application/json', cookie: coldCookie }, body: JSON.stringify(restLogs),
+});
+if (!putLogs.ok) throw new Error(`resend readings: ${putLogs.status} ${(await putLogs.text()).slice(0, 300)}`);
+console.log(`made  ${restLogs.length} temperature readings resent with realistic values`);
+
+// Fridge 3 logs every minute: 7 days of readings, more than the chart's
+// 8640-point cap, for the "too much data" warning. Readings inside its 24
+// short hot breaches carry the breach. Skipped once there.
+const FRIDGE3 = 'e2e-cce-sensor-c';
+if (fridge3Minutes > 5000) console.log('skip  Fridge 3 minute readings');
+else {
+  const breaches3 = (
+    await gql(`query($s: String!) { temperatureBreaches(storeId: $s, filter: { sensor: { id: { equalTo: "${FRIDGE3}" } } }, page: { first: 100 }) { ... on TemperatureBreachConnector { nodes { id startDatetime endDatetime } } } }`, { s: storeId })
+  ).temperatureBreaches.nodes.map((b) => ({ id: b.id, from: Date.parse(b.startDatetime) / 1000, to: b.endDatetime ? Date.parse(b.endDatetime) / 1000 : Infinity }));
+  const end = Math.floor(Date.now() / 60000) * 60;
+  const minuteLogs = [];
+  for (let t = end - 7 * 86400; t < end; t += 60) {
+    const br = breaches3.find((b) => b.from <= t && t <= b.to);
+    const id = `docs-fridge3-${t}`;
+    const v = br
+      ? 8.4 + 1.2 * hash(`${id}h`)
+      : Math.min(7.6, Math.max(2.4, 4.6 + 0.9 * Math.sin((2 * Math.PI * t) / 86400 + 4.6) + 0.35 * Math.sin((2 * Math.PI * t) / 10800) + 0.4 * (hash(id) - 0.5)));
+    minuteLogs.push({ id, sensorId: FRIDGE3, timestamp: t, temperature: Math.round(v * 10) / 10, temperatureBreachId: br?.id ?? null });
+  }
+  for (let i = 0; i < minuteLogs.length; i += 2000) {
+    const res = await fetch(`${BASE}/coldchain/v1/temperature-log`, {
+      method: 'PUT', headers: { 'content-type': 'application/json', cookie: coldCookie }, body: JSON.stringify(minuteLogs.slice(i, i + 2000)),
+    });
+    if (!res.ok) throw new Error(`Fridge 3 readings: ${res.status} ${(await res.text()).slice(0, 300)}`);
+  }
+  console.log(`made  ${minuteLogs.length} Fridge 3 minute readings`);
+}
+
+// The acknowledged breach's comment.
+const ackComment = 'Door left open during the monthly stock count. Stock checked, no vaccines affected.';
+const ackd = await gql(
+  `mutation($s: String!, $i: UpdateTemperatureBreachInput!) { updateTemperatureBreach(storeId: $s, input: $i) { __typename } }`,
+  { s: storeId, i: { id: 'e2e-cce-breach-ended-cold', unacknowledged: false, comment: ackComment } }
+);
+ok(ackd.updateTemperatureBreach, 'TemperatureBreachNode', 'breach comment');
+
+// Equipment: asset numbers, serials and notes. updateAsset erases assetNumber,
+// notes, properties and needsReplacement if left out, so they are sent whole.
+const ASSETS = {
+  'E2E-CCS-FRIDGE-1': { assetNumber: 'GRY-CCE-001', serial: 'VC60-2207-0412', notes: 'Solar direct drive refrigerator for the vaccine store',
+    history: [{ status: 'FUNCTIONING', comment: 'Installed and commissioned', daysAgo: 210 }] },
+  'E2E-CCE-CAT-2Z': { assetNumber: 'GRY-CCE-002', serial: 'HTCD160-2109-1188', notes: 'Combined refrigerator and freezer',
+    history: [
+      { status: 'FUNCTIONING_BUT_NEEDS_ATTENTION', reason: 'Needs servicing', comment: 'Compressor noisy, temperature slow to recover after opening', daysAgo: 95 },
+      { status: 'NOT_FUNCTIONING', reason: 'Door seal damaged', comment: 'Door seal split along the bottom edge; vaccines moved to the cold room', daysAgo: 60 },
+      { status: 'FUNCTIONING', comment: 'Door seal replaced and compressor serviced by the regional technician', daysAgo: 52, upload: 'service-report-HTCD160.pdf' },
+    ],
+    upload: 'installation-certificate-HTCD160.pdf' },
+  'E2E-CCE-CAT-1Z': { assetNumber: 'GRY-CCE-003', serial: 'RCB324-2003-0761', notes: 'Ice-lined refrigerator, kept as back-up' },
+  'E2E-CCE-ROOM-A': { assetNumber: 'GRY-CR-001', serial: 'CR-2018-004', notes: 'Walk-in cold room, +2°C to +8°C',
+    // The e2e data has a 2024 mapping entry; this is the latest one.
+    history: [
+      { type: 'TEMPERATURE_MAPPING', comment: 'Mapping after the cooling unit was replaced. Shelves near the evaporator run cold; vaccines moved off the top shelf.', daysAgo: 400 },
+      { type: 'TEMPERATURE_MAPPING', comment: 'Annual temperature mapping by the regional team. Warmest point is by the door.', daysAgo: 40 },
+    ] },
+  'E2E-CCE-ROOM-B': { assetNumber: 'GRY-FR-001', serial: 'FR-2018-002', notes: 'Walk-in freezer room, -25°C to -15°C' },
+  'E2E-CCE-NOSTATUS': { assetNumber: 'GRY-CCE-004', serial: null, notes: 'New refrigerator, awaiting installation',
+    history: [{ status: 'NOT_IN_USE', reason: 'Awaiting installation', comment: 'Delivered, waiting for the solar panel mounting', daysAgo: 12 }] },
+};
+const logReasons = new Map(
+  (await gql(`query($s: String!) { assetLogReasons(storeId: $s, page: { first: 100 }) { ... on AssetLogReasonConnector { nodes { id reason } } } }`, { s: storeId })).assetLogReasons.nodes.map((n) => [n.reason, n.id])
+);
+let assetsRenamed = 0;
+for (const [oldNumber, want] of Object.entries(ASSETS)) {
+  const found = (
+    await gql(`query($s: String!, $n: String!) { assets(storeId: $s, filter: { assetNumber: { equalTo: $n } }) { ... on AssetConnector { nodes { id notes properties needsReplacement } } } }`, { s: storeId, n: oldNumber })
+  ).assets.nodes[0];
+  if (!found) continue;
+  const r = await gql(
+    `mutation($s: String!, $i: UpdateAssetInput!) { updateAsset(storeId: $s, input: $i) { __typename } }`,
+    { s: storeId, i: { id: found.id, assetNumber: want.assetNumber, notes: want.notes, properties: found.properties, needsReplacement: found.needsReplacement ?? false, serialNumber: { value: want.serial } } }
+  );
+  ok(r.updateAsset, 'AssetNode', `asset ${oldNumber}`);
+  for (const h of want.history ?? []) {
+    const logId = crypto.randomUUID();
+    const l = await gql(
+      `mutation($s: String!, $i: InsertAssetLogInput!) { insertAssetLog(storeId: $s, input: $i) { __typename } }`,
+      { s: storeId, i: { id: logId, assetId: found.id, status: h.status ?? null, type: h.type ?? null, reasonId: h.reason ? logReasons.get(h.reason) : null, comment: h.comment,
+        logDatetime: new Date(Date.now() - h.daysAgo * 86400000).toISOString() } }
+    );
+    ok(l.insertAssetLog, 'AssetLogNode', `status log on ${want.assetNumber}`);
+    if (h.upload) await uploadFile('asset_log', logId, { name: h.upload, type: 'application/pdf' });
+  }
+  if (want.upload) await uploadFile('asset', found.id, { name: want.upload, type: 'application/pdf' });
+  assetsRenamed++;
+}
+console.log(assetsRenamed ? `made  ${assetsRenamed} assets renamed (with status history and documents)` : 'skip  assets: renamed already');

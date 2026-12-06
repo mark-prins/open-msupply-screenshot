@@ -1,0 +1,23 @@
+Cold chain screenshots (equipment, temperature mapping, monitoring, sensors, plus two equipment
+shots on the GAPS page) for the new (Solid) web client.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/cold-chain.md) and reviewed against
+the old images, 2026-12-06. The comment above each shot is its review status and note.
+
+These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server: store GRY,
+on a central server. The e2e data-setup creates the equipment, sensors, readings and breaches; the
+seed renames them, retires the filler sensors, resends the readings with realistic values, adds
+status history, documents and temperature mapping entries, and gives Fridge 3 a reading every
+minute for 7 days (the chart's "too much data" case).
+
+Not capturable yet (capture: manual, the steps are there): the equipment import results
+(cce-import-error, cce-import-warning, cce-failed-to-import) and the fridge tag import results
+(import-fridge-tag-success, -2-success, -sensor-added, -3-new-sensor) need a file upload step and
+fixture files; equipment-scan-error shows a popup that no longer exists.
+
+Known partials: equipment-list is wider than the 1440px viewport; equipment-scan shows the
+hardware scanner status chip (the Scan button is Android-only); status-log-document-upload is the
+one-step status dialog with its upload zone boxed (no separate upload step any more);
+breach-acknowledge-button can't show the native title tooltip; import-fridge-tag-4-sensor-detail
+uses a seeded sensor, not one created by an import.
