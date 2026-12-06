@@ -1,0 +1,879 @@
+# Catalogue screenshots (items, master lists, assets, plus two item variant shots on the cold chain
+# GAPS page) for the new (Solid) web client.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/catalogue.md) and reviewed against
+# the old images, 2026-12-06. The comment above each shot is its review status and note.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+# reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server: store GRY,
+# on a central server. The syringe, safety box, MR and BCG vaccine and diluent items and the
+# Immunisation supplies master list come from the overlay; the item variants with packaging, the MR
+# bundle, the ancillary links and the vaccine stock from the seed.
+
+# Known partials: item-ledger and assets-page are wider than the 1440px viewport (no per-shot
+# viewport yet); cat-mllist hides the e2e test lists, so its row count says 7; the two GAPS shots
+# use a box where the old images used a spotlight.
+
+shots:
+  # ok: Full drawer with Catalogue expanded and Assets highlighted; the arrow comes in from the left
+  # because the nav row and its label span the drawer width. Catalogue now sits below Reports, after a
+  # gap, so the crop is the whole 900px drawer rather than the old 507px.
+  - id: assets
+    file: content/docs/catalogue/assets/images-en/assets.png
+    route: catalogue/assets
+    region: nav
+    store: GRY
+    tags: [catalogue]
+    pad: 0
+    # A shot-level hide replaces config.json's, so the breach banner is listed again.
+    hide: ['[data-testid="drawer-toggle"], [data-testid="drawer-edge-toggle"]', '[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])']
+    annotate:
+      - type: arrow
+        # The row and its label span the drawer's width, so an arrow from the
+        # right starts outside the crop; come in from the left instead.
+        to: '[data-testid="nav-catalogue/assets"] span[class^="_label_"]'
+        from: left
+        length: 45
+
+  # partial: Header, filter bar, table and pager. At 1440px the Class and Category columns are scrolled
+  # off to the right, so only 5 of the 7 columns the docs table lists are visible. First rows are now
+  # E001 cold/freezer rooms (Custom model), and the count shows as '255 rows' above the table.
+  - id: assets-page
+    file: content/docs/catalogue/assets/images-en/assets_page.png
+    route: catalogue/assets
+    region: content
+    store: GRY
+    tags: [catalogue]
+    # A shot-level hide replaces config.json's, so the breach banner is listed again.
+    hide: ['[data-testid="drawer-toggle"], [data-testid="drawer-edge-toggle"]', '[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+
+  # ok: 'Add filter' menu open (Category, Type, Code, Manufacturer, Model, Sub catalogue), header and
+  # first rows in view, arrow from the right. Old dropdown was labelled 'Filters'.
+  - id: assets-filter
+    file: content/docs/catalogue/assets/images-en/assets_filter.png
+    route: catalogue/assets
+    region: content-part
+    store: GRY
+    tags: [catalogue]
+    # A shot-level hide replaces config.json's, so the breach banner is listed again.
+    hide: ['[data-testid="drawer-toggle"], [data-testid="drawer-edge-toggle"]', '[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])']
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[role="menu"], [popover]:popover-open']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[role="menu"], [popover]:popover-open'
+    annotate:
+      - type: arrow
+        to: '[data-testid="filters-menu"]'
+        from: right
+        length: 100
+
+  # ok: Header with the blue Import button arrowed, plus filter bar and two rows. Check the icons:
+  # Import shows a download arrow and Export CSV an upload arrow, which looks swapped in the client.
+  - id: assets-import
+    file: content/docs/catalogue/assets/images-en/assets_import.png
+    route: catalogue/assets
+    region: content-part
+    store: GRY
+    tags: [catalogue]
+    # A shot-level hide replaces config.json's, so the breach banner is listed again.
+    hide: ['[data-testid="drawer-toggle"], [data-testid="drawer-edge-toggle"]', '[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])']
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:nth-child(2)']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="import-catalogue-button"]'
+        from: below-left
+        length: 90
+
+  # ok: Import dialog at the Upload step, cancelled after capture. Footer is now Cancel / Export /
+  # Import instead of Cancel / OK & Next / Export; stepper is orange, title has an icon.
+  - id: assets-import-modal
+    file: content/docs/catalogue/assets/images-en/assets_import_modal.png
+    route: catalogue/assets
+    region: modal
+    store: GRY
+    tags: [catalogue]
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="import-catalogue-button"]'
+      - waitFor: '[data-testid="import-catalogue-modal"]'
+      - blur: true
+
+  # ok: Same Import dialog with an arrow from the right at the 'Download a template.' link; crop is the
+  # dialog only (pad 0). Nothing uploaded or downloaded.
+  - id: asset-import-template
+    file: content/docs/catalogue/assets/images-en/asset_import_template.png
+    route: catalogue/assets
+    region: modal
+    store: GRY
+    tags: [catalogue]
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="import-catalogue-button"]'
+      - waitFor: '[data-testid="download-template-button"]'
+      - blur: true
+    pad: 0
+    annotate:
+      - type: arrow
+        to: '[data-testid="download-template-button"]'
+        from: right
+        length: 90
+
+  # ok: Header with the 'Export CSV' split button arrowed (old label 'Export'). No download triggered.
+  - id: asset-export-button
+    file: content/docs/catalogue/assets/images-en/asset_export_button.png
+    route: catalogue/assets
+    region: content-part
+    store: GRY
+    tags: [catalogue]
+    # A shot-level hide replaces config.json's, so the breach banner is listed again.
+    hide: ['[data-testid="drawer-toggle"], [data-testid="drawer-edge-toggle"]', '[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])']
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:nth-child(2)']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="export-csv-main"]'
+        from: below-left
+        length: 90
+
+  # ok: Full window with the first three catalogue rows ticked, footer '3 Selected', red Delete
+  # (arrowed) and a new 'Clear selection' button. Nothing deleted; the header no longer has an Actions
+  # dropdown.
+  - id: delete-assets
+    file: content/docs/catalogue/assets/images-en/delete-assets.png
+    route: catalogue/assets
+    region: full
+    store: GRY
+    tags: [catalogue]
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - selectRows: 3
+    annotate:
+      - type: arrow
+        to: '[data-testid="delete-lines-button"]'
+        from: above
+        length: 70
+
+  # ok: Header with 'Manage asset log reasons' (now a white secondary button) arrowed, plus filter bar
+  # and one row.
+  - id: manage-reasons-button
+    file: content/docs/catalogue/assets/images-en/manage_reasons_button.png
+    route: catalogue/assets
+    region: content-part
+    store: GRY
+    tags: [catalogue]
+    # A shot-level hide replaces config.json's, so the breach banner is listed again.
+    hide: ['[data-testid="drawer-toggle"], [data-testid="drawer-edge-toggle"]', '[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])']
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:nth-child(1)']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="manage-log-reasons-button"]'
+        from: below-left
+        length: 90
+
+  # ok: Log reasons list, 12 reasons sorted by Status, with a new 'Comments required' column; filter is
+  # 'Add filter' rather than 'Filter by status'. Includes the app footer, which the old image did not.
+  - id: manage-log-reasons
+    file: content/docs/catalogue/assets/images-en/manage_log_reasons.png
+    route: catalogue/assets/log-reasons
+    region: content
+    store: GRY
+    tags: [catalogue]
+    # A shot-level hide replaces config.json's, so the breach banner is listed again.
+    hide: ['[data-testid="drawer-toggle"], [data-testid="drawer-edge-toggle"]', '[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+
+  # ok: Log reasons page with an arrow from the left at the blue 'Create log reason' button. Crop is the
+  # whole content pane (old was a narrower window).
+  - id: reasons-create-button
+    file: content/docs/catalogue/assets/images-en/reasons_create_button.png
+    route: catalogue/assets/log-reasons
+    region: content
+    store: GRY
+    tags: [catalogue]
+    pad: 0
+    # A shot-level hide replaces config.json's, so the breach banner is listed again.
+    hide: ['[data-testid="drawer-toggle"], [data-testid="drawer-edge-toggle"]', '[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="create-log-reason-button"]'
+        from: left
+        length: 70
+
+  # ok: Create log reason window, cancelled after capture: Reason* (focused), Status (defaults to
+  # Functioning), new 'Comments required' checkbox; buttons Cancel / Save instead of Cancel / OK.
+  - id: reasons-create-modal
+    file: content/docs/catalogue/assets/images-en/reasons_create_modal.png
+    route: catalogue/assets/log-reasons
+    region: modal
+    store: GRY
+    tags: [catalogue]
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="create-log-reason-button"]'
+      - waitFor: '[data-testid="create-log-reason-modal"]'
+
+  # ok: First two reasons ticked, footer '2 Selected', red Delete arrowed, plus 'Clear selection'.
+  # Nothing deleted.
+  - id: delete-asset-log-reasons
+    file: content/docs/catalogue/assets/images-en/delete-asset-log-reasons.png
+    route: catalogue/assets/log-reasons
+    region: content
+    store: GRY
+    tags: [catalogue]
+    pad: 0
+    # A shot-level hide replaces config.json's, so the breach banner is listed again.
+    hide: ['[data-testid="drawer-toggle"], [data-testid="drawer-edge-toggle"]', '[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - selectRows: 2
+    annotate:
+      - type: arrow
+        to: '[data-testid="delete-lines-button"]'
+        from: above
+        length: 70
+
+  # ok: Status filter chip added via Add filter > Status, its option list open (Any, Decommissioned,
+  # Functioning, Functioning but needs attention, Not Functioning, Not installed, Not in use,
+  # Unserviceable). Filtering is now two steps, and the chip stays on the page; nothing was applied
+  # (Any).
+  - id: reasons-filter
+    file: content/docs/catalogue/assets/images-en/reasons_filter.png
+    route: catalogue/assets/log-reasons
+    region: content
+    store: GRY
+    tags: [catalogue]
+    pad: 0
+    # A shot-level hide replaces config.json's, so the breach banner is listed again.
+    hide: ['[data-testid="drawer-toggle"], [data-testid="drawer-edge-toggle"]', '[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[data-testid="filter-option-assetLogStatus"]'
+      - click: '[data-testid="filter-option-assetLogStatus"]'
+      - waitFor: '[data-testid="filter-input-assetLogStatus"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="filter-input-assetLogStatus"]'
+        from: above-right
+        length: 40
+  # ok: Cropped to the Catalogue group of the expanded drawer (Catalogue now sits in the lower part of
+  # the drawer, so the old top-of-drawer crop no longer fits). The rest of the page is hidden so the
+  # arrow, which has to start right of the full-width nav row, sits on white.
+  - id: cat-gotoitems
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/cat_gotoitems.png
+    route: catalogue/items
+    store: GRY
+    region: nav-part
+    clip: 'li:has(> [data-testid="nav-catalogue"])'
+    pad: {top: 12, right: 100, bottom: 12, left: 12}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+      - networkIdle: true
+      - hide: ['[data-testid="coldchain-notification-breach"]', '[data-testid="drawer-toggle"]', 'div[class^="_page_"]']
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-catalogue/items"]'
+        from: right
+        length: 80
+
+  # ok: Shows the new Master lists column and Stock on hand header; four E2E custom-field columns are
+  # hidden. List has 52 rows over 2 pages (old: 16), filter chip and table tools are new.
+  - id: cat-itemslist
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/cat_itemslist.png
+    route: catalogue/items
+    store: GRY
+    region: content
+    hide: '[data-testid^="header-cf-"], [data-testid^="cell-cf-"]'
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+      - networkIdle: true
+      - hide: ['[data-testid="coldchain-notification-breach"]', '[data-testid="drawer-toggle"]']
+
+  # ok: Ibuprofen 200mg (088882), General tab, drawer collapsed to the icon rail as in the old image.
+  # Fields are now read-only label/value pairs, not greyed inputs; Margin moved to the Store tab; DDD
+  # shows test data (DDD Valu).
+  - id: cat-itemdetail
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/cat_itemdetail.png
+    route: catalogue/items
+    store: GRY
+    region: full
+    filter: {codeOrName: '088882'}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="drawer-toggle"]'
+      - waitFor: '[data-testid="item-field-name"]'
+      - blur: true
+      - networkIdle: true
+      - hide: ['[data-testid="coldchain-notification-breach"]', '[data-testid="drawer-toggle"]']
+
+  # ok: Breadcrumb plus the three stat panels for Ibuprofen (182 / 10.33* / 17.61*). The caption names
+  # Acetylsalicylic Acid with 20,219 / 3,443.67 / 5.87; the figures will not match, a human should
+  # reword the caption.
+  - id: cat-itemdetailsheaders
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/cat_itemdetailsheaders.png
+    route: catalogue/items
+    store: GRY
+    region: content-part
+    clip: ['nav[class^="_breadcrumb_"]', '[data-testid="item-stat-months-of-stock"]']
+    pad: {top: 16, right: 24, bottom: 16, left: 24}
+    filter: {codeOrName: '088882'}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="item-stat-stock-on-hand"]'
+      - blur: true
+      - networkIdle: true
+      - hide: ['[data-testid="coldchain-notification-breach"]', '[data-testid="drawer-toggle"]']
+
+  # ok: Vitamin A (039710), same item as the old image, Default sell price $8.50, Margin 0.00 (old
+  # 20.00). Cropped from the header to the Ignore for orders field.
+  - id: item-store-properties
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/item_store_properties.png
+    route: catalogue/items
+    store: GRY
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="item-field-ignore-for-orders"]']
+    pad: {bottom: 16}
+    filter: {codeOrName: '039710'}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="tab-store"]'
+      - waitFor: '[data-testid="item-field-default-sell-price-per-pack"]'
+      - blur: true
+      - networkIdle: true
+      - hide: ['[data-testid="coldchain-notification-breach"]', '[data-testid="drawer-toggle"]']
+
+  # ok: Acetylsalicylic Acid 300mg (030062), three master lists (District Store, Health Centre, Customer
+  # Hospital Master List). Code column is empty in this data, as in the old image.
+  - id: cat-itemmasterlists
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/cat_itemmasterlists.png
+    route: catalogue/items
+    store: GRY
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:last-child']
+    pad: {bottom: 8}
+    filter: {codeOrName: '030062'}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="tab-master-lists"]'
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+      - networkIdle: true
+      - hide: ['[data-testid="coldchain-notification-breach"]', '[data-testid="drawer-toggle"]']
+
+  # partial: Ibuprofen ledger, drawer collapsed, but the 17-column table is wider than the 1440px
+  # viewport, so columns from Pack size onward are cut off (old image is 1841px wide). Needs a per-shot
+  # viewport width. Rows are same-day e2e transactions.
+  - id: item-ledger
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/item_ledger.png
+    route: catalogue/items
+    store: GRY
+    region: content
+    filter: {codeOrName: '088882'}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="drawer-toggle"]'
+      - click: '[data-testid="tab-ledger"]'
+      - waitFor: '[data-testid="cell-type"]'
+      - blur: true
+      - networkIdle: true
+      - hide: ['[data-testid="coldchain-notification-breach"]', '[data-testid="drawer-toggle"]']
+
+  # ok: The ledger's Add filter menu (Type, Status). Date range is now a default Date/time chip beside
+  # it, not a menu entry, and there is no Remove all filters entry (it is a Clear all link).
+  - id: ledger-filter
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/ledger_filter.png
+    route: catalogue/items
+    store: GRY
+    region: menu
+    clip: ['[role="menu"], [popover]:popover-open', '[data-testid="filters-menu"]']
+    pad: 8
+    filter: {codeOrName: '088882'}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="tab-ledger"]'
+      - waitFor: '[data-testid="cell-type"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[role="menu"], [popover]:popover-open'
+      - hide: ['[data-testid="coldchain-notification-breach"]', '[data-testid="drawer-toggle"]']
+  # ok: DPT Vaccine, tab strip with Ancillary items selected and ringed (the old image used a
+  # spotlight). The new strip has more tabs (Barcodes, Custom fields, Log), so the crop is wider than
+  # the old 623px.
+  - id: ancillary-tab
+    file: content/docs/catalogue/items/images-en/ancillary_tab.png
+    route: catalogue/items
+    filter: {codeOrName: '07_9898'}
+    openFirstRow: true
+    region: tab
+    steps:
+      - click: '[data-testid="tab-ancillary"]'
+      - waitFor: '[data-testid="ancillary-item-delete-button"]'
+      - blur: true
+    annotate:
+      - type: ring
+        around: '[data-testid="tab-ancillary"]'
+    store: GRY
+    tags: [catalogue]
+
+  # ok: Add window on Amoxicillin 250mg tabs with SAFE-BOX5 - Syringe safety box 5 litre chosen and
+  # ratio 100 : 1; Save and Save & next are enabled but never pressed (the page is discarded after
+  # capture). The item field now shows code - name, and there is a new Exclude principal item wastage
+  # checkbox.
+  - id: ancillary-add-modal
+    file: content/docs/catalogue/items/images-en/ancillary_add_modal.png
+    route: catalogue/items
+    filter: {codeOrName: '030453'}
+    openFirstRow: true
+    region: modal
+    steps:
+      - click: '[data-testid="tab-ancillary"]'
+      - networkIdle: true
+      - click: '[data-testid="add-ancillary-item-button"]'
+      - waitFor: '[data-testid="ancillary-item-edit-modal"]'
+      - click: '[data-testid="ancillary-item-edit-modal"] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="ancillary-item-edit-modal"] [data-testid="item-search-input"]', text: 'SAFE-BOX5'}
+      - waitFor: '[data-testid="item-option-code"]:text-is("SAFE-BOX5")'
+      - click: '[data-testid="item-option-code"]:text-is("SAFE-BOX5")'
+      - fill: {selector: '[data-testid="ancillary-item-quantity-input"]', text: '100'}
+      - fill: {selector: '[data-testid="ancillary-quantity-input"]', text: '1'}
+      - blur: true
+    store: GRY
+    tags: [catalogue]
+
+  # ok: DPT Vaccine Ancillary items tab: Syringe, auto-disable 0.5ml 1:1.1 and Syringe safety box 5
+  # litre 100:1. New: Own wastage rate field above the table and an Exclude principal item wastage
+  # column. Footer shows the live records queued count.
+  - id: ancillary-list
+    file: content/docs/catalogue/items/images-en/ancillary_list.png
+    route: catalogue/items
+    filter: {codeOrName: '07_9898'}
+    openFirstRow: true
+    region: content
+    steps:
+      - click: '[data-testid="tab-ancillary"]'
+      - waitFor: '[data-testid="ancillary-item-delete-button"]'
+      - blur: true
+    store: GRY
+    tags: [catalogue]
+
+  # ok: DPT Vaccine Variants tab with the rail collapsed (drawer-toggle). Variants are now side-by-side
+  # cards with icon-only edit/delete, VVM type shown, a Barcode column in packaging (clipped by the card
+  # width) and a full-width Add bundled item button; the 10-dose card runs below the fold. Re-run on
+  # fresh data: packaging volumes now in litres (0.0021 / 0.0026 / 0.0031).
+  - id: variants-tab
+    file: content/docs/catalogue/items/images-en/variants_tab.png
+    route: catalogue/items
+    filter: {codeOrName: '07_9898'}
+    openFirstRow: true
+    region: full
+    steps:
+      - click: '[data-testid="drawer-toggle"]'
+      - waitFor: '[data-testid="drawer"][aria-expanded="false"]'
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"]'
+      - blur: true
+    store: GRY
+    tags: [catalogue]
+
+  # ok: Header band of DPT Vaccine on the Variants tab, arrow to Add variant. Equivalent to the old
+  # image.
+  - id: add-variant-button
+    file: content/docs/catalogue/items/images-en/add_variant_button.png
+    route: catalogue/items
+    filter: {codeOrName: '07_9898'}
+    openFirstRow: true
+    region: content-top
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="add-variant-button"]'
+        from: below-left
+        length: 120
+    store: GRY
+    tags: [catalogue]
+
+  # ok: Empty Add variant window. Buttons are now Cancel / Save (was OK); Name is marked required;
+  # packaging has no Barcode column in the editor.
+  - id: add-item-variant-modal
+    file: content/docs/catalogue/items/images-en/add_item_variant_modal.png
+    route: catalogue/items
+    filter: {codeOrName: '07_9898'}
+    openFirstRow: true
+    region: modal
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"]'
+      - click: '[data-testid="add-variant-button"]'
+      - waitFor: '[data-testid="item-variant-edit-modal"]'
+      - blur: true
+    store: GRY
+    tags: [catalogue]
+
+  # ok: Card for DPT 10-dose vial, cropped from the header to the end of the packaging table (the card
+  # is taller than the 900px viewport, so Bundle with is left out). Edit is now an icon-only pencil
+  # button; arrow points at it. Re-run on fresh data: packaging volumes now in litres (0.0021 / 0.0026 /
+  # 0.0031).
+  - id: item-variant-edit-button
+    file: content/docs/catalogue/items/images-en/item_variant_edit_button.png
+    route: catalogue/items
+    filter: {codeOrName: '07_9898'}
+    openFirstRow: true
+    region: content-part
+    # The card is taller than the 900px viewport: crop from its header to the
+    # end of the packaging table.
+    clip:
+      - '[data-testid="item-variant-card"]:has-text("DPT 10-dose vial") [data-testid="item-variant-delete-button"]'
+      - '[data-testid="item-variant-card"]:has-text("DPT 10-dose vial") [data-testid="item-variant-location-type"]'
+      - '[data-testid="item-variant-card"]:has-text("DPT 10-dose vial") [data-testid="item-variant-packaging-row"]:last-child'
+    pad: {top: 24, right: 24, bottom: 12, left: 24}
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="item-variant-card"]:has-text("DPT 10-dose vial") [data-testid="item-variant-edit-button"]'
+        from: left
+        length: 70
+    store: GRY
+    tags: [catalogue]
+
+  # ok: Edit variant window for DPT 10-dose vial, prefilled (Cool Room, Cereus Laboratories, VVM14,
+  # Vial/Box/Carton). Button is Save, not OK. Re-run on fresh data: packaging volumes now in litres
+  # (0.0021 / 0.0026 / 0.0031).
+  - id: edit-item-variant-modal
+    file: content/docs/catalogue/items/images-en/edit_item_variant_modal.png
+    route: catalogue/items
+    filter: {codeOrName: '07_9898'}
+    openFirstRow: true
+    region: modal
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"]'
+      - click: '[data-testid="item-variant-card"]:has-text("DPT 10-dose vial") [data-testid="item-variant-edit-button"]'
+      - waitFor: '[data-testid="item-variant-edit-modal"]'
+      - blur: true
+    store: GRY
+    tags: [catalogue]
+
+  # ok: Same crop as the edit-button shot, arrow from below to the icon-only bin (Delete) button. Re-run
+  # on fresh data: packaging volumes now in litres (0.0021 / 0.0026 / 0.0031).
+  - id: item-variant-delete-button
+    file: content/docs/catalogue/items/images-en/item_variant_delete_button.png
+    route: catalogue/items
+    filter: {codeOrName: '07_9898'}
+    openFirstRow: true
+    region: content-part
+    # The card is taller than the 900px viewport: crop from its header to the
+    # end of the packaging table.
+    clip:
+      - '[data-testid="item-variant-card"]:has-text("DPT 10-dose vial") [data-testid="item-variant-delete-button"]'
+      - '[data-testid="item-variant-card"]:has-text("DPT 10-dose vial") [data-testid="item-variant-location-type"]'
+      - '[data-testid="item-variant-card"]:has-text("DPT 10-dose vial") [data-testid="item-variant-packaging-row"]:last-child'
+    pad: {top: 24, right: 24, bottom: 12, left: 24}
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="item-variant-card"]:has-text("DPT 10-dose vial") [data-testid="item-variant-delete-button"]'
+        from: below
+        length: 50
+    store: GRY
+    tags: [catalogue]
+
+  # ok: MR 10-dose vial card, title through 'Bundle with' (MR diluent 5ml at ratio 1), realistic volumes
+  # 0.0025 / 0.003 L. The card is too tall for one viewport, so the crop stops after Add bundled item.
+  - id: item-variant-with-bundled-item
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/item_variant_with_bundled_item.png
+    route: catalogue/items
+    store: GRY
+    filter: {codeOrName: MR-VAC10}
+    openFirstRow: true
+    region: content-part
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"] [data-testid="bundled-item-row"]'
+      - scrollTo: '[data-testid="add-bundled-item-button"]'
+      - blur: true
+    clip:
+      - '[data-testid="item-variant-card"]:has([data-testid="bundled-item-row"]) h2'
+      - '[data-testid="item-variant-card"]:has([data-testid="bundled-item-row"]) section:has([data-testid="add-bundled-item-button"])'
+    pad: {top: 16, right: 16, bottom: 16, left: 16}
+
+  # ok: Same crop as item-variant-with-bundled-item with an arrow from the right to the row's delete
+  # icon; the right padding shows a strip of page beyond the card. Re-run on the new data: still works.
+  - id: remove-bundled-item
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/remove_bundled_item.png
+    route: catalogue/items
+    store: GRY
+    filter: {codeOrName: MR-VAC10}
+    openFirstRow: true
+    region: content-part
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"] [data-testid="bundled-item-row"]'
+      - scrollTo: '[data-testid="add-bundled-item-button"]'
+      - blur: true
+    clip:
+      - '[data-testid="item-variant-card"]:has([data-testid="bundled-item-row"]) h2'
+      - '[data-testid="item-variant-card"]:has([data-testid="bundled-item-row"]) section:has([data-testid="add-bundled-item-button"])'
+    pad: {top: 16, right: 140, bottom: 16, left: 16}
+    annotate:
+      - type: arrow
+        to: '[data-testid="bundled-item-row"] [data-testid="bundled-item-delete-button"]'
+        from: right
+        length: 100
+
+  # ok: MR diluent 5ml card cropped from 'Bundle with' (disabled Add bundled item + caption) to 'Bundled
+  # on' (Measles Rubella Vaccine - MR 10-dose vial, 1). The old image also showed the page header and
+  # tabs; the whole card no longer fits under the sticky header. Re-run on the new data: still works.
+  - id: item-variant-is-bundled
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/item_variant_is_bundled.png
+    route: catalogue/items
+    store: GRY
+    filter: {codeOrName: MR-DIL05}
+    openFirstRow: true
+    region: content-part
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"] [data-testid="bundled-on-row"]'
+      - scrollTo: '[data-testid="bundled-on-row"]'
+      - blur: true
+    clip:
+      # The whole card is taller than the scroll area under the sticky
+      # header, so crop from "Bundle with" down to "Bundled on".
+      - '[data-testid="item-variant-card"]:has([data-testid="bundled-on-row"]) section:has([data-testid="add-bundled-item-button"])'
+      - '[data-testid="item-variant-card"]:has([data-testid="bundled-on-row"]) section:has([data-testid="bundled-on-row"])'
+    pad: {top: 16, right: 16, bottom: 16, left: 16}
+
+  # ok: Same treatment as cat-gotoitems: Catalogue group of the drawer, page hidden, arrow at Master
+  # Lists.
+  - id: cat-gotoml
+    tags: [catalogue]
+    file: content/docs/catalogue/master lists/images-en/cat_gotoml.png
+    route: catalogue/master-lists
+    store: GRY
+    region: nav-part
+    clip: 'li:has(> [data-testid="nav-catalogue"])'
+    pad: {top: 12, right: 100, bottom: 12, left: 12}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+      - networkIdle: true
+      - hide: ['[data-testid="coldchain-notification-breach"]', '[data-testid="drawer-toggle"]', 'div[class^="_page_"]']
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-catalogue/master-lists"]'
+        from: right
+        length: 80
+
+  # partial: Three realistic lists shown with the new Items count column and Export CSV split button;
+  # three Zz E2E lists are hidden by row, so the toolbar still reads 6 rows. Remove the e2e lists from
+  # the data or accept the count.
+  - id: cat-mllist
+    tags: [catalogue]
+    file: content/docs/catalogue/master lists/images-en/cat_mllist.png
+    route: catalogue/master-lists
+    store: GRY
+    region: content
+    hide: '[data-testid="table-row"]:has-text("Zz E2E")'
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+      - networkIdle: true
+      - hide: ['[data-testid="coldchain-notification-breach"]', '[data-testid="drawer-toggle"]']
+
+  # ok: The master-list detail screen has been retired: tapping a list now opens the Items list filtered
+  # to that master list (District Store, 44 rows). Captured that, with the icon rail as in the old
+  # image; docs text needs rewording.
+  - id: cat-mldetail
+    tags: [catalogue]
+    file: content/docs/catalogue/master lists/images-en/cat_mldetail.png
+    route: catalogue/master-lists
+    store: GRY
+    region: full
+    filter: {name: {equalTo: District Store}}
+    openFirstRow: true
+    hide: '[data-testid^="header-cf-"], [data-testid^="cell-cf-"]'
+    steps:
+      - click: '[data-testid="drawer-toggle"]'
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+      - networkIdle: true
+      - hide: ['[data-testid="coldchain-notification-breach"]', '[data-testid="drawer-toggle"]']
+      - hover: 'nav[class^="_breadcrumb_"]'
+
+  # partial: DPT 10-dose vial card (3 packaging levels, 0.0021 / 0.0026 / 0.0031 L) with a box round
+  # Packaging; second DPT card hidden so the table is not truncated. Partial only because the old image
+  # used a spotlight (no such annotation, box used). DPT kept over BCG because it has
+  # primary/secondary/tertiary levels; the GAPS alt text names BCG, so change the alt text or switch to
+  # BCG-VAC20 (2 levels).
+  - id: item-variant-volume
+    tags: [catalogue]
+    file: content/docs/coldchain/gaps/images/item_variant_volume.png
+    route: catalogue/items
+    store: GRY
+    filter: {codeOrName: '07_9898'}
+    openFirstRow: true
+    region: content-part
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"] [data-testid="item-variant-packaging-row"]'
+      # Two variant cards sit side by side and the packaging table overflows
+      # the narrow card; hide the 20-dose card so the 10-dose one is full width.
+      - hide: '[data-testid="item-variant-card"] >> nth=1'
+      - blur: true
+    clip:
+      - '[data-testid="item-variant-card"] >> nth=0 >> h2'
+      - '[data-testid="item-variant-card"] >> nth=0 >> section:has([data-testid="item-variant-packaging-row"])'
+    pad: {top: 16, right: 16, bottom: 16, left: 16}
+    annotate:
+      - type: box
+        around: '[data-testid="item-variant-card"] >> nth=0 >> section:has([data-testid="item-variant-packaging-row"])'
+
+  # partial: MR 10-dose vial card with a box round 'Bundle with' (diluent ratio 1), realistic volumes.
+  # Partial only because the old image used a spotlight; box used instead. GAPS alt text names BCG; MR
+  # kept because it is the only bundled vaccine.
+  - id: item-variant-bundled-item
+    tags: [catalogue]
+    file: content/docs/coldchain/gaps/images/item_variant_bundled_item.png
+    route: catalogue/items
+    store: GRY
+    filter: {codeOrName: MR-VAC10}
+    openFirstRow: true
+    region: content-part
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"] [data-testid="bundled-item-row"]'
+      - scrollTo: '[data-testid="add-bundled-item-button"]'
+      - blur: true
+    clip:
+      - '[data-testid="item-variant-card"]:has([data-testid="bundled-item-row"]) h2'
+      - '[data-testid="item-variant-card"]:has([data-testid="bundled-item-row"]) section:has([data-testid="add-bundled-item-button"])'
+    pad: {top: 16, right: 16, bottom: 16, left: 16}
+    annotate:
+      - type: box
+        around: '[data-testid="item-variant-card"]:has([data-testid="bundled-item-row"]) section:has([data-testid="bundled-item-row"])'
+
+  # ok: Are you sure? / This will permanently delete this item variant, captured and left open (not
+  # confirmed). Confirm button is now Delete (red), not OK.
+  - id: item-variant-confirm-delete
+    file: content/docs/catalogue/items/images-en/item_variant_confirm_delete.png
+    route: catalogue/items
+    filter: {codeOrName: '07_9898'}
+    openFirstRow: true
+    region: modal
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"]'
+      - click: '[data-testid="item-variant-card"]:has-text("DPT 10-dose vial") [data-testid="item-variant-delete-button"]'
+      - waitFor: '[data-testid="confirmation-modal"]'
+      - blur: true
+    store: GRY
+    tags: [catalogue]
+  # ok: BCG Vaccine (BCG-VAC20) 20-dose ampoule card's empty 'Bundle with' section. The single card is
+  # full width, so the capture is 864px wide; the button is full-width primary and the empty state is
+  # taller than in the old image.
+  - id: add-bundled-item
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/add_bundled_item.png
+    route: catalogue/items
+    store: GRY
+    filter: {codeOrName: BCG-VAC20}
+    openFirstRow: true
+    region: content-part
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"] [data-testid="add-bundled-item-button"]'
+      - scrollTo: '[data-testid="item-variant-card"] section:has([data-testid="add-bundled-item-button"]) + section'
+      - blur: true
+    clip: '[data-testid="item-variant-card"] section:has([data-testid="add-bundled-item-button"])'
+    pad: {top: 16, right: 16, bottom: 16, left: 16}
+
+  # ok: Bundle with dialog from the BCG 20-dose ampoule card; the item list opens on arrival and is
+  # wider than the dialog, so the crop is dialog plus list (a little dimmed page shows at the sides and
+  # the list covers the Cancel/Save footer). Reviewer: check the side bleed is acceptable.
+  - id: add-bundled-item-select-item
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/add_bundled_item_select_item.png
+    route: catalogue/items
+    store: GRY
+    filter: {codeOrName: BCG-VAC20}
+    openFirstRow: true
+    region: modal-part
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"] [data-testid="add-bundled-item-button"]'
+      - click: '[data-testid="add-bundled-item-button"]'
+      - waitFor: '[data-testid="bundled-item-modal"] [data-testid="item-search-input"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+    # The item list opens with the dialog and is wider than it: crop to both.
+    clip: ['dialog[open]', '[role="listbox"]']
+    pad: {top: 0, right: 8, bottom: 8, left: 8}
+
+  # ok: BCG card: Item BCG-DIL01 Sterile diluent for BCG vaccine 1ml, Variant BCG diluent 1ml, Ratio 1,
+  # Cancel/Save; left unsaved (the browser closes without saving).
+  - id: add-bundled-item-modal
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/add_bundled_item_modal.png
+    route: catalogue/items
+    store: GRY
+    filter: {codeOrName: BCG-VAC20}
+    openFirstRow: true
+    region: modal
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"] [data-testid="add-bundled-item-button"]'
+      - click: '[data-testid="add-bundled-item-button"]'
+      - waitFor: '[data-testid="bundled-item-modal"] [data-testid="item-search-input"]'
+      - fill: {selector: '[data-testid="bundled-item-modal"] [data-testid="item-search-input"]', text: 'BCG-DIL01'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("BCG-DIL01"))'
+      - click: '[data-testid="bundled-item-variant-input"]'
+      - click: '[role="option"]:has-text("BCG diluent 1ml")'
+      - fill: {selector: '[data-testid="bundled-item-ratio-input"]', text: '1'}
+      - blur: true
+
+  # ok: Confirmation opened and left unconfirmed. Confirm button is now 'Delete' (red), not 'OK'. Re-run
+  # on the new data: still works.
+  - id: confirm-remove-from-bundle
+    tags: [catalogue]
+    file: content/docs/catalogue/items/images-en/confirm_remove_from_bundle.png
+    route: catalogue/items
+    store: GRY
+    filter: {codeOrName: MR-VAC10}
+    openFirstRow: true
+    region: modal
+    steps:
+      - click: '[data-testid="tab-variants"]'
+      - waitFor: '[data-testid="item-variant-card"] [data-testid="bundled-item-row"]'
+      - click: '[data-testid="bundled-item-row"] [data-testid="bundled-item-delete-button"]'
+      - waitFor: 'dialog[open]'
+      - blur: true
