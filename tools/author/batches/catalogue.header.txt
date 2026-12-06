@@ -1,0 +1,15 @@
+Catalogue screenshots (items, master lists, assets, plus two item variant shots on the cold chain
+GAPS page) for the new (Solid) web client.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/catalogue.md) and reviewed against
+the old images, 2026-12-06. The comment above each shot is its review status and note.
+
+These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+reference data plus tools/overlay.json, then tools/seed-docs.mjs), not the demo server: store GRY,
+on a central server. The syringe, safety box, MR and BCG vaccine and diluent items and the
+Immunisation supplies master list come from the overlay; the item variants with packaging, the MR
+bundle, the ancillary links and the vaccine stock from the seed.
+
+Known partials: item-ledger and assets-page are wider than the 1440px viewport (no per-shot
+viewport yet); cat-mllist hides the e2e test lists, so its row count says 7; the two GAPS shots
+use a box where the old images used a spotlight.

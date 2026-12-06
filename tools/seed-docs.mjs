@@ -1064,3 +1064,103 @@ for (const sl of DOCS_STOCK) {
   }
   console.log(`made  stock line ${sl.item} ${sl.batch} (${sl.packs} x ${sl.packSize}${sl.repack ? ', repacked' : ''}${sl.vvmChanges ? ', VVM history' : ''})`);
 }
+
+// ---------------------------------------------------------------------------
+// Catalogue: item variants with packaging, a vaccine-diluent bundle and
+// ancillary supplies. Central data, so the API calls go through
+// `centralServer` (the docs stack runs as a central server). The items
+// themselves (syringe, safety box, MR vaccine and diluent) come from the
+// overlay. Fixed ids, so every call is an idempotent upsert.
+
+const CEREUS = '02FA57103C9E4AB78B4CA3C849AF5ACF';
+const ASPEN = 'C157BDE3DA6D43F78B52FD521149DE4F';
+const COOL_ROOM = '84AA2B7A18694A2AB1E84DCABAD19617';
+const packaging = (id, sizes) =>
+  sizes.map(([name, packSize, volumePerUnit], i) => ({ id: `${id}_pack_${i + 1}`, name, packagingLevel: i + 1, packSize, volumePerUnit }));
+// Volume per unit is in litres (a 10-dose vial is about 2 cm³ per dose).
+const VARIANTS = [
+  { id: 'docs_variant_dpt_10', item: '07_9898', name: 'DPT 10-dose vial', manufacturerId: CEREUS, locationTypeId: COOL_ROOM, vvmType: 'VVM14',
+    packaging: [['Vial', 1, 0.0021], ['Box', 10, 0.0026], ['Carton', 500, 0.0031]] },
+  { id: 'docs_variant_dpt_20', item: '07_9898', name: 'DPT 20-dose vial', manufacturerId: ASPEN, locationTypeId: COOL_ROOM, vvmType: 'VVM7',
+    packaging: [['Vial', 1, 0.0016], ['Box', 20, 0.002]] },
+  { id: 'docs_variant_mr_10', item: 'MR-VAC10', name: 'MR 10-dose vial', manufacturerId: CEREUS, locationTypeId: COOL_ROOM, vvmType: 'VVM30',
+    packaging: [['Vial', 1, 0.0025], ['Box', 50, 0.003]] },
+  { id: 'docs_variant_mr_dil', item: 'MR-DIL05', name: 'MR diluent 5ml', manufacturerId: CEREUS,
+    packaging: [['Ampoule', 1, 0.0058], ['Box', 50, 0.0064]] },
+  // Unbundled, for the add-bundled-item window (BCG vaccine + its diluent).
+  { id: 'docs_variant_bcg_20', item: 'BCG-VAC20', name: 'BCG 20-dose ampoule', manufacturerId: CEREUS, locationTypeId: COOL_ROOM, vvmType: 'VVM30',
+    packaging: [['Ampoule', 1, 0.0012], ['Box', 10, 0.0019]] },
+  { id: 'docs_variant_bcg_dil', item: 'BCG-DIL01', name: 'BCG diluent 1ml', manufacturerId: CEREUS,
+    packaging: [['Ampoule', 1, 0.0021], ['Box', 10, 0.0027]] },
+];
+for (const v of VARIANTS) {
+  const r = await gql(
+    `mutation($s: String!, $i: UpsertItemVariantInput!) { centralServer { itemVariant { upsertItemVariant(storeId: $s, input: $i) { __typename ... on UpsertItemVariantError { error { description } } } } } }`,
+    {
+      s: storeId,
+      i: {
+        id: v.id, itemId: await itemId(v.item), name: v.name,
+        manufacturerId: { value: v.manufacturerId }, locationTypeId: { value: v.locationTypeId ?? null }, vvmType: { value: v.vvmType ?? null },
+        packagingVariants: packaging(v.id, v.packaging),
+      },
+    }
+  );
+  ok(r.centralServer.itemVariant.upsertItemVariant, 'ItemVariantNode', `variant ${v.name}`);
+}
+console.log(`made  ${VARIANTS.length} item variants with packaging`);
+
+// The diluent travels with the vaccine: 1 ampoule of diluent per vial.
+{
+  const r = await gql(
+    `mutation($s: String!, $i: UpsertBundledItemInput!) { centralServer { bundledItem { upsertBundledItem(storeId: $s, input: $i) { __typename ... on UpsertBundledItemError { error { description } } } } } }`,
+    { s: storeId, i: { id: 'docs_bundle_mr_dil', principalItemVariantId: 'docs_variant_mr_10', bundledItemVariantId: 'docs_variant_mr_dil', ratio: 1 } }
+  );
+  ok(r.centralServer.bundledItem.upsertBundledItem, 'BundledItemNode', 'bundle MR diluent');
+  console.log('made  bundle MR 10-dose vial + MR diluent 5ml');
+}
+
+// Ancillary supplies, as in the docs' example: 1.1 syringes per dose (10%
+// wastage), one safety box per 100.
+const ANCILLARY = [
+  { id: 'docs_anc_dpt_syringe', item: '07_9898', ancillary: 'SYR-AD05', itemQuantity: 1, ancillaryQuantity: 1.1 },
+  { id: 'docs_anc_dpt_box', item: '07_9898', ancillary: 'SAFE-BOX5', itemQuantity: 100, ancillaryQuantity: 1 },
+  { id: 'docs_anc_mr_syringe', item: 'MR-VAC10', ancillary: 'SYR-AD05', itemQuantity: 1, ancillaryQuantity: 1.1 },
+];
+for (const a of ANCILLARY) {
+  const r = await gql(
+    `mutation($s: String!, $i: UpsertAncillaryItemInput!) { centralServer { ancillaryItem { upsertAncillaryItem(storeId: $s, input: $i) { __typename ... on UpsertAncillaryItemError { error { __typename description } } } } } }`,
+    { s: storeId, i: { id: a.id, itemId: await itemId(a.item), ancillaryItemId: await itemId(a.ancillary), itemQuantity: a.itemQuantity, ancillaryQuantity: a.ancillaryQuantity } }
+  );
+  ok(r.centralServer.ancillaryItem.upsertAncillaryItem, 'AncillaryItemNode', `ancillary ${a.id}`);
+}
+console.log(`made  ${ANCILLARY.length} ancillary supply links`);
+
+// Stock of the MR and BCG vaccines and the MR diluent at GRY: the items list shows items
+// that are visible (on a master list) or in stock, and these three are on no
+// master list (see the overlay). Upserts update the variants on a rerun;
+// stock lines are skipped by batch.
+const CATALOGUE_STOCK = [
+  { item: 'MR-VAC10', batch: 'MR2609', packs: 30, packSize: 1, variant: 'docs_variant_mr_10' },
+  { item: 'MR-DIL05', batch: 'MRD2609', packs: 30, packSize: 1, variant: 'docs_variant_mr_dil' },
+  { item: 'BCG-VAC20', batch: 'BCG2610', packs: 20, packSize: 1, variant: 'docs_variant_bcg_20' },
+];
+const haveStock = new Set(
+  (await gql(`query($s: String!) { stockLines(storeId: $s, page: { first: 1000 }) { ... on StockLineConnector { nodes { batch } } } }`, { s: storeId }))
+    .stockLines.nodes.map((n) => n.batch)
+);
+for (const sl of CATALOGUE_STOCK) {
+  if (haveStock.has(sl.batch)) { console.log(`skip  stock line ${sl.item} ${sl.batch}`); continue; }
+  const r = await gql(
+    `mutation($s: String!, $i: InsertStockLineInput!) { insertStockLine(storeId: $s, input: $i) { __typename ... on InsertStockLineError { error { description } } } }`,
+    {
+      s: storeId,
+      i: {
+        id: crypto.randomUUID(), itemId: await itemId(sl.item), batch: sl.batch, numberOfPacks: sl.packs, packSize: sl.packSize,
+        costPricePerPack: 0, sellPricePerPack: 0, expiryDate: monthsFromNow(21), onHold: false,
+        location: { value: locationId('COOL-01') }, reasonOptionId: positiveReason, itemVariantId: sl.variant,
+      },
+    }
+  );
+  ok(r.insertStockLine, 'StockLineNode', `stock line ${sl.batch}`);
+  console.log(`made  stock line ${sl.item} ${sl.batch}`);
+}
