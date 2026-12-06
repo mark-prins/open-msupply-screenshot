@@ -326,6 +326,177 @@
         "master_list_id": "docs_ml_immunisation",
         "price_per_unit": 0.0
       }
+    },
+    {
+      "why": "Two non-store customers of GRY with realistic names, for the manual customer requisitions and customer returns (the e2e customers are named E2E Facility Customer and E2E On-Hold Customer).",
+      "table_name": "name",
+      "record_id": "docs_cust_stluke",
+      "data": {
+        "id": "docs_cust_stluke",
+        "code": "SLMC",
+        "name": "St Luke's Mission Clinic",
+        "address1": null,
+        "address2": null,
+        "charge_code": null,
+        "comment": null,
+        "country": null,
+        "created_datetime": "2025-01-17T00:00:00",
+        "currency_id": "8009D512AC0E4FD78625E3C8273B0171",
+        "custom_data_string": null,
+        "date_of_birth": null,
+        "date_of_death": null,
+        "deleted_datetime": null,
+        "email": null,
+        "first_name": null,
+        "freight_factor": 1.0,
+        "gender": null,
+        "hsh_code": null,
+        "hsh_name": null,
+        "is_customer": true,
+        "is_deceased": false,
+        "is_donor": false,
+        "is_manufacturer": false,
+        "is_supplier": false,
+        "last_name": null,
+        "margin": 0.0,
+        "national_health_number": null,
+        "next_of_kin_id": null,
+        "next_of_kin_name": null,
+        "on_hold": false,
+        "phone": null,
+        "supplying_store_id": null,
+        "type": "FACILITY",
+        "website": null
+      }
+    },
+    {
+      "why": "As above.",
+      "table_name": "name",
+      "record_id": "docs_cust_riverside",
+      "data": {
+        "id": "docs_cust_riverside",
+        "code": "RCC",
+        "name": "Riverside Community Clinic",
+        "address1": null,
+        "address2": null,
+        "charge_code": null,
+        "comment": null,
+        "country": null,
+        "created_datetime": "2025-01-17T00:00:00",
+        "currency_id": "8009D512AC0E4FD78625E3C8273B0171",
+        "custom_data_string": null,
+        "date_of_birth": null,
+        "date_of_death": null,
+        "deleted_datetime": null,
+        "email": null,
+        "first_name": null,
+        "freight_factor": 1.0,
+        "gender": null,
+        "hsh_code": null,
+        "hsh_name": null,
+        "is_customer": true,
+        "is_deceased": false,
+        "is_donor": false,
+        "is_manufacturer": false,
+        "is_supplier": false,
+        "last_name": null,
+        "margin": 0.0,
+        "national_health_number": null,
+        "next_of_kin_id": null,
+        "next_of_kin_name": null,
+        "on_hold": false,
+        "phone": null,
+        "supplying_store_id": null,
+        "type": "FACILITY",
+        "website": null
+      }
+    },
+    {
+      "why": "Joins St Luke's to GRY as a customer.",
+      "table_name": "name_store_join",
+      "record_id": "docs_cust_stluke_gry_nsj",
+      "store_id": "80004C94067A4CE5A34FC343EB1B4306",
+      "data": {
+        "id": "docs_cust_stluke_gry_nsj",
+        "name_id": "docs_cust_stluke",
+        "name_is_customer": true,
+        "name_is_supplier": false,
+        "store_id": "80004C94067A4CE5A34FC343EB1B4306"
+      }
+    },
+    {
+      "why": "Joins Riverside to GRY as a customer.",
+      "table_name": "name_store_join",
+      "record_id": "docs_cust_riverside_gry_nsj",
+      "store_id": "80004C94067A4CE5A34FC343EB1B4306",
+      "data": {
+        "id": "docs_cust_riverside_gry_nsj",
+        "name_id": "docs_cust_riverside",
+        "name_is_customer": true,
+        "name_is_supplier": false,
+        "store_id": "80004C94067A4CE5A34FC343EB1B4306"
+      }
+    },
+    {
+      "why": "GRY as a supplier of SLY (Slytherin Health Centre has no suppliers in the e2e data), so the seed can send a request requisition and a supplier return from SLY to GRY: the transfers become a customer requisition and an automatic customer return at GRY.",
+      "table_name": "name_store_join",
+      "record_id": "docs_gry_supplier_sly_nsj",
+      "store_id": "3934979D64934D12A1757BA65F07931D",
+      "data": {
+        "id": "docs_gry_supplier_sly_nsj",
+        "name_id": "6582C406F549451DABDBFE141B34F766",
+        "name_is_customer": false,
+        "name_is_supplier": true,
+        "store_id": "3934979D64934D12A1757BA65F07931D"
+      }
+    },
+    {
+      "why": "Return reasons for the customer return lines, alongside the e2e \"Damaged in transit\" and \"Expired on arrival\".",
+      "table_name": "reason_option",
+      "record_id": "docs_return_wrong_item",
+      "data": {
+        "id": "docs_return_wrong_item",
+        "is_active": true,
+        "reason": "Wrong item supplied",
+        "type": "ReturnReason"
+      }
+    },
+    {
+      "why": "As above.",
+      "table_name": "reason_option",
+      "record_id": "docs_return_oversupplied",
+      "data": {
+        "id": "docs_return_oversupplied",
+        "is_active": true,
+        "reason": "Over-supplied",
+        "type": "ReturnReason"
+      }
+    },
+    {
+      "why": "Admin can send supplier returns from SLY (the e2e data gives Admin only requisition and outbound permissions there), so the seed can ship a return from SLY that arrives at GRY as an automatic customer return.",
+      "table_name": "user_permission",
+      "record_id": "docs_perm_admin_sly_SupplierReturnQuery",
+      "store_id": "3934979D64934D12A1757BA65F07931D",
+      "data": {
+        "id": "docs_perm_admin_sly_SupplierReturnQuery",
+        "user_id": "0763E2E3053D4C478E1E6B6B03FEC207",
+        "store_id": "3934979D64934D12A1757BA65F07931D",
+        "permission": "SupplierReturnQuery",
+        "context_id": null
+      }
+    },
+    {
+      "why": "As above.",
+      "table_name": "user_permission",
+      "record_id": "docs_perm_admin_sly_SupplierReturnMutate",
+      "store_id": "3934979D64934D12A1757BA65F07931D",
+      "data": {
+        "id": "docs_perm_admin_sly_SupplierReturnMutate",
+        "user_id": "0763E2E3053D4C478E1E6B6B03FEC207",
+        "store_id": "3934979D64934D12A1757BA65F07931D",
+        "permission": "SupplierReturnMutate",
+        "context_id": null
+      }
     }
   ],
   "patch": [
