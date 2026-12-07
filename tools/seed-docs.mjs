@@ -17,6 +17,9 @@
  *
  * Outbound shipments (docs-lines, docs-picked, docs-master-list), patients
  * DOCS-PAT-01..04, prescriptions (docs-rx-*) and inbound shipments (docs-in-*).
+ * Programs (last section): patients DOCS-PAT-05..08 with enrolments, encounters
+ * and contact traces at ENC; vaccine courses and the vaccination card patients
+ * DOCS-PAT-09..10 at EVAX.
  */
 
 const BASE = process.env.OMS_URL;
@@ -1780,3 +1783,296 @@ const SUPPLIER_RETURNS = [
     console.log(`made  R&R form at FEAT: ${f.program}, ${period.name}, ${f.finalise ? 'Finalised' : 'Draft'}`);
   }
 }
+
+// ===========================================================================
+// Programs: patient programs, encounters and contact tracing at ENC, the
+// vaccination card at EVAX. The e2e datafile holds the nouns (README rows for
+// ENC and EVAX): the clinics (dispensaries with the program module on), the
+// programs with their enrolment and encounter registries on the permissive
+// `e2e_schema_imm_open` schema, and Admin's document permissions in their
+// contexts. This makes the verbs, as the e2e helpers do (frontend/e2e/helpers/
+// encounters.ts, vaccinationCard.ts), with realistic names. Patients carry
+// DOCS-PAT-05..11 codes; enrolments a docs program enrolment id (HIV-0142 ...) and a status log;
+// an encounter is found by its patient, type and status.
+//
+// Programs sync from legacy mSupply, so no API renames them: tools/overlay.json
+// patches the names shown (HIV Care, Family Planning, Routine Immunisation, the
+// stores Riverside Clinic (ENC) and Hillside Health Centre (EVAX)). Everything
+// here keys on ids, codes and document types, never on those names.
+{
+  const ENC = 'e2e_enc_store';
+  const EVAX = await storeIdFor('EVAX');
+  if (!EVAX) throw new Error('no store EVAX');
+  const SCHEMA = 'e2e_schema_imm_open';
+  const daysAgoIso = (d) => new Date(Date.now() - d * 86_400_000).toISOString();
+  const localDay = (offset) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  const patientAt = async (sid, p) => {
+    const found = (await gql(`query($s: String!, $c: String!) { patients(storeId: $s, filter: { code: { equalTo: $c } }) { ... on PatientConnector { nodes { id } } } }`, { s: sid, c: p.code })).patients.nodes[0];
+    if (found) { console.log(`skip  patient ${p.code} exists`); return found.id; }
+    const id = crypto.randomUUID();
+    const r = await gql(`mutation($s: String!, $i: InsertPatientInput!) { insertPatient(storeId: $s, input: $i) { __typename } }`, { s: sid, i: { id, ...p } });
+    if (r.insertPatient.__typename !== 'PatientNode') fail(r, `patient ${p.code}`);
+    console.log(`made  patient ${p.code} ${p.firstName} ${p.lastName}`);
+    return id;
+  };
+  const clinicianAt = async (sid, c) => {
+    const find = async () => (await gql(`query($s: String!) { clinicians(storeId: $s, page: { first: 1000 }) { ... on ClinicianConnector { nodes { id code } } } }`, { s: sid })).clinicians.nodes.find((x) => x.code === c.code)?.id;
+    const have = await find();
+    if (have) { console.log(`skip  clinician ${c.code} exists`); return have; }
+    const r = await gql(`mutation($s: String!, $i: InsertClinicianInput!) { insertClinician(storeId: $s, input: $i) { __typename } }`, { s: sid, i: { id: crypto.randomUUID(), ...c } });
+    const made = await find();
+    if (!made) fail(r, `clinician ${c.code}`);
+    console.log(`made  clinician ${c.code} ${c.firstName} ${c.lastName}`);
+    return made;
+  };
+  // Who the documents were entered by: the encounter's "Entered by" reads its
+  // data's createdBy, which the client fills with the logged-in user.
+  const me = (await gql(`{ me { ... on UserNode { userId username } } }`)).me;
+  const createdBy = { id: me.userId, username: me.username };
+  /** A record made before a field was added to its seed data gets the missing
+   * fields as a new document version (the update takes the current version
+   * as parent), so a rerun brings older stacks up to date. */
+  const missing = (have, data) => Object.fromEntries(Object.entries(data).filter(([k]) => !(k in (have ?? {}))));
+  const enrol = async (sid, patientId, type, data, label) => {
+    const have = (await gql(`query($s: String!, $p: String!, $t: String!) { programEnrolments(storeId: $s, filter: { patientId: { equalTo: $p }, type: { equalTo: $t } }) { ... on ProgramEnrolmentConnector { nodes { id document { id data } } } } }`, { s: sid, p: patientId, t: type })).programEnrolments.nodes[0];
+    if (have) {
+      const add = missing(have.document.data, data);
+      if (!Object.keys(add).length) { console.log(`skip  enrolment ${label} exists`); return have.id; }
+      const u = await gql(`mutation($s: String!, $i: UpdateProgramEnrolmentInput!) { updateProgramEnrolment(storeId: $s, input: $i) { __typename } }`,
+        { s: sid, i: { type, patientId, schemaId: SCHEMA, parent: have.document.id, data: { ...have.document.data, ...add } } });
+      ok(u.updateProgramEnrolment, 'ProgramEnrolmentNode', `update enrolment ${label}`);
+      console.log(`made  enrolment ${label}: added ${Object.keys(add).join(', ')}`);
+      return have.id;
+    }
+    const r = await gql(`mutation($s: String!, $i: InsertProgramEnrolmentInput!) { insertProgramEnrolment(storeId: $s, input: $i) { __typename ... on ProgramEnrolmentNode { id } } }`,
+      { s: sid, i: { type, patientId, schemaId: SCHEMA, data } });
+    ok(r.insertProgramEnrolment, 'ProgramEnrolmentNode', `enrolment ${label}`);
+    console.log(`made  enrolment ${label}`);
+    return r.insertProgramEnrolment.id;
+  };
+  /** One encounter per patient, type and status. */
+  const encounter = async (sid, patientId, type, status, data, label) => {
+    data = { createdBy, ...data };
+    const have = (await gql(`query($s: String!, $p: String!, $t: String!, $st: EncounterNodeStatus!) { encounters(storeId: $s, filter: { patientId: { equalTo: $p }, type: { equalTo: $t }, status: { equalTo: $st } }) { ... on EncounterConnector { nodes { id document { id data } } } } }`,
+      { s: sid, p: patientId, t: type, st: status })).encounters.nodes[0];
+    if (have) {
+      const add = missing(have.document.data, data);
+      if (!Object.keys(add).length) { console.log(`skip  encounter ${label} exists`); return have.id; }
+      const u = await gql(`mutation($s: String!, $i: UpdateEncounterInput!) { updateEncounter(storeId: $s, input: $i) { __typename } }`,
+        { s: sid, i: { type, schemaId: SCHEMA, parent: have.document.id, data: { ...have.document.data, ...add } } });
+      ok(u.updateEncounter, 'EncounterNode', `update encounter ${label}`);
+      console.log(`made  encounter ${label}: added ${Object.keys(add).join(', ')}`);
+      return have.id;
+    }
+    const r = await gql(`mutation($s: String!, $i: InsertEncounterInput!) { insertEncounter(storeId: $s, input: $i) { __typename ... on EncounterNode { id } } }`,
+      { s: sid, i: { type, patientId, schemaId: SCHEMA, data: { createdDatetime: new Date().toISOString(), status, ...data } } });
+    ok(r.insertEncounter, 'EncounterNode', `encounter ${label}`);
+    console.log(`made  encounter ${label}`);
+    return r.insertEncounter.id;
+  };
+
+  // --- ENC: HIV care and family planning ------------------------------------
+  const HIV = { enrolment: 'E2EEncHivEnrolment', encounter: 'E2EEncHivEncounter' };
+  const FP = { enrolment: 'E2EEncFpEnrolment', encounter: 'E2EEncFpEncounter' };
+  const GRACE = { code: 'DOCS-PAT-05', firstName: 'Grace', lastName: 'Mwangi', gender: 'FEMALE', dateOfBirth: '1988-07-09', phone: '0722 555 014' };
+  const grace = await patientAt(ENC, GRACE);
+  const samuel = await patientAt(ENC, { code: 'DOCS-PAT-06', firstName: 'Samuel', lastName: 'Banda', gender: 'MALE', dateOfBirth: '1979-02-17' });
+  await patientAt(ENC, { code: 'DOCS-PAT-07', firstName: 'Aroha', lastName: 'Ngata', gender: 'FEMALE', dateOfBirth: '1995-10-03' });
+  const peter = await patientAt(ENC, { code: 'DOCS-PAT-08', firstName: 'Peter', lastName: 'Mwangi', gender: 'MALE', dateOfBirth: '1986-05-22' });
+  const encClinician = await clinicianAt(ENC, { code: 'DOCS-CLIN-ENC', initials: 'JK', firstName: 'Joseph', lastName: 'Kariuki' });
+  // Two edits to Grace's details, so her Log tab has more than "Created". The
+  // update replaces every field, so each sends the whole patient.
+  {
+    const p = (await gql(`query($s: String!, $c: String!) { patients(storeId: $s, filter: { code: { equalTo: $c } }) { ... on PatientConnector { nodes { address1 } } } }`, { s: ENC, c: 'DOCS-PAT-05' })).patients.nodes[0];
+    if (p.address1) console.log('skip  patient DOCS-PAT-05 edits exist');
+    else {
+      for (const change of [{ phone: '0722 555 019' }, { phone: '0722 555 019', address1: '14 Kenyatta Road, Riverside' }]) {
+        const r = await gql(`mutation($s: String!, $i: UpdatePatientInput!) { updatePatient(storeId: $s, input: $i) { __typename } }`, { s: ENC, i: { id: grace, ...GRACE, ...change } });
+        if (r.updatePatient.__typename !== 'PatientNode') fail(r, 'edit DOCS-PAT-05');
+      }
+      console.log('made  patient DOCS-PAT-05 edits (phone, then address)');
+    }
+  }
+
+  await enrol(ENC, grace, HIV.enrolment, { enrolmentDatetime: daysAgoIso(400), status: 'ACTIVE', programEnrolmentId: 'HIV-0142', statusLog: [{ status: 'Active', datetime: daysAgoIso(400) }] }, 'DOCS-PAT-05 HIV Care (HIV-0142)');
+  await enrol(ENC, grace, FP.enrolment, { enrolmentDatetime: daysAgoIso(150), status: 'ACTIVE', programEnrolmentId: 'FP-0388', statusLog: [{ status: 'Active', datetime: daysAgoIso(150) }] }, 'DOCS-PAT-05 Family Planning (FP-0388)');
+  await enrol(ENC, samuel, HIV.enrolment, { enrolmentDatetime: daysAgoIso(900), status: 'ACTIVE', programEnrolmentId: 'HIV-0057', statusLog: [{ status: 'Transferred in', datetime: daysAgoIso(900) }, { status: 'Active', datetime: daysAgoIso(880), comment: 'Stable on first-line treatment' }] }, 'DOCS-PAT-06 HIV Care (HIV-0057)');
+  // The HIV visit's rules (registry e2e_enc_reg_E2EEncHivEncounter) turn this
+  // data into program events: a viral load test without a result is "Pending
+  // VL Results" on the encounter, counselling is "Counselling done" on the
+  // enrolment, and the end of supply schedules "Missed appointment" (then
+  // Early LTFU, LTFU) on the enrolment from 28 days ahead.
+  await encounter(ENC, grace, HIV.encounter, 'VISITED', {
+    startDatetime: daysAgoIso(28), endDatetime: daysAgoIso(28), clinician: { id: encClinician },
+    regimen: 'TDF/3TC/DTG', viralLoad: { tested: true }, counselling: true, endOfSupply: daysAgoIso(-28),
+  }, 'DOCS-PAT-05 HIV visit, Visited 28 days ago');
+  await encounter(ENC, grace, HIV.encounter, 'PENDING', { startDatetime: daysAgoIso(-28), clinician: { id: encClinician } }, 'DOCS-PAT-05 HIV visit, Pending in 28 days');
+  await encounter(ENC, samuel, HIV.encounter, 'VISITED', {
+    startDatetime: daysAgoIso(10), endDatetime: daysAgoIso(10), clinician: { id: encClinician },
+    regimen: 'TDF/3TC/EFV', viralLoad: { tested: true, result: 'Suppressed' },
+  }, 'DOCS-PAT-06 HIV visit, Visited 10 days ago');
+
+  // Contact tracing: no contact-trace registry in the datafile, so one is added
+  // in the HIV program's context (central data, fixed id; the docs stack is a
+  // central server). The new web client has no contact-tracing tab yet, so
+  // nothing shows these; they are for the API and a later tab.
+  const CT_TYPE = 'DocsHivContactTrace';
+  const reg = (await gql(`query($s: String!) { documentRegistries(storeId: $s, filter: { id: { equalTo: "docs_enc_reg_contact_trace" } }) { ... on DocumentRegistryConnector { nodes { id } } } }`, { s: ENC })).documentRegistries.nodes[0];
+  if (reg) console.log('skip  contact trace registry exists');
+  else {
+    const r = await gql(`mutation($i: InsertDocumentRegistryInput!) { insertDocumentRegistry(input: $i) { __typename } }`,
+      { i: { id: 'docs_enc_reg_contact_trace', documentType: CT_TYPE, contextId: 'e2e_enc_hiv', category: 'CONTACT_TRACE', name: 'HIV Contact Tracing', formSchemaId: SCHEMA } });
+    ok(r.insertDocumentRegistry, 'DocumentRegistryNode', 'contact trace registry');
+    console.log('made  contact trace registry HIV Contact Tracing (e2e_enc_hiv)');
+  }
+  const traces = (await gql(`query($s: String!, $p: String!) { contactTraces(storeId: $s, filter: { patientId: { equalTo: $p } }) { ... on ContactTraceConnector { nodes { contactTraceId } } } }`, { s: ENC, p: grace })).contactTraces.nodes.map((n) => n.contactTraceId);
+  for (const ct of [
+    { contactTraceId: 'CT-0142-1', contact: { id: peter, firstName: 'Peter', lastName: 'Mwangi', gender: 'MALE', relationship: 'Partner' }, label: 'linked to DOCS-PAT-08' },
+    { contactTraceId: 'CT-0142-2', contact: { firstName: 'Ruth', lastName: 'Achieng', gender: 'FEMALE', dateOfBirth: '1991-04-12', relationship: 'Sister' }, label: 'not linked to a patient' },
+  ]) {
+    if (traces.includes(ct.contactTraceId)) { console.log(`skip  contact trace ${ct.contactTraceId} exists`); continue; }
+    const r = await gql(`mutation($s: String!, $i: InsertContactTraceInput!) { insertContactTrace(storeId: $s, input: $i) { __typename } }`,
+      { s: ENC, i: { patientId: grace, type: CT_TYPE, schemaId: SCHEMA, data: { datetime: daysAgoIso(28), contactTraceId: ct.contactTraceId, contact: ct.contact, location: { storeId: ENC } } } });
+    ok(r.insertContactTrace, 'ContactTraceNode', `contact trace ${ct.contactTraceId}`);
+    console.log(`made  contact trace ${ct.contactTraceId} on DOCS-PAT-05 (${ct.label})`);
+  }
+
+  // --- EVAX: the vaccination card --------------------------------------------
+  // Courses of the `e2e_vax_card` program (installation-wide, fixed ids), as the
+  // vaccination card suite arranges them but with real names; BCG and Measles
+  // Rubella vaccines are the overlay's items, DPT the e2e data's. Each course
+  // targets a demographic (Manage > Indicators & demographics); DPT counts in
+  // GAPS calculations and has a wastage override at EVAX.
+  const PROGRAM = 'e2e_vax_card';
+  const demographics = (await gql(`query($s: String!) { demographicIndicators(storeId: $s) { ... on DemographicIndicatorConnector { nodes { id name baseYear basePopulation } } } }`, { s: EVAX })).demographicIndicators.nodes;
+  const general = demographics.find((d) => d.id === 'generalRow');
+  if (general && !general.basePopulation) {
+    const r = await gql(`mutation($i: UpdateDemographicIndicatorInput!) { centralServer { demographic { updateDemographicIndicator(input: $i) { __typename } } } }`, { i: { id: 'generalRow', basePopulation: 250000 } });
+    ok(r.centralServer.demographic.updateDemographicIndicator, 'DemographicIndicatorNode', 'General Population base population');
+    console.log('made  demographic General Population: base population 250,000');
+  }
+  for (const d of [
+    { id: 'docs-demo-newborns', name: 'Newborns', populationPercentage: 3.6 },
+    { id: 'docs-demo-under-1', name: 'Children under 1', populationPercentage: 3.4 },
+  ]) {
+    if (demographics.some((x) => x.id === d.id)) { console.log(`skip  demographic ${d.name} exists`); continue; }
+    const r = await gql(`mutation($i: InsertDemographicIndicatorInput!) { centralServer { demographic { insertDemographicIndicator(input: $i) { __typename } } } }`,
+      { i: { ...d, baseYear: general?.baseYear ?? new Date().getFullYear(), basePopulation: Math.round(250000 * d.populationPercentage / 100) } });
+    ok(r.centralServer.demographic.insertDemographicIndicator, 'DemographicIndicatorNode', `demographic ${d.name}`);
+    console.log(`made  demographic ${d.name} (${d.populationPercentage}%)`);
+  }
+  // An indicator's demographic is made with it, under its own id: courses
+  // take the demographic's, found by name.
+  const demographicIds = new Map((await gql(`query($s: String!) { demographics(storeId: $s) { ... on DemographicConnector { nodes { id name } } } }`, { s: EVAX })).demographics.nodes.map((d) => [d.name, d.id]));
+  const demographicId = (name) => demographicIds.get(name) ?? fail({ name }, 'no demographic');
+  const COURSES = [
+    { id: 'docs-vc-bcg', name: 'BCG', canSkipDose: false, demographicId: demographicId('Newborns'), items: ['docs_item_bcg_vaccine'], doses: [
+      { id: 'docs-vc-bcg-1', label: 'BCG', minAge: 0, maxAge: 1, minIntervalDays: 0, customAgeLabel: 'At birth' },
+    ] },
+    { id: 'docs-vc-dpt', name: 'DPT', canSkipDose: false, demographicId: demographicId('Children under 1'), useInGapsCalculations: true, items: ['7DD04E0B8C4B4418A99A728F359FF967'],
+      storeConfigs: [{ id: 'docs-vc-dpt-evax', storeId: EVAX, wastageRate: { value: 5 } }], doses: [
+      { id: 'docs-vc-dpt-1', label: 'DPT 1', minAge: 1.5, maxAge: 3, minIntervalDays: 28 },
+      { id: 'docs-vc-dpt-2', label: 'DPT 2', minAge: 2.5, maxAge: 4, minIntervalDays: 28 },
+      { id: 'docs-vc-dpt-3', label: 'DPT 3', minAge: 3.5, maxAge: 6, minIntervalDays: 0 },
+    ] },
+    { id: 'docs-vc-mr', name: 'Measles Rubella', canSkipDose: true, demographicId: demographicId('Children under 1'), items: ['docs_item_mr_vaccine'], doses: [
+      { id: 'docs-vc-mr-1', label: 'MR 1', minAge: 9, maxAge: 12, minIntervalDays: 180 },
+      { id: 'docs-vc-mr-2', label: 'MR 2', minAge: 15, maxAge: 18, minIntervalDays: 0 },
+    ] },
+  ];
+  for (const c of COURSES) {
+    const body = {
+      id: c.id, name: c.name, demographicId: c.demographicId, coverageRate: 90, wastageRate: 10, useInGapsCalculations: !!c.useInGapsCalculations,
+      canSkipDose: c.canSkipDose, storeConfigs: c.storeConfigs ?? [],
+      vaccineItems: c.items.map((itemId, i) => ({ id: `${c.id}-i${i + 1}`, itemId })),
+      doses: c.doses.map((d) => ({ customAgeLabel: '', ...d })),
+    };
+    const have = (await gql(`query($id: String!) { vaccineCourses(filter: { id: { equalTo: $id } }) { ... on VaccineCourseConnector { nodes { id demographicId useInGapsCalculations storeConfigs { storeId wastageRate } } } } }`, { id: c.id })).vaccineCourses.nodes[0];
+    if (have) {
+      const same = have.demographicId === body.demographicId && have.useInGapsCalculations === body.useInGapsCalculations
+        && (c.storeConfigs ?? []).every((sc) => have.storeConfigs.some((x) => x.storeId === sc.storeId && x.wastageRate === sc.wastageRate.value));
+      if (same) { console.log(`skip  vaccine course ${c.name} exists`); continue; }
+      const r = await gql(`mutation($s: String!, $i: UpdateVaccineCourseInput!) { centralServer { vaccineCourse { updateVaccineCourse(storeId: $s, input: $i) { __typename ... on UpdateVaccineCourseError { error { description } } } } } }`, { s: EVAX, i: body });
+      ok(r.centralServer.vaccineCourse.updateVaccineCourse, 'VaccineCourseNode', `update vaccine course ${c.name}`);
+      console.log(`made  vaccine course ${c.name}: demographic, GAPS and store settings updated`);
+      continue;
+    }
+    const r = await gql(`mutation($s: String!, $i: InsertVaccineCourseInput!) { centralServer { vaccineCourse { insertVaccineCourse(storeId: $s, input: $i) { __typename ... on InsertVaccineCourseError { error { description } } } } } }`,
+      { s: EVAX, i: { ...body, programId: PROGRAM } });
+    ok(r.centralServer.vaccineCourse.insertVaccineCourse, 'VaccineCourseNode', `vaccine course ${c.name}`);
+    console.log(`made  vaccine course ${c.name} (${c.doses.length} doses) in e2e_vax_card`);
+  }
+  const evaxClinician = await clinicianAt(EVAX, { code: 'DOCS-CLIN-EVAX', initials: 'FB', firstName: 'Fatima', lastName: 'Bello' });
+  // DPT batches the given doses are issued from (each issue is a prescription);
+  // two, so the dose editor's batch list offers a choice.
+  const DPT = '7DD04E0B8C4B4418A99A728F359FF967';
+  const dptLines = async () => (await gql(`query($s: String!, $i: String!) { stockLines(storeId: $s, filter: { itemId: { equalTo: $i } }) { ... on StockLineConnector { nodes { id batch } } } }`, { s: EVAX, i: DPT })).stockLines.nodes;
+  const dptBatch = {};
+  for (const b of [{ batch: 'DPT2611', packs: 20, expiry: 330 }, { batch: 'DPT2702', packs: 30, expiry: 450 }]) {
+    let line = (await dptLines()).find((l) => l.batch === b.batch);
+    if (line) console.log(`skip  stock line ${b.batch} at EVAX: exists`);
+    else {
+      const r = await gql(`mutation($s: String!, $i: InsertStockLineInput!) { insertStockLine(storeId: $s, input: $i) { __typename ... on InsertStockLineError { error { description } } } }`, {
+        s: EVAX,
+        i: { id: crypto.randomUUID(), itemId: DPT, batch: b.batch, packSize: 10, numberOfPacks: b.packs, expiryDate: localDay(b.expiry), costPricePerPack: 12, sellPricePerPack: 12, onHold: false, reasonOptionId: await reasonId('POSITIVE_INVENTORY_ADJUSTMENT') },
+      });
+      ok(r.insertStockLine, 'StockLineNode', `stock line ${b.batch} at EVAX`);
+      line = (await dptLines()).find((l) => l.batch === b.batch);
+      console.log(`made  stock line ${b.batch} at EVAX (${b.packs} x 10)`);
+    }
+    dptBatch[b.batch] = line.id;
+  }
+
+  // Amara (about 3 months old): BCG at birth elsewhere, DPT 1 given here from
+  // DPT2611, DPT 2 not given (out of stock); DPT 3 and Measles still to come.
+  // Her BCG is recorded here, then moved to GRY by tools/programs.sql (no
+  // mutation records a dose for another store), so the card shows it as
+  // recorded by another store.
+  // Noah (about 7 weeks old): enrolled, nothing recorded.
+  // Mateo (about 2 months old): only DPT 1, given today from DPT2702 - the
+  // latest dose of its course, so it can be edited, reverted and its
+  // transaction updated.
+  const CHILDREN = [
+    { patient: { code: 'DOCS-PAT-09', firstName: 'Amara', lastName: 'Diallo', gender: 'FEMALE', dateOfBirth: localDay(-100) }, enrolmentId: 'EPI-2025-0311', vaccinations: [
+      { dose: 'docs-vc-bcg-1', given: true, vaccinationDate: localDay(-99), facilityFreeText: 'Central District Hospital', comment: 'Given at birth before discharge' },
+      { dose: 'docs-vc-dpt-1', given: true, vaccinationDate: localDay(-54), facilityNameId: 'e2e_vax_store_name', clinicianId: evaxClinician, itemId: DPT, stockLineId: dptBatch.DPT2611, batch: 'DPT2611' },
+      { dose: 'docs-vc-dpt-2', given: false, vaccinationDate: localDay(-23), facilityNameId: 'e2e_vax_store_name', notGivenReason: 'OUT_OF_STOCK', comment: 'Asked to come back next week' },
+    ] },
+    { patient: { code: 'DOCS-PAT-10', firstName: 'Noah', lastName: 'Tuilagi', gender: 'MALE', dateOfBirth: localDay(-50) }, enrolmentId: 'EPI-2025-0347', vaccinations: [] },
+    { patient: { code: 'DOCS-PAT-11', firstName: 'Mateo', lastName: 'Fernandes', gender: 'MALE', dateOfBirth: localDay(-60) }, enrolmentId: 'EPI-2025-0352', vaccinations: [
+      { dose: 'docs-vc-dpt-1', given: true, vaccinationDate: localDay(0), facilityNameId: 'e2e_vax_store_name', clinicianId: evaxClinician, itemId: DPT, stockLineId: dptBatch.DPT2702, batch: 'DPT2702' },
+    ] },
+  ];
+  for (const ch of CHILDREN) {
+    const pid = await patientAt(EVAX, ch.patient);
+    const label = `${ch.patient.code} e2e_vax_card (${ch.enrolmentId})`;
+    const enrolmentId = await enrol(EVAX, pid, 'E2EVaxCardEnrolment', { enrolmentDatetime: daysAgoIso(1), status: 'ACTIVE', programEnrolmentId: ch.enrolmentId, statusLog: [{ status: 'Active', datetime: daysAgoIso(1) }] }, label);
+    const encounterId = await encounter(EVAX, pid, 'E2EVaxCardEncounter', 'PENDING', { startDatetime: new Date().toISOString(), clinician: { id: evaxClinician } }, `${ch.patient.code} vaccination visit, Pending today`);
+    const card = (await gql(`query($s: String!, $id: String!) { vaccinationCard(storeId: $s, programEnrolmentId: $id) { __typename ... on VaccinationCardNode { items { vaccineCourseDoseId vaccinationId } } } }`, { s: EVAX, id: enrolmentId })).vaccinationCard;
+    if (card.__typename !== 'VaccinationCardNode') fail(card, `vaccination card ${ch.patient.code}`);
+    for (const v of ch.vaccinations) {
+      const { dose, batch, ...rest } = v;
+      const existing = card.items.find((i) => i.vaccineCourseDoseId === dose)?.vaccinationId;
+      if (existing) {
+        // A facility added to the seed after the dose was recorded.
+        const rec = (await gql(`query($s: String!, $id: String!) { vaccination(storeId: $s, id: $id) { facilityNameId } }`, { s: EVAX, id: existing })).vaccination;
+        if (v.facilityNameId && rec?.facilityNameId !== v.facilityNameId) {
+          const u = await gql(`mutation($s: String!, $i: UpdateVaccinationInput!) { updateVaccination(storeId: $s, input: $i) { __typename } }`, { s: EVAX, i: { id: existing, facilityNameId: { value: v.facilityNameId } } });
+          ok(u.updateVaccination, 'VaccinationNode', `facility on ${dose} for ${ch.patient.code}`);
+          console.log(`made  vaccination ${dose} on ${ch.patient.code}: facility set to this store`);
+        } else console.log(`skip  vaccination ${dose} on ${ch.patient.code} exists`);
+        continue;
+      }
+      const r = await gql(`mutation($s: String!, $i: InsertVaccinationInput!) { insertVaccination(storeId: $s, input: $i) { __typename } }`,
+        { s: EVAX, i: { id: crypto.randomUUID(), encounterId, vaccineCourseDoseId: dose, ...rest } });
+      ok(r.insertVaccination, 'VaccinationNode', `vaccination ${dose} on ${ch.patient.code}`);
+      console.log(`made  vaccination ${dose} on ${ch.patient.code} (${v.given ? (batch ? `given here from ${batch}` : `given at ${v.facilityFreeText}`) : `not given, ${v.notGivenReason}`})`);
+    }
+  }
+}
+
