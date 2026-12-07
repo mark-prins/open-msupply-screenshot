@@ -9,14 +9,13 @@
 # See README "Local server".
 
 shots:
-
   # ok: Additional info section of the side panel on New shipment #45, with a box around the Picked date
   # field (the old image used a highlight band). Crops to the section only, not the surrounding page as
   # the old one did.
   - id: os-picked-date-field
     file: content/docs/distribution/outbound-shipments/backdating/images/os_picked_date_field.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 45}}
+    filter: { invoiceNumber: { equalTo: 45 } }
     openFirstRow: true
     region: panel-part
     clip: '[data-testid="panel-section-additional-info"]'
@@ -38,16 +37,15 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/backdating/images/os_picked_date_confirm.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-lines}}
+    filter: { theirReference: { equalTo: docs-lines } }
     openFirstRow: true
     store: GRY
     region: modal
-    scale: 2 # the old image was zoomed in on this control
     steps:
       - waitFor: '[data-testid="add-item-button"]'
       - openDetailPanel: true
       - waitFor: '[data-testid="picked-date-field"]'
-      - fill: {selector: '[data-testid="picked-date-field"]', text: '03/12/2026'}
+      - fill: { selector: '[data-testid="picked-date-field"]', text: '03/12/2026' }
       - press: Enter
       - waitFor: 'dialog[open]'
       - networkIdle: true
@@ -95,7 +93,11 @@ shots:
       - openRow: '[data-testid="cell-invoiceNumber"]:text-is("51")'
       - waitFor: '[data-testid="scan-status"]'
       - waitFor: '[data-testid="manual-scan-input"]'
-      - fill: {selector: '[data-testid="manual-scan-input"] input, input[data-testid="manual-scan-input"]', text: '467896543223'}
+      - fill:
+          {
+            selector: '[data-testid="manual-scan-input"] input, input[data-testid="manual-scan-input"]',
+            text: '467896543223',
+          }
       - press: Enter
       - waitFor: 'dialog[open]'
       - networkIdle: true
@@ -138,7 +140,7 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/delete-outbound-shipment.png
     route: distribution/outbound-shipment
-    filter: {status: {equalAny: [NEW]}} # only New shipments can be deleted
+    filter: { status: { equalAny: [NEW] } } # only New shipments can be deleted
     store: GRY
     region: full
     steps:
@@ -180,7 +182,11 @@ shots:
       - waitFor: '[data-testid="table-row"]'
       - click: '[data-testid="new-shipment-button"]'
       - waitFor: '[data-testid="customer-search-modal"]'
-      - fill: {selector: '[data-testid="customer-search-modal"] [data-testid="customer-search-input"]', text: 'E2E'}
+      - fill:
+          {
+            selector: '[data-testid="customer-search-modal"] [data-testid="customer-search-input"]',
+            text: 'E2E',
+          }
       - networkIdle: true
 
   # ok: Empty New shipment #51 (seeded) stands in for the just-created state, so nothing was created.
@@ -189,7 +195,7 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_created.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     store: GRY
     region: full
@@ -203,14 +209,13 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_change_customer.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     store: GRY
     region: modal-part
-    scale: 2 # the old image was zoomed in on this control
     # The field (with its label above it) and its open dropdown.
     clip: ['[data-testid="customer-search-input"]', '[role="listbox"]']
-    pad: {top: 36, right: 16, bottom: 12, left: 16}
+    pad: { top: 36, right: 16, bottom: 12, left: 16 }
     steps:
       - waitFor: '[data-testid="status-crumbs"]'
       - networkIdle: true
@@ -227,7 +232,7 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_change_foreign_currency.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-foreign-currency}}
+    filter: { theirReference: { equalTo: docs-foreign-currency } }
     openFirstRow: true
     store: FEAT
     region: modal
@@ -249,7 +254,7 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_change_exchange_rate.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-foreign-currency}}
+    filter: { theirReference: { equalTo: docs-foreign-currency } }
     openFirstRow: true
     store: FEAT
     region: modal
@@ -268,7 +273,7 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os-line-with-foreign-currency.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-foreign-currency}}
+    filter: { theirReference: { equalTo: docs-foreign-currency } }
     openFirstRow: true
     store: FEAT
     region: modal
@@ -301,7 +306,7 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_statussequence2.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-lines}}
+    filter: { theirReference: { equalTo: docs-lines } }
     openFirstRow: true
     store: GRY
     region: control
@@ -317,7 +322,7 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_statussequence3.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-picked}}
+    filter: { theirReference: { equalTo: docs-picked } }
     openFirstRow: true
     store: GRY
     region: control
@@ -332,7 +337,7 @@ shots:
   - id: os-statussequence-hover
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_statussequence_hover.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 55}}
+    filter: { invoiceNumber: { equalTo: 55 } }
     openFirstRow: true
     region: control
     clip: ['[data-testid="status-history"]', '[data-testid="status-crumbs"]']
@@ -352,7 +357,7 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_confirmbutton_skipstatuses.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-lines}}
+    filter: { theirReference: { equalTo: docs-lines } }
     openFirstRow: true
     store: GRY
     region: menu
@@ -369,7 +374,7 @@ shots:
   - id: additembutton
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/additembutton.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     region: content
     steps:
@@ -389,7 +394,7 @@ shots:
   - id: adding-an-item-all
     file: content/docs/images/adding-an-item-all.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     region: modal
     pad: 290 # the dialog is narrow; the captions sit on the backdrop to its right
@@ -421,21 +426,21 @@ shots:
     tags: [distribution]
     file: content/docs/images/adding-an-item-name.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     store: GRY
     region: modal
     # The caption runs right of the field, past the narrow dialog's edge;
     # only the right side needs room, and the line table's header behind the
     # backdrop is hidden so the caption sits on plain backdrop.
-    pad: {top: 8, right: 250, bottom: 8, left: 8}
+    pad: { top: 8, right: 250, bottom: 8, left: 8 }
     hide: 'thead:not(dialog thead)'
     steps:
       - waitFor: '[data-testid="add-item-button"]'
       - networkIdle: true
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: 'amox'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: 'amox' }
       - waitFor: '[role="option"] [data-testid="item-option-name"]'
       - networkIdle: true
     annotate:
@@ -452,18 +457,18 @@ shots:
     tags: [distribution]
     file: content/docs/images/adding-an-item-code.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     store: GRY
     region: modal
-    pad: {top: 8, right: 250, bottom: 8, left: 8}
+    pad: { top: 8, right: 250, bottom: 8, left: 8 }
     hide: 'thead:not(dialog thead)'
     steps:
       - waitFor: '[data-testid="add-item-button"]'
       - networkIdle: true
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: '03'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: '03' }
       - waitFor: '[role="option"] [data-testid="item-option-code"]'
       - networkIdle: true
     annotate:
@@ -479,7 +484,7 @@ shots:
   - id: additem-headers
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/additem_headers.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     region: modal-part
     clip: 'dialog[open] div[class*="_headerRow_"]'
@@ -489,7 +494,7 @@ shots:
       - networkIdle: true
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: '030453'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: '030453' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
@@ -502,10 +507,9 @@ shots:
   - id: os-issuequantityinunits
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_issuequantityinunits.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     region: control
-    scale: 2 # the old image was zoomed in on this control
     clip: 'dialog[open] div[class*="_issueGroup_"]'
     pad: 10
     steps:
@@ -513,7 +517,7 @@ shots:
       - networkIdle: true
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: '030453'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: '030453' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
@@ -527,7 +531,7 @@ shots:
   - id: os-additem-listofbatches
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_listofbatches.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     region: modal-part
     clip: 'dialog[open] div[class*="_batchGrid_"]'
@@ -536,7 +540,7 @@ shots:
       - networkIdle: true
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: '030453'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: '030453' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
@@ -546,7 +550,7 @@ shots:
       # harmless footer span later in DOM order.
       - click: 'dialog[open] [data-testid="table-view-toggle"][aria-pressed="true"], dialog[open] [data-testid="outbound-total-units"]'
       - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
-      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '50'}
+      - fill: { selector: '[data-testid="issue-quantity-input"]', text: '50' }
       - click: 'dialog[open] div[class*="_availableStat_"]' # move focus off the Issue field
       - networkIdle: true
     store: GRY
@@ -559,7 +563,7 @@ shots:
   - id: os-additem-listofbatches-with-doses
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_listofbatches_with_doses.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     region: modal-part
     clip: 'dialog[open] div[class*="_batchGrid_"]'
@@ -568,13 +572,13 @@ shots:
       - networkIdle: true
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_VAC'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_VAC' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_VAC"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
       - click: 'dialog[open] [data-testid="table-view-toggle"]'
       - waitFor: 'dialog[open] table [data-testid="cell-dosesPerUnit"]'
-      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '12'}
+      - fill: { selector: '[data-testid="issue-quantity-input"]', text: '12' }
       - blur: true
       - networkIdle: true
     store: GRY
@@ -586,17 +590,22 @@ shots:
   - id: os-edit-vvm-status
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_edit_vvm_status.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     region: modal-part
-    clip: ['dialog[open] [data-testid="table-row"]:has([data-testid="cell-batch"]:has-text("e2e-sa-vac-s1")) [data-testid="cell-vvmStatus"]', 'dialog[open] [data-testid="header-batch"]', '[role="listbox"]']
+    clip:
+      [
+        'dialog[open] [data-testid="table-row"]:has([data-testid="cell-batch"]:has-text("e2e-sa-vac-s1")) [data-testid="cell-vvmStatus"]',
+        'dialog[open] [data-testid="header-batch"]',
+        '[role="listbox"]',
+      ]
     pad: 16
     steps:
       - waitFor: '[data-testid="add-item-button"]'
       - networkIdle: true
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_VAC'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_VAC' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_VAC"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
@@ -604,7 +613,11 @@ shots:
       - waitFor: 'dialog[open] table [data-testid="cell-vvmStatus"]'
       - click: 'dialog[open] [data-testid="table-row"]:has([data-testid="cell-batch"]:has-text("e2e-sa-vac-s1")) [data-testid="cell-vvmStatus"] [role="combobox"]'
       - waitFor: '[role="listbox"] [role="option"]'
-      - hide: ['dialog[open] [data-testid="outbound-unallocated-units"]', 'dialog[open] [data-testid="outbound-total-units"]']
+      - hide:
+          [
+            'dialog[open] [data-testid="outbound-unallocated-units"]',
+            'dialog[open] [data-testid="outbound-total-units"]',
+          ]
     store: GRY
     tags: [distribution]
 
@@ -615,7 +628,7 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_issueunits.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     store: GRY
     region: modal
@@ -626,7 +639,7 @@ shots:
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
       # 201116 Bandage has an expired batch and an in-date one at GRY, so
       # FEFO skips the expired row, as the docs example describes.
-      - fill: {selector: '[data-testid="item-search-input"]', text: '201116'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: '201116' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("201116"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
@@ -634,7 +647,7 @@ shots:
       # show the table with its auto-allocate tick column.
       - click: 'dialog[open] [data-testid="table-view-toggle"]'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-canAllocate"]'
-      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '11'}
+      - fill: { selector: '[data-testid="issue-quantity-input"]', text: '11' }
       - networkIdle: true
       - blur: true
 
@@ -644,7 +657,7 @@ shots:
   - id: os-additem-issueunitsthreebatches
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_issueunitsthreebatches.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     region: modal
     steps:
@@ -652,13 +665,13 @@ shots:
       - networkIdle: true
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_MIX'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_MIX' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_MIX"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
       - click: 'dialog[open] [data-testid="table-view-toggle"]'
       - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
-      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '80'}
+      - fill: { selector: '[data-testid="issue-quantity-input"]', text: '80' }
       - blur: true
       - networkIdle: true
     store: GRY
@@ -669,18 +682,18 @@ shots:
   - id: os-warning-placeholder
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_warning_placeholder.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 45}}
+    filter: { invoiceNumber: { equalTo: 45 } }
     openFirstRow: true
     region: modal
     steps:
       - waitFor: '[data-testid="add-item-button"]'
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: '201116'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: '201116' }
       - waitFor: '[role="option"]'
       - click: '[role="option"]'
       - waitFor: 'dialog[open] [data-testid="issue-quantity-input"]'
-      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '150'}
+      - fill: { selector: '[data-testid="issue-quantity-input"]', text: '150' }
       - press: Tab
       - waitFor: '[data-testid="outbound-placeholder-notice"]'
       - waitFor: '[data-testid="outbound-skipped-stock-warning-expired"]'
@@ -693,7 +706,7 @@ shots:
   - id: os-warning-pack-sizes
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_warning_pack_sizes.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     region: modal
     steps:
@@ -701,14 +714,14 @@ shots:
       - networkIdle: true
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_PACK'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: 'ZZ_ALLOC_PACK' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("ZZ_ALLOC_PACK"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
       - click: 'dialog[open] [data-testid="table-view-toggle"]'
       - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
       # 2 units: the smallest pack is 4 (FEFO first), so it rounds up to 4.
-      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '2'}
+      - fill: { selector: '[data-testid="issue-quantity-input"]', text: '2' }
       - press: Tab
       - waitFor: '[data-testid="outbound-over-allocated-warning"]'
       - blur: true
@@ -722,7 +735,7 @@ shots:
   - id: os-warning-no-quantity
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_warning_no_quantity.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     region: modal-part
     # The zero-allocation confirmation sits in the dialog footer beside the
@@ -734,14 +747,14 @@ shots:
       - networkIdle: true
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: '850804' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
       # OK stays disabled until the line is dirty: type a quantity, then 0.
-      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '5'}
+      - fill: { selector: '[data-testid="issue-quantity-input"]', text: '5' }
       - press: Tab
-      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '0'}
+      - fill: { selector: '[data-testid="issue-quantity-input"]', text: '0' }
       - press: Tab
       - click: 'dialog[open] [data-testid="dialog-button-ok"]'
       - waitFor: 'dialog[open] div[class*="_bottom_"] [class*="_alert_"]'
@@ -754,17 +767,22 @@ shots:
   - id: os-additem-switchtopack-1
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_switchtopack_1.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     region: modal-part
-    clip: ['dialog[open] [data-testid="issue-quantity-input"]', 'dialog[open] [data-testid="allocate-in-select"]', '[role="listbox"]']
-    pad: {top: 48, right: 16, bottom: 16, left: 16}
+    clip:
+      [
+        'dialog[open] [data-testid="issue-quantity-input"]',
+        'dialog[open] [data-testid="allocate-in-select"]',
+        '[role="listbox"]',
+      ]
+    pad: { top: 48, right: 16, bottom: 16, left: 16 }
     steps:
       - waitFor: '[data-testid="add-item-button"]'
       - networkIdle: true
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: '850804' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
@@ -779,7 +797,7 @@ shots:
   - id: os-additem-switchtopack-2
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_switchtopack_2.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     region: modal
     steps:
@@ -787,7 +805,7 @@ shots:
       - networkIdle: true
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: '850804' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
@@ -807,18 +825,18 @@ shots:
   - id: os-issuepacks-1
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_issuepacks_1.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 45}}
+    filter: { invoiceNumber: { equalTo: 45 } }
     openFirstRow: true
     region: modal
     steps:
       - waitFor: '[data-testid="add-item-button"]'
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: '850804' }
       - waitFor: '[role="option"]'
       - click: '[role="option"]'
       - waitFor: 'dialog[open] [data-testid="issue-quantity-input"]'
-      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '20'}
+      - fill: { selector: '[data-testid="issue-quantity-input"]', text: '20' }
       - press: Tab
       - waitFor: 'dialog[open] [data-testid="table-row"]'
     store: GRY
@@ -829,21 +847,26 @@ shots:
   - id: os-issuepacks-2
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_issuepacks_2.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     store: GRY
     region: modal-part
-    clip: ['[role="listbox"]', '[data-testid="issue-quantity-input"]', '[data-testid="allocate-in-select"]']
-    pad: {top: 16, right: 24, bottom: 24, left: 380}
+    clip:
+      [
+        '[role="listbox"]',
+        '[data-testid="issue-quantity-input"]',
+        '[data-testid="allocate-in-select"]',
+      ]
+    pad: { top: 16, right: 24, bottom: 24, left: 380 }
     steps:
       - waitFor: '[data-testid="add-item-button"]'
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: '850804' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
-      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '20'}
+      - fill: { selector: '[data-testid="issue-quantity-input"]', text: '20' }
       - press: Tab
       - networkIdle: true
       - click: '[data-testid="allocate-in-select"]'
@@ -865,7 +888,7 @@ shots:
   - id: os-issuepacks-3
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_issuepacks_3.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 51}}
+    filter: { invoiceNumber: { equalTo: 51 } }
     openFirstRow: true
     store: GRY
     region: modal
@@ -873,13 +896,13 @@ shots:
       - waitFor: '[data-testid="add-item-button"]'
       - click: '[data-testid="add-item-button"]'
       - waitFor: 'dialog[open] [data-testid="item-search-input"]'
-      - fill: {selector: '[data-testid="item-search-input"]', text: '850804'}
+      - fill: { selector: '[data-testid="item-search-input"]', text: '850804' }
       - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("850804"))'
       - waitFor: 'dialog[open] [data-testid="table-row"] [data-testid="cell-batch"]'
       - networkIdle: true
       - click: 'dialog[open] [data-testid="table-view-toggle"]'
       - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
-      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '24'}
+      - fill: { selector: '[data-testid="issue-quantity-input"]', text: '24' }
       - press: Tab
       - networkIdle: true
       - click: '[data-testid="allocate-in-select"]'
@@ -887,7 +910,7 @@ shots:
       - waitForHidden: '[role="option"][data-key="packs-12"]'
       # Re-enter the pack count so allocation reruns in the new lens (the
       # switch alone converts the figure but leaves the per-batch split).
-      - fill: {selector: '[data-testid="issue-quantity-input"]', text: '2'}
+      - fill: { selector: '[data-testid="issue-quantity-input"]', text: '2' }
       - press: Tab
       - networkIdle: true
       - blur: true
@@ -898,7 +921,7 @@ shots:
   - id: os-additem-manualallocation-1
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_manualallocation_1.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-lines}}
+    filter: { theirReference: { equalTo: docs-lines } }
     openFirstRow: true
     store: GRY
     region: modal
@@ -916,7 +939,7 @@ shots:
   - id: os-additem-placeholder
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_placeholder.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-lines}}
+    filter: { theirReference: { equalTo: docs-lines } }
     openFirstRow: true
     store: GRY
     region: modal
@@ -935,7 +958,7 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_placeholderlines.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-lines}}
+    filter: { theirReference: { equalTo: docs-lines } }
     openFirstRow: true
     store: GRY
     region: content
@@ -950,12 +973,12 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os-add-from-master-list-button.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-lines}}
+    filter: { theirReference: { equalTo: docs-lines } }
     openFirstRow: true
     store: GRY
     region: control
     clip: ['[data-testid="add-item-button"]', '[data-testid="add-from-master-list-button"]']
-    pad: {top: 12, right: 40, bottom: 44, left: 12}
+    pad: { top: 12, right: 40, bottom: 44, left: 12 }
     steps:
       - waitFor: '[data-testid="add-from-master-list-button"]'
       - networkIdle: true
@@ -971,7 +994,7 @@ shots:
   - id: add-item-master-lists
     file: content/docs/images/add-item-master-lists.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 45}}
+    filter: { invoiceNumber: { equalTo: 45 } }
     openFirstRow: true
     region: modal
     steps:
@@ -982,7 +1005,7 @@ shots:
     tags: [distribution]
 
   # partial: The outbound master-list add has no confirmation in the new client (D46: picker Save
-  # commits). Captured the identical are-you-sure prompt from Draft internal order E2E-IO-PAGE-19 at
+  # commits). Captured the identical are-you-sure prompt from Draft internal order docs-io-draft at
   # GRY, closed unconfirmed. Fine for the inbound/PO uses of this shared image; the outbound docs text
   # (Click OK on the prompt) needs rewording. Minutes estimated.
   - id: add-item-master-list-prompt
@@ -990,7 +1013,8 @@ shots:
     route: replenishment/internal-order
     store: GRY
     region: modal
-    openRow: '[data-testid="cell-theirReference"]:text-is("E2E-IO-PAGE-19")'
+    filter: { theirReference: { equalTo: docs-io-draft } } # the seed deletes the e2e paging drafts
+    openFirstRow: true
     steps:
       - waitFor: '[data-testid="add-item-button-dropdown"]'
       - click: '[data-testid="add-item-button-dropdown"]'
@@ -1006,7 +1030,7 @@ shots:
   - id: os-after-master-list
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os-after-master-list.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-master-list}}
+    filter: { theirReference: { equalTo: docs-master-list } }
     openFirstRow: true
     store: GRY
     region: full
@@ -1019,7 +1043,7 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/delete_os_line.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-lines}}
+    filter: { theirReference: { equalTo: docs-lines } }
     openFirstRow: true
     store: GRY
     region: full
@@ -1036,7 +1060,7 @@ shots:
   - id: os-selectquantity-warning
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_selectquantity_warning.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 55}}
+    filter: { invoiceNumber: { equalTo: 55 } }
     openFirstRow: true
     store: GRY
     region: modal
@@ -1056,7 +1080,7 @@ shots:
     tags: [distribution]
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_return_lines_modal.png
     route: distribution/outbound-shipment
-    filter: {invoiceNumber: {equalTo: 55}}
+    filter: { invoiceNumber: { equalTo: 55 } }
     openFirstRow: true
     store: GRY
     region: modal
@@ -1067,8 +1091,16 @@ shots:
       - click: '[data-testid="return-lines-button"]'
       - waitFor: 'dialog[open] [data-testid="table-row"]'
       - networkIdle: true
-      - fill: {selector: 'dialog[open] [data-testid="table-row"]:nth-child(1) [data-testid="cell-numberOfPacksReturned"] input', text: '2'}
-      - fill: {selector: 'dialog[open] [data-testid="table-row"]:nth-child(2) [data-testid="cell-numberOfPacksReturned"] input', text: '1'}
+      - fill:
+          {
+            selector: 'dialog[open] [data-testid="table-row"]:nth-child(1) [data-testid="cell-numberOfPacksReturned"] input',
+            text: '2',
+          }
+      - fill:
+          {
+            selector: 'dialog[open] [data-testid="table-row"]:nth-child(2) [data-testid="cell-numberOfPacksReturned"] input',
+            text: '1',
+          }
       # Next step only moves the wizard on; nothing is saved until OK.
       - click: 'dialog[open] [data-testid="dialog-button-ok"]'
       - waitFor: 'dialog[open] [data-testid="cell-returnReasonInput"]'
@@ -1081,7 +1113,7 @@ shots:
   - id: os-additem-manualallocation-2
     file: content/docs/distribution/outbound-shipments/outbound-shipments/images/os_additem_manualallocation_2.png
     route: distribution/outbound-shipment
-    filter: {theirReference: {equalTo: docs-lines}}
+    filter: { theirReference: { equalTo: docs-lines } }
     openFirstRow: true
     store: GRY
     region: modal
@@ -1091,5 +1123,9 @@ shots:
       - networkIdle: true
       - click: 'dialog[open] [data-testid="table-view-toggle"]'
       - waitFor: 'dialog[open] table [data-testid="cell-batch"]'
-      - fill: {selector: 'dialog[open] [data-testid="table-row"]:has([data-testid="cell-batch"]:has-text("e2e-expiry-boundary-out")) [data-testid="cell-numberOfPacks"] input', text: '5'}
+      - fill:
+          {
+            selector: 'dialog[open] [data-testid="table-row"]:has([data-testid="cell-batch"]:has-text("e2e-expiry-boundary-out")) [data-testid="cell-numberOfPacks"] input',
+            text: '5',
+          }
       - networkIdle: true
