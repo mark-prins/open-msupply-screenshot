@@ -1,0 +1,29 @@
+Replenishment screenshots for purchase orders, internal orders, supplier returns, R&R forms,
+suppliers and remote authorisation, for the new (Solid) web client. Inbound shipments are in
+inbound-shipment.yaml.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/replenishment.md) and reviewed against
+the old images, 2026-12-07. The comment above each shot is its review status and note.
+
+These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+reference data plus tools/overlay.json, then tools/seed-docs.mjs and tools/approvals.sql), not the
+demo server, on a central server. Most shots are at store GRY. R&R forms and the approval shots are
+at FEAT, which has the program module and requisition authorisation on; GRY has neither. The seed
+deletes the e2e paging internal orders and empty supplier returns, and adds empty records (an
+internal order, purchase order #4 and supplier return #8) for the "just created" shots. Approval
+statuses have no mutation (they come from mSupply), so tools/approvals.sql sets them.
+
+Purchase orders are opened by number (#1 to #6, fixed by the seed order): the list has no
+reference filter.
+
+Not capturable (capture: manual):
+- po-upload-file, po-upload-lines: need a CSV loaded into the import window; the tool has no
+  file-input step yet.
+- po-store-pref: "Use procurement functionality" no longer exists in the store editor.
+- population-based-forecasting-display--2: needs population forecasting set up.
+- intord-approval-comment: needs an order sent by a user with name, email and phone set.
+
+Known partials: po-confirm and po-documents-modal (the old controls are gone; the recipes show
+their replacements), intord-charts-consumption (no monthly consumption history),
+rnr-edit-line (lines save as you type, so nothing is typed), authorisation-requisition-list
+(Auth status needs the table scrolled), sup-suplist (test supplier names cannot be filtered out).

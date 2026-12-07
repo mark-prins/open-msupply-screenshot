@@ -123,6 +123,10 @@ if [[ "${NO_SEED:-}" != "1" ]]; then
   echo "Seeding: docs records"
   (cd "$HERE" && OMS_URL="http://localhost:$FE_PORT" OMS_USERNAME=Admin OMS_PASSWORD=pass node tools/seed-docs.mjs) 2>&1 | tee "$LOG_DIR/seed.log" ||
     echo "Seeding stopped with an error (above); the stack stays up. Fix and rerun tools/seed-docs.mjs: it skips what exists."
+  # Remote authorisation statuses have no mutation (they come from mSupply over
+  # sync), so they are set straight in the database.
+  echo "Seeding: approval statuses (tools/approvals.sql)"
+  sqlite3 "$SERVER_DIR/$DB_NAME.sqlite" <"$HERE/tools/approvals.sql"
 fi
 
 echo "Ready: http://localhost:$FE_PORT (Admin / pass). Logs in work/stack-logs. Ctrl+C to stop."

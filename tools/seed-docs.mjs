@@ -612,7 +612,7 @@ for (const po of PURCHASE_ORDERS) {
       if (lr.insertPurchaseOrderLine.__typename !== 'IdResponse') fail(lr, `line ${l.item} on ${po.ref}`);
     }
     for (const status of ['CONFIRMED', 'SENT']) await setPo({ id: poId, status }, `status ${status} on ${po.ref}`);
-    console.log(`made  ${po.ref}: purchase order (${po.lines.length} lines, Sent)`);
+    console.log(`made  ${po.ref}: purchase order, ${po.lines.length} lines, Sent`);
   }
 
   for (const inb of po.inbounds ?? []) {
@@ -1531,4 +1531,252 @@ for (const ret of RETURNS) {
     ok(u.updateCustomerReturn, 'InvoiceNode', `${ret.ref} ${status}`);
   }
   console.log(`made  ${ret.ref}: customer return${ret.fromSly ? ' (shipped from SLY)' : ''}${ret.status ? `, ${ret.status.at(-1)}` : ''}`);
+}
+
+// ===========================================================================
+// Replenishment at GRY: internal orders, purchase orders, supplier returns and
+// an R&R form. The e2e run leaves 20 empty draft internal orders (E2E-IO-PAGE-N)
+// and three empty New supplier returns at GRY; they would fill the lists, so
+// they go first.
+
+const requestReqs = async (sid = storeId) =>
+  (await gql(`query($s: String!) { requisitions(storeId: $s, filter: { type: { equalTo: REQUEST } }, page: { first: 500 }) {
+     ... on RequisitionConnector { nodes { id requisitionNumber status theirReference lines { totalCount } } } } }`, { s: sid })).requisitions.nodes;
+{
+  const junk = (await requestReqs()).filter((r) => r.status === 'DRAFT' && r.lines.totalCount === 0 && (!r.theirReference || r.theirReference.startsWith('E2E-IO-PAGE')));
+  for (const r of junk) {
+    const d = await gql(`mutation($s: String!, $i: DeleteRequestRequisitionInput!) { deleteRequestRequisition(storeId: $s, input: $i) { __typename } }`, { s: storeId, i: { id: r.id } });
+    ok(d.deleteRequestRequisition, 'DeleteResponse', `delete internal order #${r.requisitionNumber}`);
+  }
+  const emptyReturns = (await gql(`query($s: String!) { invoices(storeId: $s, filter: { type: { equalTo: SUPPLIER_RETURN }, status: { equalTo: NEW } }) {
+     ... on InvoiceConnector { nodes { id theirReference lines { totalCount } } } } }`, { s: storeId })).invoices.nodes.filter((x) => x.lines.totalCount === 0 && !x.theirReference);
+  for (const x of emptyReturns) {
+    const d = await gql(`mutation($s: String!, $id: String!) { deleteSupplierReturn(storeId: $s, id: $id) { __typename } }`, { s: storeId, id: x.id });
+    ok(d.deleteSupplierReturn, 'DeleteResponse', 'delete empty supplier return');
+  }
+  if (junk.length || emptyReturns.length) console.log(`made  ${junk.length} empty e2e internal orders and ${emptyReturns.length} empty supplier returns deleted`);
+}
+
+// --- Internal orders --------------------------------------------------------
+const GRY_INTERNAL_ORDERS = [
+  {
+    ref: 'docs-io-draft',
+    supplier: 'General Warehouse',
+    comment: 'Monthly order',
+    min: 1,
+    lines: [
+      { item: '030453', qty: 2000 }, // Amoxicillin 250mg tabs
+      { item: '088882', qty: 1500 }, // Ibuprofen 200mg
+      { item: '031661', qty: 800 }, // Captopril 25mg
+      { item: '047288', qty: 120 }, // Benzylpenicillin injection
+      { item: '038423', qty: 1000 }, // Salbutamol 2mg
+      { item: '042744', qty: 60, comment: 'Running low after outbreak' }, // Diazepam injection
+      { item: '037020' }, // Paracetamol: left at the suggested quantity
+    ],
+  },
+  {
+    ref: 'docs-io-sent',
+    supplier: 'General Warehouse',
+    comment: 'Top-up for vaccination campaign',
+    lines: [
+      { item: '07_9898', qty: 400 }, // DPT vaccine
+      { item: 'BCG-VAC20', qty: 200 },
+      { item: 'MR-VAC10', qty: 300 },
+      { item: 'MR-DIL05', qty: 300 },
+    ],
+    send: true,
+  },
+  {
+    // Draft with vaccines that have ancillary items (syringes, safety boxes)
+    // but none of the ancillaries on it: the ancillary banner offers to add them.
+    ref: 'docs-io-ancillary',
+    supplier: 'General Warehouse',
+    comment: 'Vaccines for outreach sessions',
+    lines: [
+      { item: '07_9898', qty: 500 },
+      { item: 'MR-VAC10', qty: 200 },
+    ],
+  },
+  {
+    // The same with the ancillaries added: their lines carry the "Ancillary of" icon.
+    ref: 'docs-io-ancillary-added',
+    supplier: 'General Warehouse',
+    comment: 'Vaccines for outreach sessions',
+    lines: [
+      { item: '07_9898', qty: 500 },
+      { item: 'SYR-AD05', qty: 550 },
+      { item: 'SAFE-BOX5', qty: 5 },
+    ],
+  },
+  {
+    // A new order with no lines and no reference, for the "new order" shots.
+    // The cleanup above deletes it on a rerun, so it is made again each time.
+    ref: null,
+    label: 'empty internal order',
+    supplier: 'General Warehouse',
+    lines: [],
+  },
+  // Approval: FEAT and its supplier store need authorisation (store
+  // preferences), so FEAT's internal orders show an Auth status. The statuses
+  // themselves come from mSupply's remote authorisation; tools/approvals.sql
+  // sets them after seeding (see local-stack.sh).
+  { ref: 'docs-io-auth-approved', store: 'FEAT', supplier: 'General Warehouse', comment: 'Quarterly order', send: true, lines: [
+    { item: '030453', qty: 3000 }, { item: '088882', qty: 2000 }, { item: '042744', qty: 100 },
+  ] },
+  { ref: 'docs-io-auth-pending', store: 'FEAT', supplier: 'General Warehouse', comment: 'Emergency top-up', send: true, lines: [
+    { item: '030062', qty: 500 }, { item: '050457', qty: 60 },
+  ] },
+  // ...and FEAT's customer requisitions, sent from SLY (overlay makes FEAT a
+  // supplier of SLY), for the remote authorisation requisition shots.
+  { ref: 'docs-req-auth-approved', store: 'SLY', supplier: 'Feature Test Store', comment: 'Monthly order', send: true, lines: [
+    { item: '030453', qty: 1000 }, { item: '088882', qty: 600 }, { item: '038423', qty: 400 },
+  ] },
+  { ref: 'docs-req-auth-pending', store: 'SLY', supplier: 'Feature Test Store', comment: 'Monthly order', send: true, lines: [
+    { item: '042744', qty: 40 }, { item: '050457', qty: 30 },
+  ] },
+];
+for (const io of GRY_INTERNAL_ORDERS) {
+  const sid = io.store ? await storeIdFor(io.store) : storeId;
+  const name = io.ref ?? io.label;
+  const found = io.ref && (await requestReqs(sid)).find((r) => r.theirReference === io.ref);
+  if (found) { console.log(`skip  ${name}: internal order #${found.requisitionNumber} exists`); continue; }
+  const id = crypto.randomUUID();
+  const c = await gql(`mutation($s: String!, $i: InsertRequestRequisitionInput!) { insertRequestRequisition(storeId: $s, input: $i) { __typename } }`,
+    { s: sid, i: { id, otherPartyId: await supplierIdAt(sid, io.supplier), theirReference: io.ref, comment: io.comment, minMonthsOfStock: io.min ?? 0, maxMonthsOfStock: 3 } });
+  ok(c.insertRequestRequisition, 'RequisitionNode', `create ${name}`);
+  for (const l of io.lines) {
+    const lineId = crypto.randomUUID();
+    const li = await gql(`mutation($s: String!, $i: InsertRequestRequisitionLineInput!) { insertRequestRequisitionLine(storeId: $s, input: $i) { __typename } }`,
+      { s: sid, i: { id: lineId, itemId: await itemId(l.item, sid), requisitionId: id } });
+    ok(li.insertRequestRequisitionLine, 'RequisitionLineNode', `line ${l.item} on ${name}`);
+    if (l.qty != null || l.comment) {
+      const lu = await gql(`mutation($s: String!, $i: UpdateRequestRequisitionLineInput!) { updateRequestRequisitionLine(storeId: $s, input: $i) { __typename } }`,
+        { s: sid, i: { id: lineId, requestedQuantity: l.qty, comment: l.comment } });
+      ok(lu.updateRequestRequisitionLine, 'RequisitionLineNode', `quantity ${l.item} on ${name}`);
+    }
+  }
+  if (io.send) {
+    const u = await gql(`mutation($s: String!, $i: UpdateRequestRequisitionInput!) { updateRequestRequisition(storeId: $s, input: $i) { __typename } }`, { s: sid, i: { id, status: 'SENT' } });
+    ok(u.updateRequestRequisition, 'RequisitionNode', `send ${name}`);
+  }
+  console.log(`made  ${name}: internal order${io.store ? ` at ${io.store}` : ''} to ${io.supplier} (${io.lines.length} lines${io.send ? ', Sent' : ''})`);
+}
+
+// --- More purchase orders ---------------------------------------------------
+// docs-po-new is New with lines (add/edit/delete lines, the status sequence at
+// its start); docs-po-confirmed is Confirmed with a document (Documents tab).
+const MORE_POS = [
+  { ref: 'docs-po-new', comment: 'Annual tender: essential medicines', lines: [
+    { item: '030453', packSize: 1000, units: 50000, price: 18.5 },
+    { item: '088882', packSize: 1000, units: 30000, price: 9.2 },
+    { item: '038423', packSize: 100, units: 20000, price: 3.1 },
+    { item: '042744', packSize: 10, units: 500, price: 6.75 },
+  ] },
+  // No reference and no lines: the "new purchase order" shots. Found by being
+  // the only New order without lines.
+  { ref: null, label: 'empty purchase order', lines: [] },
+  // After "Add from master list": one zero-quantity line per item on the list.
+  { ref: 'docs-po-master-list', masterList: 'District Store', lines: [] },
+  { ref: 'docs-po-confirmed', comment: 'Vaccines for Q1', status: ['CONFIRMED'], upload: 'proforma-invoice-Q1.pdf', lines: [
+    { item: '07_9898', packSize: 10, units: 2000, price: 21.0 },
+    { item: 'BCG-VAC20', packSize: 20, units: 1000, price: 14.0 },
+    { item: 'MR-VAC10', packSize: 10, units: 1500, price: 32.5 },
+  ] },
+];
+{
+  const existing = (await gql(`query($s: String!) { purchaseOrders(storeId: $s, page: { first: 500 }) { ... on PurchaseOrderConnector { nodes { id reference status lines { totalCount } } } } }`, { s: storeId })).purchaseOrders.nodes;
+  for (const po of MORE_POS) {
+    const there = po.ref ? existing.find((p) => p.reference === po.ref) : existing.find((p) => !p.reference && p.status === 'NEW' && p.lines.totalCount === 0);
+    if (there) { console.log(`skip  ${po.ref ?? po.label}: purchase order exists`); continue; }
+    const poId = crypto.randomUUID();
+    const r = await gql(`mutation($s: String!, $i: InsertPurchaseOrderInput!) { insertPurchaseOrder(storeId: $s, input: $i) { __typename } }`,
+      { s: storeId, i: { id: poId, supplierId: await supplierIdAt(storeId, INBOUND_SUPPLIER) } });
+    if (r.insertPurchaseOrder.__typename !== 'IdResponse') fail(r, `create ${po.ref}`);
+    if (po.ref) await setPo({ id: poId, reference: po.ref, comment: po.comment }, `reference on ${po.ref}`);
+    if (po.masterList) {
+      const ml = (await gql(`query($s: String!, $n: String!) { masterLists(storeId: $s, filter: { name: { equalTo: $n }, existsForStoreId: { equalTo: $s } }) { ... on MasterListConnector { nodes { id } } } }`, { s: storeId, n: po.masterList })).masterLists.nodes[0];
+      const r2 = await gql(`mutation($s: String!, $i: AddToPurchaseOrderFromMasterListInput!) { addToPurchaseOrderFromMasterList(storeId: $s, input: $i) { __typename } }`, { s: storeId, i: { purchaseOrderId: poId, masterListId: ml.id } });
+      if (r2.addToPurchaseOrderFromMasterList.__typename !== 'PurchaseOrderLineConnector') fail(r2, `master list on ${po.ref}`);
+    }
+    for (const l of po.lines) {
+      const lr = await gql(`mutation($s: String!, $i: InsertPurchaseOrderLineInput!) { insertPurchaseOrderLine(storeId: $s, input: $i) { __typename } }`,
+        { s: storeId, i: { id: crypto.randomUUID(), purchaseOrderId: poId, itemIdOrCode: l.item, requestedPackSize: l.packSize, requestedNumberOfUnits: l.units, pricePerPackBeforeDiscount: l.price, pricePerPackAfterDiscount: l.price } });
+      if (lr.insertPurchaseOrderLine.__typename !== 'IdResponse') fail(lr, `line ${l.item} on ${po.ref}`);
+    }
+    for (const status of po.status ?? []) await setPo({ id: poId, status }, `status ${status} on ${po.ref}`);
+    if (po.upload) await uploadFile('purchase_order', poId, { name: po.upload, type: 'application/pdf' });
+    console.log(`made  ${po.ref ?? po.label}: purchase order (${po.masterList ? `from master list ${po.masterList}` : `${po.lines.length} lines`}${po.status ? `, ${po.status.at(-1)}` : ', New'})`);
+  }
+}
+
+// --- Supplier returns -------------------------------------------------------
+// Stock received from Banner Pharmacaps on docs-in-po-first (batches *-A) and
+// the docs inbound shipments, going back to that supplier.
+const SUPPLIER_RETURNS = [
+  { ref: 'docs-sr-new', lines: [
+    { item: '047288', batch: 'BPN2311-A', packs: 2, reason: 'Damaged in transit', note: 'Vials cracked' },
+    { item: '042304', batch: 'CLX2402-A', packs: 1, reason: 'Wrong item supplied' },
+  ] },
+  { ref: 'docs-sr-picked', status: ['PICKED'], lines: [{ item: '031661', batch: 'CPT2406', packs: 1, reason: 'Over-supplied' }] },
+  { ref: 'docs-sr-shipped', status: ['PICKED', 'SHIPPED'], lines: [{ item: '047288', batch: 'BPN2311', packs: 1, reason: 'Expired on arrival' }] },
+  // No reference and no lines, as a return looks when just created. The
+  // cleanup above deletes it on a rerun, so it is made again each time.
+  { ref: null, label: 'empty supplier return', lines: [] },
+];
+{
+  const srByRef = async (ref) => (await gql(`query($s: String!, $r: String!) { invoices(storeId: $s, filter: { type: { equalTo: SUPPLIER_RETURN }, theirReference: { equalTo: $r } }) { ... on InvoiceConnector { nodes { invoiceNumber } } } }`, { s: storeId, r: ref })).invoices.nodes[0];
+  const stock = (await gql(`query($s: String!) { stockLines(storeId: $s, page: { first: 500 }, filter: { isAvailable: true }) { ... on StockLineConnector { nodes { id batch availableNumberOfPacks item { code } } } } }`, { s: storeId })).stockLines.nodes;
+  for (const sr of SUPPLIER_RETURNS) {
+    const found = sr.ref && (await srByRef(sr.ref));
+    if (found) { console.log(`skip  ${sr.ref}: supplier return #${found.invoiceNumber} exists`); continue; }
+    const id = crypto.randomUUID();
+    const lines = sr.lines.map((l) => {
+      const sl = stock.find((s) => s.item.code === l.item && s.batch === l.batch && s.availableNumberOfPacks >= l.packs);
+      if (!sl) throw new Error(`${sr.ref}: no available ${l.item} batch ${l.batch} at GRY`);
+      return { id: crypto.randomUUID(), stockLineId: sl.id, numberOfPacksToReturn: l.packs, reasonId: returnReasonId(l.reason), note: l.note };
+    });
+    const c = await gql(`mutation($s: String!, $i: SupplierReturnInput!) { insertSupplierReturn(storeId: $s, input: $i) { __typename } }`,
+      { s: storeId, i: { id, supplierId: await supplierIdAt(storeId, INBOUND_SUPPLIER), theirReference: sr.ref, supplierReturnLines: lines } });
+    ok(c.insertSupplierReturn, 'InvoiceNode', `create ${sr.ref}`);
+    for (const status of sr.status ?? []) {
+      const u = await gql(`mutation($s: String!, $i: UpdateSupplierReturnInput!) { updateSupplierReturn(storeId: $s, input: $i) { __typename } }`, { s: storeId, i: { id, status } });
+      ok(u.updateSupplierReturn, 'InvoiceNode', `${sr.ref} ${status}`);
+    }
+    console.log(`made  ${sr.ref ?? sr.label}: supplier return to ${INBOUND_SUPPLIER} (${lines.length} lines${sr.status ? `, ${sr.status.at(-1)}` : ''})`);
+  }
+}
+
+
+// --- R&R forms -------------------------------------------------------------
+// R&R forms only show in a store with the program module on, which GRY is not:
+// FEAT has it. FEAT is in the District Store and Health Centre programs
+// (schedule "sched", monthly periods p1..p6 in 2025), supplier General Warehouse.
+// District Store: p1 Finalised and p2 Draft (the detail shots, and the "previous
+// form not finalised" error when a new District Store form is started).
+// Health Centre: p1 Finalised, made last, so the New window pre-fills with it.
+{
+  const FEAT = await storeIdFor('FEAT');
+  const RNR = [
+    { program: 'District Store', period: 0, finalise: true },
+    { program: 'District Store', period: 1 },
+    { program: 'Health Centre', period: 0, finalise: true },
+  ];
+  const forms = (await gql(`query($s: String!) { rAndRForms(storeId: $s) { ... on RnRFormConnector { nodes { id programName periodName } } } }`, { s: FEAT })).rAndRForms.nodes;
+  for (const f of RNR) {
+    const program = (await gql(`query($s: String!, $n: String!) { programs(storeId: $s, filter: { name: { equalTo: $n } }) { ... on ProgramConnector { nodes { id name } } } }`, { s: FEAT, n: f.program })).programs.nodes[0];
+    if (!program) throw new Error(`FEAT has no program ${f.program}`);
+    const periods = (await gql(`query($s: String!, $p: String!) { schedulesWithPeriodsByProgram(storeId: $s, programId: $p) { ... on PeriodSchedulesConnector { nodes { periods { id period { id name startDate } } } } } }`, { s: FEAT, p: program.id }))
+      .schedulesWithPeriodsByProgram.nodes[0].periods.map((x) => x.period).sort((a, b) => a.startDate.localeCompare(b.startDate));
+    const period = periods[f.period];
+    if (forms.some((x) => x.programName === program.name && x.periodName === period.name)) { console.log(`skip  R&R form ${f.program} ${period.name}: exists`); continue; }
+    const id = crypto.randomUUID();
+    const r = await gql(`mutation($s: String!, $i: InsertRnRFormInput!) { insertRnrForm(storeId: $s, input: $i) { __typename } }`,
+      { s: FEAT, i: { id, supplierId: await supplierIdAt(FEAT, 'General Warehouse'), programId: program.id, periodId: period.id } });
+    ok(r.insertRnrForm, 'RnRFormNode', `R&R form ${f.program} ${period.name}`);
+    if (f.finalise) {
+      const fr = await gql(`mutation($s: String!, $i: FinaliseRnRFormInput!) { finaliseRnrForm(storeId: $s, input: $i) { __typename } }`, { s: FEAT, i: { id } });
+      ok(fr.finaliseRnrForm, 'RnRFormNode', `finalise R&R form ${f.program} ${period.name}`);
+    }
+    console.log(`made  R&R form at FEAT: ${f.program}, ${period.name}, ${f.finalise ? 'Finalised' : 'Draft'}`);
+  }
 }
