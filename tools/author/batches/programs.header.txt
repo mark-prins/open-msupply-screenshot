@@ -1,0 +1,28 @@
+Programs screenshots (patient programs, encounters, vaccination card, immunisation programs,
+program requisitions and indicators) for the new (Solid) web client.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/programs.md) and reviewed against
+the old images, 2026-12-08. The comment above each shot is its review status and note.
+
+These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+reference data plus tools/overlay.json, then tools/seed-docs.mjs, tools/approvals.sql and
+tools/programs.sql), a central server. Patient programs and encounters are at ENC (Riverside
+Clinic), the vaccination card and immunisation programs at EVAX (Hillside Health Centre), program
+orders, requisitions and indicators at GRY (and FEAT for one requisition line). The programs
+section of the seed adds the patients (DOCS-PAT-05 to 11), enrolments, encounters, vaccine courses
+and vaccinations; tools/programs.sql adds what no mutation can (indicator values, a dose recorded
+at another store, sites); tools/overlay.json renames the e2e programs, forms, stores, indicator
+lines and order types.
+
+Not capturable (capture: manual):
+- Contact tracing (patient-contact-tracing-tab, add-contact-button, contact-tracing-modal,
+  contact-trace, link-to-patient-button, link-to-patient, unlink-patient): not built in the
+  new client.
+- program-pref, program-user-permissions, show-extra-fields-on-requisitions,
+  consumption-data-pref, vaccine-module, can-modify-central: mSupply desktop screenshots.
+- internal-order-item-info: the per-customer table under the line editor isn't in the new client.
+
+Known partials: patient-enrolment-column (chips show the enrolment document type),
+hiv-enrolment-form and encounter-detail-view (default forms; no HIV plugin form),
+vaccination-edit (the patient's card is read-only; the dose opens from the encounter),
+past-vaccination-switch (fixed date), vaccine-course-configure-per-store-button (now a tab).

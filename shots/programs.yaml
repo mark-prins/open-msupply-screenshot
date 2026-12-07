@@ -1,0 +1,1346 @@
+# Programs screenshots (patient programs, encounters, vaccination card, immunisation programs,
+# program requisitions and indicators) for the new (Solid) web client.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/programs.md) and reviewed against
+# the old images, 2026-12-08. The comment above each shot is its review status and note.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+# reference data plus tools/overlay.json, then tools/seed-docs.mjs, tools/approvals.sql and
+# tools/programs.sql), a central server. Patient programs and encounters are at ENC (Riverside
+# Clinic), the vaccination card and immunisation programs at EVAX (Hillside Health Centre), program
+# orders, requisitions and indicators at GRY (and FEAT for one requisition line). The programs
+# section of the seed adds the patients (DOCS-PAT-05 to 11), enrolments, encounters, vaccine courses
+# and vaccinations; tools/programs.sql adds what no mutation can (indicator values, a dose recorded
+# at another store, sites); tools/overlay.json renames the e2e programs, forms, stores, indicator
+# lines and order types.
+
+# Not capturable (capture: manual):
+# - Contact tracing (patient-contact-tracing-tab, add-contact-button, contact-tracing-modal,
+#   contact-trace, link-to-patient-button, link-to-patient, unlink-patient): not built in the
+#   new client.
+# - program-pref, program-user-permissions, show-extra-fields-on-requisitions,
+#   consumption-data-pref, vaccine-module, can-modify-central: mSupply desktop screenshots.
+# - internal-order-item-info: the per-customer table under the line editor isn't in the new client.
+
+# Known partials: patient-enrolment-column (chips show the enrolment document type),
+# hiv-enrolment-form and encounter-detail-view (default forms; no HIV plugin form),
+# vaccination-edit (the patient's card is read-only; the dose opens from the encounter),
+# past-vaccination-switch (fixed date), vaccine-course-configure-per-store-button (now a tab).
+
+shots:
+  # partial: Grace (DOCS-PAT-05) row with the Program enrolments column; drawer collapsed and
+  # NUIC/Created/Next of kin columns hidden so it fits. Chips show the enrolment document types
+  # (E2EEncFpEnrolment (FP-0388), E2EEncHivEnrolment (HIV-0142)) which the overlay cannot rename.
+  - id: patient-enrolment-column
+    file: content/docs/programs/patient programs/images/patient_enrolment_column.png
+    route: dispensary/patients
+    store: ENC
+    region: content-part
+    filter: {code: {equalTo: DOCS-PAT-05}}
+    hide:
+      - '[data-testid="header-code2"]'
+      - '[data-testid="cell-code2"]'
+      - '[data-testid="header-createdDatetime"]'
+      - '[data-testid="cell-createdDatetime"]'
+      - '[data-testid="header-nextOfKinName"]'
+      - '[data-testid="cell-nextOfKinName"]'
+    steps:
+      - waitFor: '[data-testid="cell-programEnrolments"]'
+      - click: '[data-testid="drawer-toggle"]'
+      - wait: 400
+    clip: ['div[data-datatable] thead', '[data-testid="table-row"]']
+    tags: [programs]
+
+  # ok: Grace's Details tab, full window. Built-in patient form (no patient registry/plugin form at
+  # ENC), so it looks nothing like the old customised document form; docs already say the view is
+  # customisable. No Print button and no History button any more.
+  - id: patient-detail-view
+    file: content/docs/programs/patient programs/images/patient_detail_view.png
+    route: dispensary/patients
+    store: ENC
+    region: full
+    filter: {code: {equalTo: DOCS-PAT-05}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="patient-first-name"]'
+      - blur: true
+    tags: [programs]
+
+  # ok: No History button or Document Edit History window in the new client; this is the equivalent Log
+  # tab, cropped to the header and the two newest rows: Admin Updated address1, then Phone 0722 555 014
+  # to 0722 555 019 (the Created row with its long field dump is cropped out). Docs text must say Log
+  # tab instead of History button.
+  - id: patient-history
+    file: content/docs/programs/patient programs/images/patient_history.png
+    route: dispensary/patients
+    store: ENC
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:nth-child(2)']
+    filter: {code: {equalTo: DOCS-PAT-05}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="tab-log"]'
+      - waitFor: '[data-testid="table-row"]:nth-child(3)'
+      - networkIdle: true
+      - hide: ['[data-testid="drawer-edge-toggle"]', '[data-testid="drawer-toggle"]']
+    tags: [programs]
+
+  # ok: Grace's Programs tab: Family Planning FP-0388 and HIV Care HIV-0142 (Counselling done chip),
+  # both Program status Active. Header button is now New program (split button); no Print.
+  - id: patient-program-tab
+    file: content/docs/programs/patient programs/images/patient_program_tab.png
+    route: dispensary/patients
+    store: ENC
+    region: full
+    filter: {code: {equalTo: DOCS-PAT-05}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="tab-programs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+    tags: [programs]
+
+  # ok: Grace's Encounters tab: HIV Visit Scheduled and Visited. Columns are now Type, Program, Date,
+  # Status, Additional info (no Start/End). Main button reads New encounter.
+  - id: patient-encounter-tab
+    file: content/docs/programs/patient programs/images/patient_encounter_tab.png
+    route: dispensary/patients
+    store: ENC
+    region: full
+    filter: {code: {equalTo: DOCS-PAT-05}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="tab-encounters"]'
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+    tags: [programs]
+
+  # failed: Contact tracing is not built in the new client: PatientDetailView.tsx says "NOT built here:
+  # the Contact-tracing tab", there is no contact-trace route in nav/navConfig.ts and the patient create
+  # split button offers only New program / New encounter / Add insurance. No Contact tracing tab on the
+  # patient.
+  - id: patient-contact-tracing-tab
+    file: content/docs/programs/patient programs/images/patient_contact_tracing_tab.png
+    route: dispensary/patients
+    store: ENC
+    region: full
+    capture: manual
+    tags: [programs]
+
+  # ok: EVAX, Amara Diallo (DOCS-PAT-09) Vaccinations tab, cropped to header + table: Routine
+  # Immunisation EPI-2025-0311, Active. One program row (old had two).
+  - id: patient-vaccinations-tab
+    file: content/docs/programs/patient programs/images/patient_vaccinations_tab.png
+    route: dispensary/patients
+    store: EVAX
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', 'table:has([data-testid="table-row"])']
+    filter: {code: {equalTo: DOCS-PAT-09}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="tab-vaccinations"]'
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - hide: ['[data-testid="drawer-edge-toggle"]', '[data-testid="drawer-toggle"]']
+    tags: [programs]
+
+  # ok: Aroha (DOCS-PAT-07, no enrolments) app bar: New program split button with arrow from the left.
+  # Button is now "New program", blue; no Print button beside it.
+  - id: add-program-button
+    file: content/docs/programs/patient programs/images/add_program_button.png
+    route: dispensary/patients
+    store: ENC
+    region: control
+    filter: {code: {equalTo: DOCS-PAT-07}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="patient-create-split-button-main"]'
+      - blur: true
+    clip: ['[data-testid="patient-create-split-button-main"]', '[data-testid="patient-create-split-button-dropdown"]']
+    pad: {top: 12, right: 16, bottom: 12, left: 110}
+    annotate:
+      - type: arrow
+        to: '[data-testid="patient-create-split-button-main"]'
+        from: left
+        length: 80
+    tags: [programs]
+
+  # ok: Samuel (DOCS-PAT-06): "Enrol in a program" picker with radio options, HIV Care disabled and
+  # marked Enrolled, Family Planning available; Cancel / Enrol footer (old was a searchable list where
+  # clicking a program proceeded).
+  - id: select-program-enrolment
+    file: content/docs/programs/patient programs/images/select_program_enrolment.png
+    route: dispensary/patients
+    store: ENC
+    region: modal
+    filter: {code: {equalTo: DOCS-PAT-06}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="patient-create-split-button-main"]'
+      - click: '[data-testid="patient-create-split-button-dropdown"]'
+      - click: '[data-testid="patient-create-split-button-option-new-program"]'
+      - waitFor: '[data-testid="program-picker"]'
+      - networkIdle: true
+      - blur: true
+    tags: [programs]
+
+  # partial: Aroha: HIV Care picked, Enrol, enrolment modal captured and left unsaved. Shows the default
+  # enrolment form (Enrolment date, Enrolment patient ID, Notes) because no HIV plugin enrolment form is
+  # installed in the e2e data; old image was the customised HIV Care and Treatment form. A few px of the
+  # page show at the rounded top corners.
+  - id: hiv-enrolment-form
+    file: content/docs/programs/patient programs/images/hiv_enrolment_form.png
+    route: dispensary/patients
+    store: ENC
+    region: modal
+    filter: {code: {equalTo: DOCS-PAT-07}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="patient-create-split-button-main"]'
+      - click: '[data-testid="patient-create-split-button-main"]'
+      - waitFor: '[data-testid="program-picker"]'
+      - click: '[data-testid="program-option-E2EEncHivEnrolment"]'
+      - click: '[data-testid="program-picker-enrol"]'
+      - waitFor: '[data-testid="enrolment-modal"]'
+      - networkIdle: true
+      - blur: true
+    tags: [programs]
+
+  # ok: Nav from logo to Reports with Dispensary expanded, Encounters selected, arrow from the right.
+  # Page content hidden so the strip right of the drawer is blank.
+  - id: dispensary-gotoencounters--2
+    file: content/docs/programs/patient programs/images/dispensary_gotoencounters.png
+    route: dispensary/encounter
+    store: ENC
+    region: nav-part
+    clip: ['[data-testid="nav-brand"]', '[data-testid="nav-reports"]']
+    pad: {top: 0, right: 90, bottom: 8, left: 0}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - hide: ['div[class^="_page_"] > div[class^="_main_"]', '[data-testid="drawer-edge-toggle"]', '[data-testid="drawer-toggle"]']
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-dispensary/encounter"]'
+        from: right
+        length: 70
+    tags: [programs]
+
+  # ok: ENC encounter list, three encounters (Grace x2, Samuel). Columns now Type, Program, Date,
+  # Patient, Status, Additional info (no Start/End). Filter is an Add filter button, plus row count and
+  # table tools.
+  - id: encounter-list
+    file: content/docs/programs/patient programs/images/encounter_list.png
+    route: dispensary/encounter
+    store: ENC
+    region: content
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - hide: ['[data-testid="drawer-edge-toggle"]', '[data-testid="drawer-toggle"]']
+    tags: [programs]
+
+  # ok: Grace, Encounters tab, split button menu open: New program / New encounter (current) / Add
+  # insurance. No Add contact option.
+  - id: add-encounter-button
+    file: content/docs/programs/patient programs/images/add_encounter_button.png
+    route: dispensary/patients
+    store: ENC
+    region: menu
+    filter: {code: {equalTo: DOCS-PAT-05}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="tab-encounters"]'
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="patient-create-split-button-dropdown"]'
+      - waitFor: '[data-testid="patient-create-split-button-option-new-encounter"]'
+    clip: ['[data-testid="patient-create-split-button-main"]', '[role="menu"], [popover]:popover-open']
+    pad: 12
+    tags: [programs]
+
+  # ok: Grace, New encounter dialog (Encounter HIV Visit preselected, Visit date defaults to now with a
+  # time, Clinician, Notes), Cancel / Create; not saved. Time value changes each run.
+  - id: add-encounter
+    file: content/docs/programs/patient programs/images/add_encounter.png
+    route: dispensary/patients
+    store: ENC
+    region: modal
+    filter: {code: {equalTo: DOCS-PAT-05}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="tab-encounters"]'
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="patient-create-split-button-main"]'
+      - waitFor: '[data-testid="create-encounter-dialog"]'
+      - networkIdle: true
+      - blur: true
+    tags: [programs]
+
+  # ok: Grace's Scheduled HIV Visit (first row of the encounter list): breadcrumb Patients / Mwangi,
+  # Grace / HIV Visit with the status chip, Medical file and More buttons, Patient / Program / Visit
+  # date / Clinician. No Start/End, no status dropdown or delete icon in the header.
+  - id: encounter-header
+    file: content/docs/programs/patient programs/images/encounter_header.png
+    route: dispensary/encounter
+    store: ENC
+    region: content-top
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="encounter-patient"]'
+      - networkIdle: true
+      - hide: ['[data-testid="drawer-edge-toggle"]', '[data-testid="drawer-toggle"]']
+      - blur: true
+    tags: [programs]
+
+  # ok: More panel clipped to Additional info (Entered by Admin, Entered on) + Previous encounters
+  # (10/11/2026 Visited). Visit Date and Notes are no longer in the panel; it also has an Actions >
+  # Delete section (cropped out).
+  - id: encounter-side-panel
+    file: content/docs/programs/patient programs/images/encounter_side_panel.png
+    route: dispensary/encounter
+    store: ENC
+    region: panel-part
+    clip: ['[data-testid="close-detail-panel-button"]', '[data-testid="panel-section-previous-encounters"]']
+    pad: {top: 16}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="encounter-patient"]'
+      - openDetailPanel: true
+      - waitFor: '[data-testid="encounter-previous-link"]'
+      - blur: true
+    tags: [programs]
+
+  # partial: Full window with the More panel open. Body is the default encounter form (End date/time,
+  # Notes) because no HIV plugin encounter form is installed; old image showed the customised HIV Care
+  # form tiles. Footer is Close / Save as visited, no History button or status crumbs.
+  - id: encounter-detail-view
+    file: content/docs/programs/patient programs/images/encounter_detail_view.png
+    route: dispensary/encounter
+    store: ENC
+    region: full
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="encounter-patient"]'
+      - openDetailPanel: true
+      - waitFor: '[data-testid="encounter-previous-link"]'
+      - blur: true
+    tags: [programs]
+  # failed: Contact tracing is not built in the new client: PatientDetailView.tsx says "NOT built here:
+  # the Contact-tracing tab", there is no contact-trace route in nav/navConfig.ts and the patient create
+  # split button offers only New program / New encounter / Add insurance.
+  - id: add-contact-button
+    file: content/docs/programs/patient programs/images/add_contact_button.png
+    route: dispensary/patients
+    store: ENC
+    region: control
+    capture: manual
+    tags: [programs]
+  # failed: Contact tracing is not built in the new client: PatientDetailView.tsx says "NOT built here:
+  # the Contact-tracing tab", there is no contact-trace route in nav/navConfig.ts and the patient create
+  # split button offers only New program / New encounter / Add insurance. No add-contact type dialog.
+  - id: contact-tracing-modal
+    file: content/docs/programs/patient programs/images/contact_tracing_modal.png
+    route: dispensary/patients
+    store: ENC
+    region: modal
+    capture: manual
+    tags: [programs]
+  # failed: Contact tracing is not built in the new client: PatientDetailView.tsx says "NOT built here:
+  # the Contact-tracing tab", there is no contact-trace route in nav/navConfig.ts and the patient create
+  # split button offers only New program / New encounter / Add insurance. No contact trace detail
+  # screen.
+  - id: contact-trace
+    file: content/docs/programs/patient programs/images/contact_trace.png
+    route: dispensary/patients
+    store: ENC
+    region: full
+    capture: manual
+    tags: [programs]
+  # failed: Contact tracing is not built in the new client: PatientDetailView.tsx says "NOT built here:
+  # the Contact-tracing tab", there is no contact-trace route in nav/navConfig.ts and the patient create
+  # split button offers only New program / New encounter / Add insurance. No Link to patient button.
+  - id: link-to-patient-button
+    file: content/docs/programs/patient programs/images/link_to_patient_button.png
+    route: dispensary/patients
+    store: ENC
+    region: content-top
+    capture: manual
+    tags: [programs]
+  # failed: Contact tracing is not built in the new client: PatientDetailView.tsx says "NOT built here:
+  # the Contact-tracing tab", there is no contact-trace route in nav/navConfig.ts and the patient create
+  # split button offers only New program / New encounter / Add insurance. No link-to-patient search
+  # window.
+  - id: link-to-patient
+    file: content/docs/programs/patient programs/images/link_to_patient.png
+    route: dispensary/patients
+    store: ENC
+    region: modal
+    capture: manual
+    tags: [programs]
+  # failed: Contact tracing is not built in the new client: PatientDetailView.tsx says "NOT built here:
+  # the Contact-tracing tab", there is no contact-trace route in nav/navConfig.ts and the patient create
+  # split button offers only New program / New encounter / Add insurance. No Unlink patient button.
+  - id: unlink-patient
+    file: content/docs/programs/patient programs/images/unlink_patient.png
+    route: dispensary/patients
+    store: ENC
+    region: modal
+    capture: manual
+    tags: [programs]
+  # ok: Patient > Vaccinations tab > Routine Immunisation row, Amara Diallo at EVAX. New header shows
+  # Age, Date of birth, Doses given; new 'Reason not given' column; unrecorded doses read 'Not yet due'
+  # (no Pending/Overdue badge in this data).
+  - id: vax-card-view
+    file: content/docs/programs/patient programs/images/vax_card_view.png
+    route: dispensary/patients
+    store: EVAX
+    region: content
+    openRow: '[data-testid="cell-code"]:text-is("DOCS-PAT-09")'
+    steps:
+      - click: '[data-testid="tab-vaccinations"]'
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-row"] >> nth=0'
+      - waitFor: '[data-testid="vaccination-card-table"] [data-testid="cell-dose"]'
+      - networkIdle: true
+      - hover: '[data-testid="vaccination-card-age"]'
+    tags:
+      - dispensary
+      - programs
+
+  # partial: The patient's card is read-only in the new client (rows do not open), so this is Amara's
+  # DPT 1 opened from the encounter's card: given here, 'View dispensing record' link, read-only
+  # (earlier recorded dose), Cancel only. Docs text needs rewording.
+  - id: vaccination-edit
+    file: content/docs/programs/patient programs/images/vaccination_edit.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal
+    openRow: '[data-testid="cell-patient"]:text-is("Diallo, Amara")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 1"))'
+      - waitFor: '[data-testid="dose-editor-prescription-link"]'
+      - blur: true
+    tags:
+      - dispensary
+      - programs
+
+  # ok: Amara's Immunisation Visit; the card now sits beneath the encounter form (no
+  # Vaccinations/Details tabs), scrolled so all six doses show. Reason-not-given column is cut at the
+  # right edge at 1440px.
+  - id: encounter-vax-card
+    file: content/docs/programs/patient programs/images/encounter_vax_card.png
+    route: dispensary/encounter
+    store: EVAX
+    region: content
+    openRow: '[data-testid="cell-patient"]:text-is("Diallo, Amara")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - networkIdle: true
+      - scrollTo: '[data-testid="vaccination-card"] [data-testid="table-row"] >> nth=-1'
+      - hover: '[data-testid="encounter-program"]'
+    tags:
+      - dispensary
+      - programs
+
+  # ok: DPT 3 dose editor, nothing chosen. New: title of course and dose ('DPT', 'DPT 3'), 'Due: 14 weeks.', a sync warning
+  # banner, field order radios/Date/Facility/Clinician, button 'Record dose' instead of OK.
+  - id: encounter-new-vaccination
+    file: content/docs/programs/patient programs/images/encounter_new_vaccination.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal
+    openRow: '[data-testid="cell-patient"]:text-is("Diallo, Amara")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 3"))'
+      - waitFor: '[data-testid="dose-editor-given"]'
+      - blur: true
+    tags:
+      - dispensary
+      - programs
+
+  # ok: DPT 3, Facility set to Other with 'Overseas' typed in the free-text field; clipped to the
+  # Facility row.
+  - id: vaccination-other-facility
+    file: content/docs/programs/patient programs/images/vaccination_other_facility.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal-part
+    clip: 'div[class^="_row_"]:has([data-testid="dose-editor-facility"])'
+    pad: {top: 8, right: 8, bottom: 14, left: 8}
+    openRow: '[data-testid="cell-patient"]:text-is("Diallo, Amara")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 3"))'
+      - waitFor: '[data-testid="dose-editor-facility"]'
+      - click: '[data-testid="dose-editor-facility"]'
+      - waitFor: '[role="option"]'
+      - click: '[role="option"] >> nth=-1'
+      - waitFor: '[data-testid="dose-editor-facility-name"]'
+      - fill: {selector: '[data-testid="dose-editor-facility-name"]', text: 'Overseas'}
+      - blur: true
+    tags:
+      - dispensary
+      - programs
+
+  # ok: DPT 3, Vaccine given: item preset; two DPT batches now (DPT2611, DPT2702), none preset, so the
+  # recipe selects DPT2611 (row highlight, no checkbox).
+  - id: vaccination-given-batch-select
+    file: content/docs/programs/patient programs/images/vaccination_given_batch_select.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal
+    openRow: '[data-testid="cell-patient"]:text-is("Diallo, Amara")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 3"))'
+      - waitFor: '[data-testid="dose-editor-given"]'
+      - click: '[data-testid="dose-editor-given"]'
+      - waitFor: '[data-testid="dose-editor-batches"] [data-testid="cell-batch"]'
+      - click: '[data-testid="dose-editor-batches"] [data-testid="table-row"]:has([data-testid="cell-batch"]:text-is("DPT2611"))'
+      - networkIdle: true
+      - blur: true
+    tags:
+      - dispensary
+      - programs
+
+  # ok: DPT 3, given at Other 'Overseas': clinician and batch list gone, item still shown. Captured as
+  # the whole dialog (old image was a zoomed part).
+  - id: vaccination-given-other-facility
+    file: content/docs/programs/patient programs/images/vaccination_given_other_facility.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal
+    openRow: '[data-testid="cell-patient"]:text-is("Diallo, Amara")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 3"))'
+      - waitFor: '[data-testid="dose-editor-given"]'
+      - click: '[data-testid="dose-editor-given"]'
+      - click: '[data-testid="dose-editor-facility"]'
+      - waitFor: '[role="option"]'
+      - click: '[role="option"] >> nth=-1'
+      - waitFor: '[data-testid="dose-editor-facility-name"]'
+      - fill: {selector: '[data-testid="dose-editor-facility-name"]', text: 'Overseas'}
+      - waitFor: '[data-testid="dose-editor-item"]'
+      - blur: true
+    tags:
+      - dispensary
+      - programs
+
+  # partial: DPT 3, given, date typed as 01/12/2026: the switch shows. A new past-dated dose starts with
+  # the switch ON in the new client, so the recipe turns it off. Hard-coded date (no relative-date
+  # fill); fine while it stays before today and after DPT 2.
+  - id: past-vaccination-switch
+    file: content/docs/programs/patient programs/images/past_vaccination_switch.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal-part
+    clip:
+      - 'dialog[open] fieldset'
+      - '[data-testid="dose-editor-stock-switch"]'
+    pad: {top: 8, right: 8, bottom: 14, left: 8}
+    openRow: '[data-testid="cell-patient"]:text-is("Diallo, Amara")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 3"))'
+      - waitFor: '[data-testid="dose-editor-given"]'
+      - click: '[data-testid="dose-editor-given"]'
+      - fill: {selector: '[data-testid="dose-editor-date"]', text: '01/12/2026'}
+      - blur: true
+      - waitFor: '[data-testid="dose-editor-stock-switch"]'
+      # A new past-dated dose starts with the switch on: turn it off.
+      - click: 'label:has([data-testid="dose-editor-stock-switch"])'
+      - waitForHidden: '[data-testid="dose-editor-batches"]'
+      - blur: true
+    tags:
+      - dispensary
+      - programs
+
+  # ok: Switch left on (its default for a new past-dated dose); batch DPT2611 selected. Switch sits
+  # below the batch list. Hard-coded date 01/12/2026.
+  - id: past-vaccination-switch-on
+    file: content/docs/programs/patient programs/images/past_vaccination_switch_on.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal-part
+    clip:
+      - 'dialog[open] fieldset'
+      - '[data-testid="dose-editor-batches"]'
+      - '[data-testid="dose-editor-stock-switch"]'
+    pad: {top: 8, right: 8, bottom: 14, left: 8}
+    openRow: '[data-testid="cell-patient"]:text-is("Diallo, Amara")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 3"))'
+      - waitFor: '[data-testid="dose-editor-given"]'
+      - click: '[data-testid="dose-editor-given"]'
+      - fill: {selector: '[data-testid="dose-editor-date"]', text: '01/12/2026'}
+      - blur: true
+      - waitFor: '[data-testid="dose-editor-stock-switch"]'
+      - waitFor: '[data-testid="dose-editor-batches"] [data-testid="cell-batch"]'
+      - click: '[data-testid="dose-editor-batches"] [data-testid="table-row"]:has([data-testid="cell-batch"]:text-is("DPT2611"))'
+      - networkIdle: true
+      - blur: true
+    tags:
+      - dispensary
+      - programs
+
+  # ok: DPT 3, Vaccine not given, Reason list open (Refused / Out of stock / No reason). Clip spans
+  # radios to the open list, so Date/Facility/Clinician sit between them (field order changed).
+  - id: vaccination-not-given-reason
+    file: content/docs/programs/patient programs/images/vaccination_not_given_reason.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal-part
+    clip:
+      - 'dialog[open] fieldset'
+      - 'div[class^="_row_"]:has([data-testid="dose-editor-reason"])'
+      - '[role="listbox"]'
+    pad: {top: 8, right: 8, bottom: 14, left: 8}
+    openRow: '[data-testid="cell-patient"]:text-is("Diallo, Amara")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 3"))'
+      - waitFor: '[data-testid="dose-editor-not-given"]'
+      - click: '[data-testid="dose-editor-not-given"]'
+      - waitFor: '[data-testid="dose-editor-reason"]'
+      - click: '[data-testid="dose-editor-reason"]'
+      - waitFor: '[role="option"]'
+    tags:
+      - dispensary
+      - programs
+
+  # ok: DPT 3 given from DPT2611 with comment, arrow at 'Record dose' (was OK). Not saved.
+  - id: save-vaccination
+    file: content/docs/programs/patient programs/images/save_vaccination.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal
+    openRow: '[data-testid="cell-patient"]:text-is("Diallo, Amara")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 3"))'
+      - waitFor: '[data-testid="dose-editor-given"]'
+      - click: '[data-testid="dose-editor-given"]'
+      - waitFor: '[data-testid="dose-editor-batches"] [data-testid="cell-batch"]'
+      - click: '[data-testid="dose-editor-batches"] [data-testid="table-row"]:has([data-testid="cell-batch"]:text-is("DPT2611"))'
+      - fill: {selector: '[data-testid="dose-editor-comment"]', text: 'Some redness and swelling'}
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="dialog-button-record"]'
+        from: above-left
+        length: 90
+    tags:
+      - dispensary
+      - programs
+
+  # ok: DPT 1's dialog header and success banner; link now reads 'View dispensing record' (was 'View
+  # prescription').
+  - id: vaccination-view-prescription
+    file: content/docs/programs/patient programs/images/vaccination_view_prescription.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal-part
+    clip:
+      - 'dialog[open] header'
+      - 'dialog[open] [role="alert"]:has([data-testid="dose-editor-prescription-link"])'
+    pad: {top: 8, right: 8, bottom: 14, left: 8}
+    openRow: '[data-testid="cell-patient"]:text-is("Diallo, Amara")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 1"))'
+      - waitFor: '[data-testid="dose-editor-prescription-link"]'
+      - blur: true
+    tags:
+      - dispensary
+      - programs
+
+  # ok: Mateo Fernandes (DOCS-PAT-11) DPT 1, given here today from DPT2702 with a dispensing record:
+  # fully editable, both batches listed, Save hidden until something changes (Cancel only).
+  - id: edit-vaccination
+    file: content/docs/programs/patient programs/images/edit_vaccination.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal
+    openRow: '[data-testid="cell-patient"]:text-is("Fernandes, Mateo")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 1"))'
+      - waitFor: '[data-testid="dose-editor-prescription-link"]'
+      - blur: true
+    tags:
+      - dispensary
+      - programs
+
+  # ok: Mateo's DPT 1 switched to Vaccine not given; 'Revert existing stock transaction' switch shown
+  # (off by default, recipe turns it on). Clip radios to switch, so Date/Facility/Clinician sit between
+  # them.
+  - id: vaccination-revert-transaction
+    file: content/docs/programs/patient programs/images/vaccination_revert_transaction.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal-part
+    clip:
+      - 'dialog[open] fieldset'
+      - '[data-testid="dose-editor-stock-switch"]'
+    pad: {top: 8, right: 8, bottom: 14, left: 8}
+    openRow: '[data-testid="cell-patient"]:text-is("Fernandes, Mateo")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 1"))'
+      - waitFor: '[data-testid="dose-editor-not-given"]'
+      - click: '[data-testid="dose-editor-not-given"]'
+      - waitFor: '[data-testid="dose-editor-stock-switch"]'
+      - click: 'label:has([data-testid="dose-editor-stock-switch"])'
+      - blur: true
+    tags:
+      - dispensary
+      - programs
+
+  # ok: Mateo's DPT 1 with the other batch (DPT2611) selected; 'Update stock transactions' switch shown
+  # (off by default, recipe turns it on). Clipped item row, batch list, switch.
+  - id: vaccination-update-transactions
+    file: content/docs/programs/patient programs/images/vaccination_update_transactions.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal-part
+    clip:
+      - 'div[class^="_row_"]:has([data-testid="dose-editor-item"])'
+      - '[data-testid="dose-editor-batches"]'
+      - '[data-testid="dose-editor-stock-switch"]'
+    pad: {top: 8, right: 8, bottom: 14, left: 8}
+    openRow: '[data-testid="cell-patient"]:text-is("Fernandes, Mateo")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("DPT 1"))'
+      - waitFor: '[data-testid="dose-editor-batches"] [data-testid="cell-batch"]'
+      - click: '[data-testid="dose-editor-batches"] [data-testid="table-row"]:has([data-testid="cell-batch"]:text-is("DPT2611"))'
+      - waitFor: '[data-testid="dose-editor-stock-switch"]'
+      - click: 'label:has([data-testid="dose-editor-stock-switch"])'
+      - blur: true
+    tags:
+      - dispensary
+      - programs
+
+  # ok: Amara's BCG, now recorded at GRY: every field disabled except Comment, Cancel only (Save appears
+  # once the comment changes). No dispensing link.
+  - id: vaccination-given-other-sync-facility
+    file: content/docs/programs/patient programs/images/vaccination_given_other_sync_facility.png
+    route: dispensary/encounter
+    store: EVAX
+    region: modal
+    openRow: '[data-testid="cell-patient"]:text-is("Diallo, Amara")'
+    steps:
+      - waitFor: '[data-testid="vaccination-card"] [data-testid="cell-dose"]'
+      - click: '[data-testid="vaccination-card"] [data-testid="table-row"]:has([data-testid="cell-dose"]:text-is("BCG"))'
+      - waitFor: '[data-testid="dose-editor-comment"]'
+      - blur: true
+    tags:
+      - dispensary
+      - programs
+
+  # ok: GRY customer requisition #1 (Hufflepuff, New), Indicators tab: line list and editable
+  # Value/Comment, with no customer breakdown on the response side. The first input gets focus but
+  # nothing is typed (inputs auto-save).
+  - id: indicators--2
+    tags: [distribution]
+    file: content/docs/programs/Program indicators/images/indicators.png
+    route: distribution/customer-requisition
+    store: GRY
+    region: content
+    filter: {requisitionNumber: {equalTo: 1}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="tab-indicators"]'
+      - click: '[data-testid="tab-indicators"]'
+      - waitFor: '[data-testid^="indicator-line-"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: #1's tab clipped to the line list, editable inputs and Previous/Next. Nothing typed.
+  - id: indicators-edit
+    tags: [distribution]
+    file: content/docs/programs/Program indicators/images/indicators_edit.png
+    route: distribution/customer-requisition
+    store: GRY
+    region: content-part
+    clip: '[role="tabpanel"]:not([hidden]) div[class^="_tab_"]'
+    pad: 16
+    filter: {requisitionNumber: {equalTo: 1}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="tab-indicators"]'
+      - click: '[data-testid="tab-indicators"]'
+      - waitFor: '[data-testid^="indicator-line-"]'
+      # Never type into an indicator input: values auto-save 500 ms after a keystroke.
+      - click: '[data-testid^="indicator-line-"] >> nth=0'
+      - waitFor: '[data-testid="indicator-input-value"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: GRY customer requisitions, drawer collapsed, boxes on the Program, Order type and Period headers
+  # (the old 'New columns' caption is left out: annotation text is not translated). E2E row hidden, so
+  # '7 rows' is one more than shown; Period column runs to the edge.
+  - id: requisition-list
+    tags: [distribution]
+    file: content/docs/programs/Requisitions/images/requisition-list.png
+    route: distribution/customer-requisition
+    store: GRY
+    region: content
+    steps:
+      - click: '[data-testid="drawer-toggle"]'
+      - waitFor: '[data-testid="table-row"]:has-text("Hufflepuff Health Centre")'
+      - networkIdle: true
+      - hide: ['[data-testid="table-row"]:has-text("E2E ")', '[data-testid="drawer-toggle"]']
+      - wait: 400
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="header-programName"]'
+        pad: 2
+      - type: box
+        around: '[data-testid="header-orderType"]'
+        pad: 2
+      - type: box
+        around: '[data-testid="header-period"]'
+        pad: 2
+
+  # ok: Requisitions header with an arrow from the left onto 'New requisition'; the header now also has
+  # Create order and Export CSV, and Add filter replaces Filters / Actions.
+  - id: add-requisition-button
+    tags: [distribution]
+    file: content/docs/programs/Requisitions/images/add_requisition_button.png
+    route: distribution/customer-requisition
+    store: GRY
+    region: content-top
+    pad: {top: 4, right: 8, bottom: 4, left: 8}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="new-requisition-button"]'
+        from: left
+        length: 90
+
+  # ok: New requisition modal, Program tab, filled with Hufflepuff Health Centre, District Store
+  # (district), New order type1, p2; the 'may result in duplicates' warning shows because the customer
+  # is a store (only stores have programs here). Nothing created. Field order is now Customer name,
+  # Program, Order type, Period.
+  - id: add-program-requisition
+    tags: [distribution]
+    file: content/docs/programs/Requisitions/images/add_program_requisition.png
+    route: distribution/customer-requisition
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-requisition-button"]'
+      - waitFor: '[data-testid="create-requisition-modal"] [data-testid="create-program-customer"]'
+      - click: 'dialog[open] [data-testid="create-program-customer"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      - click: '[role="listbox"] [role="option"]:has([data-testid="item-option-code"]:text-is("HUF"))'
+      - click: 'dialog[open] [data-testid="create-program-program"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      - click: '[role="listbox"] [role="option"]'
+      - click: 'dialog[open] [data-testid="create-program-order-type"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      - click: '[role="listbox"] [role="option"]'
+      - click: 'dialog[open] [data-testid="create-program-period"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      - click: '[role="listbox"] [role="option"]'
+      - blur: true
+
+  # ok: FEAT customer requisition E2E-REQ-UNREASONED (Health Centre program, extra fields on), Ibuprofen
+  # 200mg line: Initial SOH, Incoming, Outgoing, Losses, Additions, Days out of stock, Available, Short
+  # expiry, Customer AMC/AMD, MOS, Reason, plus My store/Customer charts. No item list on the left;
+  # buttons are Cancel/Save/Save & next. Unsaved.
+  - id: program-requisition-line-edit
+    tags: [distribution]
+    file: content/docs/programs/Requisitions/images/program_requisition_line_edit.png
+    route: distribution/customer-requisition
+    store: FEAT
+    region: modal
+    filter: {theirReference: {equalTo: E2E-REQ-UNREASONED}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("088882"))'
+      - click: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("088882")) [data-testid="cell-code"]'
+      - waitFor: '[data-testid="requisition-line-edit-modal"] [data-testid="requested-quantity-input"]'
+      - networkIdle: true
+      - blur: true
+  # ok: Drawer part from Inventory to Programs > Immunizations, arrow from above at the leaf label (an
+  # above-right arrow runs off the drawer because the label span is full width). New drawer order adds
+  # Distribution between Inventory and Dispensary.
+  - id: goto-immunizations
+    file: content/docs/programs/immunisations/images/goto_immunizations.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: nav-part
+    clip: ['[data-testid="nav-inventory"]', '[data-testid="nav-programs/immunisations"]']
+    pad: {top: 8, right: 0, bottom: 12, left: 0}
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-programs/immunisations"] > *'
+        from: above
+        length: 60
+
+  # ok: List filtered by Program name 'Routine Imm' so only Routine Immunisation (BCG, DPT, Measles
+  # Rubella) shows; the filter chip is visible. Unfiltered, 21 E2E filler programs (e2e alpha lower, E2E
+  # EPI Routine, E2E HPV Campaign, E2E Immunisation 03..) would show. Drawer edge toggle hidden.
+  - id: immunizations
+    file: content/docs/programs/immunisations/images/immunizations.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: content-part
+    filter: {name: {like: Routine Imm}}
+    steps:
+      - waitFor: '[data-testid="cell-name"]:text-is("Routine Immunisation")'
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]']
+    pad: {bottom: 40}
+
+  # ok: Full window, Routine Immunisation course list: BCG (Newborns, 1), DPT (Children under 1, 3),
+  # Measles Rubella (Children under 1, 2). Differs from old: 'New vaccine course' button, no Actions
+  # dropdown, no Close button, checkboxes on the left. The BCG row has a faint hover tint left by the
+  # click.
+  - id: immunizations-detail
+    file: content/docs/programs/immunisations/images/immunizations_detail.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: full
+    filter: {name: {like: Routine Imm}}
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("Routine Immunisation")'
+      - waitFor: '[data-testid="new-vaccine-course-button"]'
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("DPT")'
+
+  # ok: Header + first course row, arrow at 'New vaccine course' (was 'Add vaccine course'). No Actions
+  # dropdown any more.
+  - id: vaccine-course-add-button
+    file: content/docs/programs/immunisations/images/vaccine_course_add_button.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: content-part
+    filter: {name: {like: Routine Imm}}
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("Routine Immunisation")'
+      - waitFor: '[data-testid="new-vaccine-course-button"]'
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("BCG")'
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:has([data-testid="cell-name"]:text-is("BCG"))']
+    pad: {top: 0, right: 0, bottom: 0, left: 0}
+    annotate:
+      - type: arrow
+        to: '[data-testid="new-vaccine-course-button"]'
+        from: below-left
+        length: 120
+
+  # ok: New-course editor, unsaved (Cancel not pressed explicitly; the shot ends with it open). Now has
+  # Course details / Rates per store tabs, Course and Forecasting panels, an 'Average doses per person
+  # per year' field, Can skip dose moved to the Dose schedule, Save instead of OK. Empty-state text is
+  # scrolled below the fold.
+  - id: vaccine-course-add
+    file: content/docs/programs/immunisations/images/vaccine_course_add.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: modal
+    filter: {name: {like: Routine Imm}}
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("Routine Immunisation")'
+      - waitFor: '[data-testid="new-vaccine-course-button"]'
+      - click: '[data-testid="new-vaccine-course-button"]'
+      - waitFor: '[data-testid="vaccine-course-edit-modal"] [data-testid="vaccine-course-name-input"]'
+      - blur: true
+
+  # partial: The 'Configure per store' button no longer exists in this client: per-store rates are a
+  # 'Rates per store' tab in the course editor. Captured the two tabs with a ring on Rates per store.
+  # Docs text and possibly the shot's purpose need changing.
+  - id: vaccine-course-configure-per-store-button
+    file: content/docs/programs/immunisations/images/vaccine_course_configure_per_store_button.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: control
+    filter: {name: {like: Routine Imm}}
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("Routine Immunisation")'
+      - waitFor: '[data-testid="new-vaccine-course-button"]'
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("DPT")'
+      - waitFor: '[data-testid="vaccine-course-edit-modal"] [data-testid="table-row"]'
+      - blur: true
+    clip: ['[data-testid="tab-details"]', '[data-testid="tab-store-rates"]']
+    pad: {top: 14, right: 32, bottom: 14, left: 32}
+    annotate:
+      - type: ring
+        around: '[data-testid="tab-store-rates"]'
+
+  # ok: DPT course, Rates per store tab, search 'Health' so five named health centres show, with
+  # Hillside Health Centre's 5% wastage override. Unfiltered, the first rows are e2e stores with blank
+  # or UUID names. It is a tab now, with no Back or OK.
+  - id: vaccine-course-configure-per-store-table
+    file: content/docs/programs/immunisations/images/vaccine_course_configure_per_store_table.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: modal
+    filter: {name: {like: Routine Imm}}
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("Routine Immunisation")'
+      - waitFor: '[data-testid="new-vaccine-course-button"]'
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("DPT")'
+      - waitFor: '[data-testid="vaccine-course-edit-modal"] [data-testid="table-row"]'
+      - click: '[data-testid="tab-store-rates"]'
+      - waitFor: '[data-testid="store-rate-row"]'
+      - fill: {selector: '[data-testid="store-rates-search"]', text: Health}
+      - waitForHidden: '[data-testid="store-rate-row"]:has-text("facility")'
+      - waitFor: '[data-testid="store-rate-row"]:has-text("Hillside Health Centre")'
+      - blur: true
+
+  # ok: DPT dose schedule (DPT 1-3) with Can skip dose and + Dose. Matches the docs columns. Custom age
+  # labels are blank in the seed; a 'Birth' label on BCG would show what the column is for.
+  - id: vaccine-course-dose-edit
+    file: content/docs/programs/immunisations/images/vaccine_course_dose_edit.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: modal-part
+    filter: {name: {like: Routine Imm}}
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("Routine Immunisation")'
+      - waitFor: '[data-testid="new-vaccine-course-button"]'
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("DPT")'
+      - waitFor: '[data-testid="vaccine-course-edit-modal"] [data-testid="table-row"]'
+      - blur: true
+    clip: ['[data-testid="vaccine-course-skip-dose-checkbox"]', '[data-testid="add-dose-button"]', 'dialog[open] [data-testid="table-row"]:last-child']
+    pad: {top: 12, right: 0, bottom: 12, left: 0}
+
+  # ok: Edit vaccine course details for DPT: target demographic Children under 1, DPT Vaccine item,
+  # rates 90 / 10, GAPS ticked, 3 doses. Save instead of OK. Custom age labels are still blank.
+  - id: vaccine-course-detail
+    file: content/docs/programs/immunisations/images/vaccine_course_detail.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: modal
+    filter: {name: {like: Routine Imm}}
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("Routine Immunisation")'
+      - waitFor: '[data-testid="new-vaccine-course-button"]'
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("DPT")'
+      - waitFor: '[data-testid="vaccine-course-edit-modal"] [data-testid="table-row"]'
+      - blur: true
+
+  # ok: All three courses ticked via the header checkbox, arrow at it; footer shows '3 Selected',
+  # Delete, Clear selection. Checkboxes are on the left (docs text says right end).
+  - id: master-checkbox-immunisations
+    file: content/docs/programs/immunisations/images/master-checkbox-immunisations.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: full
+    filter: {name: {like: Routine Imm}}
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("Routine Immunisation")'
+      - waitFor: '[data-testid="new-vaccine-course-button"]'
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("DPT")'
+      - click: '[data-testid="select-all-rows-checkbox"]'
+      - waitFor: '[data-testid="actions-footer"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="select-all-rows-checkbox"]'
+        from: above-right
+        length: 90
+
+  # ok: DPT ticked, footer Delete, confirmation dialog captured; never confirmed. Wording matches the
+  # old image.
+  - id: vaccine-courses-confirm-delete
+    file: content/docs/programs/immunisations/images/vaccine_courses_confirm_delete.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: modal
+    filter: {name: {like: Routine Imm}}
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("Routine Immunisation")'
+      - waitFor: '[data-testid="new-vaccine-course-button"]'
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("DPT")'
+      - click: '[data-testid="table-row"]:has([data-testid="cell-name"]:text-is("DPT")) [data-testid="select-row-checkbox"]'
+      - waitFor: '[data-testid="delete-lines-button"]'
+      - click: '[data-testid="delete-lines-button"]'
+      - waitFor: '[data-testid="confirmation-modal"]'
+      - blur: true
+
+  # ok: #8 at GRY, Indicators tab clicked. The tab selects the first line by itself, so it shows the
+  # line list (Regimen Code2 - Regimen name, Regimen Code1 - Patients on first-line regimen), read-only
+  # Value/Comment and the Hufflepuff customer breakdown. There are no per-indicator buttons (old
+  # Regimen/HIV).
+  - id: internal-order-indicator-tab
+    tags: [replenishment]
+    file: content/docs/programs/Program indicators/images/internal_order_indicator_tab.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content
+    filter: {requisitionNumber: {equalTo: 8}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="tab-indicators"]'
+      - click: '[data-testid="tab-indicators"]'
+      - waitFor: '[data-testid^="indicator-line-"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Same tab clipped to the line list and editor, with the customer breakdown hidden (it is
+  # indicator-info-table's subject). Read-only because #8 is Sent; editing happens in the tab, not on a
+  # separate page. Nothing typed.
+  - id: internal-order-indicator-edit
+    tags: [replenishment]
+    file: content/docs/programs/Program indicators/images/internal_order_indicator_edit.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content-part
+    clip: '[role="tabpanel"]:not([hidden]) div[class^="_tab_"]'
+    pad: 16
+    filter: {requisitionNumber: {equalTo: 8}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="tab-indicators"]'
+      - click: '[data-testid="tab-indicators"]'
+      - waitFor: '[data-testid^="indicator-line-"]'
+      # Read-only (Sent). Never type into an indicator input: values auto-save.
+      - click: '[data-testid^="indicator-line-"] >> nth=0'
+      - waitFor: '[data-testid="indicator-input-value"]'
+      - networkIdle: true
+      # The customer breakdown table is indicator-info-table's subject; leave it out here.
+      - hide: '[role="tabpanel"]:not([hidden]) div[class*="_editor_"] > :not(section):not([class^="_hstack_"])'
+      - blur: true
+
+  # ok: Tab clipped with the customer breakdown table (Name, Value, Comment, Date: Hufflepuff Health
+  # Centre, TDF/3TC/DTG) and Previous/Next. The Date cell is empty: the seeded customer value has no
+  # datetime, or the client does not show it. Worth a look.
+  - id: indicator-info-table
+    tags: [replenishment]
+    file: content/docs/programs/Program indicators/images/indicator_info_table.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content-part
+    clip: '[role="tabpanel"]:not([hidden]) div[class^="_tab_"]'
+    pad: 16
+    filter: {requisitionNumber: {equalTo: 8}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="tab-indicators"]'
+      - click: '[data-testid="tab-indicators"]'
+      - waitFor: '[data-testid^="indicator-line-"]'
+      - click: '[data-testid^="indicator-line-"] >> nth=0'
+      - waitFor: '[role="tabpanel"]:not([hidden]) [data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+  # ok: GRY internal order list (drawer collapsed so Program / Order type / Period show), arrow from the
+  # left onto 'New order' (old: 'New Order'). FEAT is not program-capable for new orders, so GRY is
+  # used.
+  - id: intord-newreqbutton
+    tags: [replenishment]
+    file: content/docs/programs/Requisitions/images/intord_newreqbutton.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content
+    steps:
+      - click: '[data-testid="drawer-toggle"]'
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-program"]'
+      - networkIdle: true
+      - hide: '[data-testid="drawer-toggle"]'
+      - wait: 400
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="new-internal-order-button"]'
+        from: left
+        length: 120
+
+  # ok: New order modal at GRY: Ravenclaw District Store, District Store (district), Monthly, p1.
+  # Nothing created. Docs text: no Program/General tabs; Supplier name first, Program optional (none
+  # means a general order), Master list only for general orders.
+  - id: new-internal-order
+    tags: [replenishment]
+    file: content/docs/programs/Requisitions/images/new_internal_order.png
+    route: replenishment/internal-order
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-internal-order-button"]'
+      - waitFor: '[data-testid="create-internal-order-modal"] [data-testid="create-internal-order-program"]'
+      - click: 'dialog[open] [data-testid="name-search-input"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      - click: '[role="listbox"] [role="option"]:has([data-testid="item-option-code"]:text-is("RAV"))'
+      - click: 'dialog[open] [data-testid="create-internal-order-program"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      - click: '[role="listbox"] [role="option"]'
+      - click: 'dialog[open] [data-testid="create-internal-order-order-type"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      - click: '[role="listbox"] [role="option"]'
+      - click: 'dialog[open] [data-testid="create-internal-order-period"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      - click: '[role="listbox"] [role="option"]'
+      - blur: true
+
+  # ok: Program order #8 (GRY, Sent, Monthly, p5) with the panel open: 1 on the Add item split button
+  # (add from master list is now in its dropdown), 2 on the program notice, 3 on Program info. Add item
+  # is also disabled because the order is Sent; reorder and target MOS are header fields.
+  - id: internal-order-detail
+    tags: [replenishment]
+    file: content/docs/programs/Requisitions/images/internal_order_detail.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content
+    filter: {requisitionNumber: {equalTo: 8}}
+    openFirstRow: true
+    steps:
+      - click: '[data-testid="drawer-toggle"]'
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - hide: '[data-testid="drawer-toggle"]'
+      - openDetailPanel: true
+      - waitFor: '[data-testid="panel-section-program-info"]'
+      - blur: true
+    annotate:
+      - type: number
+        at: '[data-testid="add-item-button-main"]'
+        from: left
+        index: 1
+      - type: number
+        at: 'div[class^="_main_"] header div[class^="_alert_"]'
+        from: right
+        index: 2
+      - type: number
+        at: '[data-testid="accordion-trigger-program-info"]'
+        from: left
+        index: 3
+
+  # ok: Line editor for Amoxicillin on #8, now with figures (stock 180, Area AMC 170, suggested and
+  # requested 330). MOS and forecast monthly demand still read 0 next to an AMC of 170, which is a data
+  # or calculation quirk to check. The title is visually hidden; no item list or Previous/Next.
+  - id: internal-order-extra-fields-edit
+    tags: [replenishment]
+    file: content/docs/programs/Requisitions/images/internal_order_extra_fields_edit.png
+    route: replenishment/internal-order
+    store: GRY
+    region: modal
+    filter: {requisitionNumber: {equalTo: 8}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("030453"))'
+      - click: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("030453")) [data-testid="cell-code"]'
+      - waitFor: '[data-testid="internal-order-line-edit-modal"] [data-testid="requested-quantity-input"]'
+      - networkIdle: true
+      - blur: true
+
+  # failed: The per-customer table under the internal order line editor (Name, AMC, Unit Qty,
+  # Adjustments, Outgoing, Date range) does not exist in the new client (InternalOrderLineEditModal has
+  # no customer breakdown; the spec only has a breakdown in the Indicators tab). capture: manual; the
+  # recipe opens the line editor only.
+  - id: internal-order-item-info
+    tags: [replenishment]
+    file: content/docs/programs/Requisitions/images/internal_order_item_info.png
+    capture: manual
+    route: replenishment/internal-order
+    store: GRY
+    region: modal
+    filter: {requisitionNumber: {equalTo: 8}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("030453"))'
+      - click: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("030453")) [data-testid="cell-code"]'
+      - waitFor: '[data-testid="internal-order-line-edit-modal"] [data-testid="requested-quantity-input"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Side panel of GRY customer requisition #1 (program District Store, p1), clipped to Program info,
+  # Additional info and Related documents. 'Edited by' is now 'Entered by'; an Actions section (not
+  # shown) follows.
+  - id: requisition-detail--2
+    tags: [distribution]
+    file: content/docs/programs/Requisitions/images/requisition-detail.png
+    route: distribution/customer-requisition
+    store: GRY
+    region: panel
+    # The three sections the docs show; the Actions section and the gap above it are left out.
+    clip: ['[data-testid="panel-section-program-info"]', '[data-testid="panel-section-related-documents"]']
+    filter: {requisitionNumber: {equalTo: 1}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - openDetailPanel: true
+      - waitFor: '[data-testid="panel-section-program-info"]'
+      - blur: true
+
+  # ok: mSupply desktop store-preference screenshot: capture: manual, no recipe.
+  - id: consumption-data-pref
+    tags: [programs]
+    file: content/docs/programs/Program indicators/images/consumption_data_pref.png
+    capture: manual
+    route: TODO
+    region: TODO
+
+  # ok: mSupply desktop store-preference screenshot: capture: manual, no recipe.
+  - id: show-extra-fields-on-requisitions
+    tags: [programs]
+    file: content/docs/programs/Requisitions/images/show_extra_fields_on_requisitions.png
+    capture: manual
+    route: TODO
+    region: TODO
+
+  # failed: capture: manual. mSupply desktop store preference (mobile: Uses Vaccine Module), not a
+  # web-client screen.
+  - id: vaccine-module
+    file: content/docs/programs/immunisations/images/vaccine_module.png
+    tags: [programs]
+    capture: manual
+    route: TODO
+    region: control
+    notes: mSupply desktop store preference (mobile - Uses Vaccine Module). Not a web-client screen.
+
+  # failed: capture: manual. mSupply desktop user permissions window (Can modify central data), not a
+  # web-client screen.
+  - id: can-modify-central
+    file: content/docs/programs/immunisations/images/can_modify_central.png
+    tags: [programs]
+    capture: manual
+    route: TODO
+    region: control
+    notes: mSupply desktop user permissions window (Can modify central data). Not a web-client screen.
+  # failed: capture: manual. mSupply desktop store preference (omSupply: Uses program module), not a web
+  # client screen; keep the old image or re-shoot from desktop.
+  - id: program-pref
+    file: content/docs/programs/patient programs/images/program_pref.png
+    capture: manual
+    tags: [programs]
+    # mSupply desktop store preferences (Preferences tab, omSupply: Uses program module); not a web client screen.
+
+  # failed: capture: manual. mSupply desktop user editor, omSupply permissions tab, Program permission
+  # table; not a web client screen.
+  - id: program-user-permissions
+    file: content/docs/programs/patient programs/images/program_user_permissions.png
+    capture: manual
+    tags: [programs]
+    # mSupply desktop user editor, omSupply permissions tab, Program permission table; not a web client screen.
+
