@@ -451,6 +451,19 @@
       }
     },
     {
+      "why": "FEAT as a supplier of SLY, so SLY can send FEAT the internal orders that arrive as FEAT's customer requisitions (remote authorisation shots).",
+      "table_name": "name_store_join",
+      "record_id": "docs_feat_supplier_sly_nsj",
+      "store_id": "3934979D64934D12A1757BA65F07931D",
+      "data": {
+        "id": "docs_feat_supplier_sly_nsj",
+        "name_id": "e2e_feature_store_name",
+        "name_is_customer": false,
+        "name_is_supplier": true,
+        "store_id": "3934979D64934D12A1757BA65F07931D"
+      }
+    },
+    {
       "why": "Return reasons for the customer return lines, alongside the e2e \"Damaged in transit\" and \"Expired on arrival\".",
       "table_name": "reason_option",
       "record_id": "docs_return_wrong_item",

@@ -1,0 +1,2066 @@
+# Replenishment screenshots for purchase orders, internal orders, supplier returns, R&R forms,
+# suppliers and remote authorisation, for the new (Solid) web client. Inbound shipments are in
+# inbound-shipment.yaml.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/replenishment.md) and reviewed against
+# the old images, 2026-12-07. The comment above each shot is its review status and note.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+# reference data plus tools/overlay.json, then tools/seed-docs.mjs and tools/approvals.sql), not the
+# demo server, on a central server. Most shots are at store GRY. R&R forms and the approval shots are
+# at FEAT, which has the program module and requisition authorisation on; GRY has neither. The seed
+# deletes the e2e paging internal orders and empty supplier returns, and adds empty records (an
+# internal order, purchase order #4 and supplier return #8) for the "just created" shots. Approval
+# statuses have no mutation (they come from mSupply), so tools/approvals.sql sets them.
+
+# Purchase orders are opened by number (#1 to #6, fixed by the seed order): the list has no
+# reference filter.
+
+# Not capturable (capture: manual):
+# - po-upload-file, po-upload-lines: need a CSV loaded into the import window; the tool has no
+#   file-input step yet.
+# - po-store-pref: "Use procurement functionality" no longer exists in the store editor.
+# - population-based-forecasting-display--2: needs population forecasting set up.
+# - intord-approval-comment: needs an order sent by a user with name, email and phone set.
+
+# Known partials: po-confirm and po-documents-modal (the old controls are gone; the recipes show
+# their replacements), intord-charts-consumption (no monthly consumption history),
+# rnr-edit-line (lines save as you type, so nothing is typed), authorisation-requisition-list
+# (Auth status needs the table scrolled), sup-suplist (test supplier names cannot be filtered out).
+
+shots:
+
+  # failed: Feature gone: the new store editor (Manage > Stores, Preferences tab) has no 'Use
+  # procurement functionality' preference; Purchase Orders is gated by the purchase-order permission
+  # only. The recipe captures the editor's Procurement group (Authorise purchase orders Global/On/Off,
+  # Inbound shipment (external) lines must be authorised) for reference; editor left unsaved.
+  - id: po-store-pref
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_store_pref.png
+    capture: manual
+    route: manage/stores
+    store: GRY
+    region: modal-part
+    filter: {codeOrName: {like: Gryffindor District}}
+    openFirstRow: true
+    # 'Use procurement functionality' is not a store preference in the new
+    # client; this captures the editor's Procurement group instead, for
+    # reference. Nothing is changed; the editor is left unsaved.
+    clip: ['[data-testid="accordion-trigger-procurement"]', '[data-testid="store-preference-authorisePurchaseOrder-off"]', '[data-testid="store-preference-externalInboundShipmentLinesMustBeAuthorised"]']
+    pad: {top: 4, right: 4, bottom: 20, left: 4}
+    steps:
+      - waitFor: 'dialog[open] [data-testid="tab-preferences"]'
+      - click: 'dialog[open] [data-testid="tab-preferences"]'
+      - waitFor: '[data-testid="accordion-trigger-procurement"]'
+      - networkIdle: true
+      - click: '[data-testid="accordion-trigger-procurement"]'
+      - waitFor: '[data-testid="store-preference-authorisePurchaseOrder-off"]'
+      - scrollTo: '[data-testid="store-preference-externalInboundShipmentLinesMustBeAuthorised"]'
+      - blur: true
+  # ok: Replenishment section of the drawer with an arrow at Purchase Orders. The new menu also lists
+  # Procurements, Suppliers and Supplier Returns; Goods Received is not in the menu.
+  - id: po-navigation
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_navigation.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: nav-part
+    clip: 'li:has(> [data-testid="nav-replenishment"])'
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-replenishment/purchase-order"] > *'
+        from: above-right
+        length: 60
+
+  # ok: Add filter button with its open menu: Number, Status, Confirmed date, Requested delivery date,
+  # Sent date. Supplier is now a default chip that is always on the bar, so it is not in the menu (its
+  # edge shows at the right); there is no Remove all filters item, it is a Clear all link.
+  - id: po-filter
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_filter.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: content-part
+    clip: ['[data-testid="filters-menu"]', '[role="menu"], [popover]:popover-open']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[data-testid^="filter-option-"]'
+
+  # ok: Header plus list filtered by Supplier contains Banner: all 6 GRY orders (#6 to #1), no test
+  # records. Columns from Target months onwards are off to the right.
+  - id: po-filtered
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_filtered.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: content-part
+    filter: {supplier: {like: Banner}}
+    # A shot-level hide replaces config.json's, so the breach banner is listed again.
+    hide: ['[data-testid="drawer-toggle"], [data-testid="drawer-edge-toggle"]', '[data-testid^="coldchain-notification-"]:not([data-testid$="-details"])']
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:last-child']
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Export is now a split button 'Export CSV' with a dropdown (CSV/Excel). Header button placement
+  # unchanged (top right).
+  - id: po-export
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_export.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: control
+    clip: ['[data-testid="export-csv-main"]', '[data-testid="export-csv-dropdown"]']
+    pad: 10
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+
+  # ok: Suppliers window with 'Ban' typed, showing UK042 Banner Pharmacaps Ltd; window cancelled,
+  # nothing created. The new window is a 'Supplier name' combobox with a dropdown, not a full list. Docs
+  # example says Ravenclaw Clinic; the data has Banner Pharmacaps.
+  - id: po-supplier
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_supplier.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-purchase-order-button"]'
+      - waitFor: 'dialog[open] [data-testid="name-search-input"]'
+      # Typing only filters; a PO is created only when an option is picked.
+      - fill: {selector: 'dialog[open] [data-testid="name-search-input"]', text: 'Ban'}
+      - networkIdle: true
+      - waitFor: '[data-testid="item-option-name"]'
+
+  # ok: Empty order #4 (New, Banner Pharmacaps, no reference) in full window: 'Nothing here – No items
+  # have been added to this purchase order.' with a 'Create a new one' link (old: 'Add Item' link).
+  # Opened with filter number=4.
+  - id: po-new-order
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_new_order.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: full
+    filter: {number: {equalTo: 4}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Supplier name dropdown open on docs-po-new, cropped to breadcrumb, field and dropdown. The e2e
+  # test suppliers (DonorSupplierUno, E2E-PAGE-*) are hidden so only Banner Pharmacaps shows; the narrow
+  # dropdown wraps the code UK042. Nothing selected. Now opened with a number filter (#3).
+  - id: po-change-supplier
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_change_supplier.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: content-part
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header nav, div[class^="_page_"] > div[class^="_main_"] > header h1', '[data-testid="name-search-input"]', '[popover]:popover-open:has([data-testid="item-option-name"]), [role="listbox"]:has([data-testid="item-option-name"])']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="name-search-input"]'
+      - click: '[data-testid="name-search-input"]'
+      - waitFor: '[data-testid="item-option-name"]'
+      # Keep the e2e test suppliers out of view: only Banner Pharmacaps is a real-looking name.
+      - hide: '[role="option"]:not(:has([data-testid="item-option-code"]:text-is("UK042")))'
+
+  # ok: Panel on docs-po-new: header is 'Details', Pricing now has only Final cost (subtotal and charges
+  # moved to a totals strip above the footer; supplier discount fields gone from the panel), Other
+  # (Donor, Shipping method, Comment), Dates (Confirmed, PO sent, Contract signed, Advance paid), plus
+  # an Actions section with Delete. Now opened with a number filter (#3).
+  - id: po-information-panel
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_information_panel.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: panel
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - openDetailPanel: true
+      - waitFor: '[data-testid="panel-section-pricing"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Status crumbs of docs-po-delivered (Sent): New > Approved > Sent > Finalised. Current status is
+  # orange, passed ones black, next ones grey (docs say passed blue, next grey). 'Ready for Sending' is
+  # now 'Approved'. Opened with filter number=1.
+  - id: po-statussequence1
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_statussequence1.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: control
+    # docs-po-delivered (#1, Sent, AUD); the PO list has no reference filter.
+    filter: {number: {equalTo: 1}}
+    openFirstRow: true
+    clip: 'button[data-testid="status-crumbs"]'
+    pad: {top: 12, right: 16, bottom: 8, left: 16}
+    steps:
+      - waitFor: 'button[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Status crumbs of docs-po-confirmed: current status is now labelled 'Approved' (was 'Ready for
+  # Sending'). Opened with filter number=6.
+  - id: po-statussequence2
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_statussequence2.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: control
+    # docs-po-confirmed (#6): CONFIRMED, shown as 'Approved' (was 'Ready for Sending').
+    filter: {number: {equalTo: 6}}
+    openFirstRow: true
+    clip: 'button[data-testid="status-crumbs"]'
+    pad: {top: 12, right: 16, bottom: 8, left: 16}
+    steps:
+      - waitFor: 'button[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Hovering the crumbs of docs-po-delivered shows the Status history popup with New, Approved, Sent
+  # dates (all today, seeded) and Finalised. Dates are all the same day; the docs caption mentions
+  # different dates. Now opened with a number filter (#1).
+  - id: po-status-dates
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_status_dates.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: control
+    filter: {number: {equalTo: 1}}
+    openFirstRow: true
+    clip: ['button[data-testid="status-crumbs"]', '[popover]:popover-open, [role="tooltip"]']
+    pad: {top: 12, right: 16, bottom: 8, left: 16}
+    steps:
+      - waitFor: 'button[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - hover: 'button[data-testid="status-crumbs"]'
+      - waitFor: '[popover]:popover-open, [role="tooltip"]'
+
+  # partial: The Confirm button is no longer a split button with a status dropdown; it is a single
+  # 'Confirm Approved' button. Captured instead the confirmation it opens on docs-po-new ('Are you sure?
+  # Confirm status as Approved?' with an info line), not confirmed. A reviewer should decide whether the
+  # docs want the dialog or just the button. Now opened with a number filter (#3).
+  - id: po-confirm
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_confirm.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: modal
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-change-button"]'
+      - networkIdle: true
+      # Opens the status confirmation only; the shot never confirms.
+      - click: '[data-testid="status-change-button"]'
+      - waitFor: 'dialog[open]'
+      - blur: true
+
+  # ok: Empty order #4 with an arrow at 'Add item'. Opened with filter number=4.
+  - id: po-add-item
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_add_item.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: full
+    filter: {number: {equalTo: 4}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="add-item-button-main"]'
+        from: below
+        length: 90
+
+  # ok: Add item window on docs-po-new with the item dropdown open and two callouts (Click an item to
+  # select it, Scroll to see more items). The window is now a single 'Item' combobox ('Enter item code
+  # or name'); no Status field until an item is picked. Captions sit to the right of the window over the
+  # dimmed page. Now opened with a number filter (#3).
+  - id: po-add-item-list
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_add_item_list.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: modal
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    pad: {top: 8, right: 340, bottom: 90, left: 8}
+    steps:
+      - waitFor: '[data-testid="add-item-button-main"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-main"]'
+      - waitFor: 'dialog[open] [data-testid="item-option-name"]'
+      - networkIdle: true
+    annotate:
+      - type: arrow
+        to: '[role="option"]:has([data-testid="item-option-code"]:text-is("030453"))'
+        from: right
+        length: 70
+        text: Click an item to select it
+      - type: arrow
+        to: '[role="listbox"]:has([data-testid="item-option-name"]), [popover]:popover-open:has([data-testid="item-option-name"])'
+        from: below-right
+        length: 70
+        text: Scroll to see more items
+
+  # ok: 'Acetyl' typed in the Item field, two Acetylsalicylic Acid items listed, arrow and caption to
+  # the field. Nothing selected. Now opened with a number filter (#3).
+  - id: po-add-item-name
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_add_item_name.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: modal
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="add-item-button-main"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-main"]'
+      - waitFor: 'dialog[open] [data-testid="item-option-name"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: 'Acetyl'}
+      - networkIdle: true
+      - waitFor: 'dialog[open] [data-testid="item-option-code"]:text-is("030063")'
+    annotate:
+      - type: arrow
+        to: 'dialog[open] [data-testid="item-search-input"]'
+        from: below
+        length: 150
+        text: Start typing a name to filter the list
+
+  # ok: '0300' typed in the Item field, 030063 and 030062 listed, arrow and caption to the field.
+  # Nothing selected. Now opened with a number filter (#3).
+  - id: po-add-item-code
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_add_item_code.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: modal
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="add-item-button-main"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-main"]'
+      - waitFor: 'dialog[open] [data-testid="item-option-name"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '0300'}
+      - networkIdle: true
+      - waitFor: 'dialog[open] [data-testid="item-option-code"]:text-is("030063")'
+    annotate:
+      - type: arrow
+        to: 'dialog[open] [data-testid="item-search-input"]'
+        from: below
+        length: 150
+        text: Start typing a code to filter the list
+
+  # ok: 030063 Acetylsalicylic Acid 100mg tabs picked in Add item on docs-po-new, 50 packs of 100,
+  # $35.00, 5% discount typed (after discount 33.25, line total 1,662.50); never saved. New card layout:
+  # Quantity, Delivery dates, Pricing, Item, Notes; field labels differ from the docs table (see docs
+  # differences). Now opened with a number filter (#3).
+  - id: po-additem-quantities
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_additem_quantities.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: modal
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="add-item-button-main"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-main"]'
+      - waitFor: 'dialog[open] [data-testid="item-option-name"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '030063'}
+      - networkIdle: true
+      - click: 'dialog[open] [role="option"]:has([data-testid="item-option-code"]:text-is("030063"))'
+      - waitFor: 'dialog[open] [data-testid="packs-input"]'
+      - networkIdle: true
+      # Values typed, never saved; no Enter (it would save the line).
+      - fill: {selector: 'dialog[open] [data-testid="packs-input"]', text: '50'}
+      - fill: {selector: 'dialog[open] [data-testid="pack-size-input"]', text: '100'}
+      - fill: {selector: 'dialog[open] [data-testid="price-before-discount-input"]', text: '35'}
+      - fill: {selector: 'dialog[open] [data-testid="discount-percentage-input"]', text: '5'}
+      - blur: true
+      - wait: 300
+
+  # ok: Add item split-button menu open on docs-po-new with 'Add from master list' hovered. Options: Add
+  # item, Add from master list, Import lines (the main button stays 'Add item' rather than taking the
+  # last-used option, as the old image's 'Import lines' did). 'Add item' shows in blue as the default
+  # option. Now opened with a number filter (#3).
+  - id: po-add-button-masterlist
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_add_button_masterlist.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: menu
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    clip: ['[role="menu"], [popover]:popover-open', '[data-testid="add-item-button-main"]', '[data-testid="add-item-button-dropdown"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="add-item-button-main"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-dropdown"]'
+      - waitFor: '[data-testid="add-item-button-option-master-list"]'
+      - hover: '[data-testid="add-item-button-option-master-list"]'
+
+  # ok: docs-po-master-list (#5) in full window: 44 zero-quantity lines from the District Store master
+  # list, shown as teal-tinted rows with a left accent bar (docs say blue font), Subtotal and Order
+  # total $0.00. Opened with filter number=5.
+  - id: po-placeholder-lines
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_placeholder_lines.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: full
+    # docs-po-master-list (#5): 44 zero-quantity lines from the District Store master list.
+    filter: {number: {equalTo: 5}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+
+  # ok: Same split-button menu with 'Import lines' hovered. Main button label stays 'Add item'. Now
+  # opened with a number filter (#3).
+  - id: po-add-button-import
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_add_button_import.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: menu
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    clip: ['[role="menu"], [popover]:popover-open', '[data-testid="add-item-button-main"]', '[data-testid="add-item-button-dropdown"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="add-item-button-main"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-dropdown"]'
+      - waitFor: '[data-testid="add-item-button-option-import"]'
+      - hover: '[data-testid="add-item-button-option-import"]'
+
+  # ok: Import purchase order lines window, Upload step, arrow to 'Download a template.' (now a ghost
+  # button with a download icon). Footer buttons are Cancel, Export, Import (old: Cancel, OK & Next,
+  # Export). Window cancelled. Now opened with a number filter (#3).
+  - id: po-download-template
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_download_template.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: modal
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="add-item-button-main"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-dropdown"]'
+      - waitFor: '[data-testid="add-item-button-option-import"]'
+      - click: '[data-testid="add-item-button-option-import"]'
+      - waitFor: 'dialog[open] [data-testid="download-template-button"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: 'dialog[open] [data-testid="download-template-button"]'
+        from: right
+        length: 110
+
+  # failed: The docs paragraph is about upload errors (Review step with the Error message column), which
+  # needs an invalid CSV loaded; uploading is forbidden in this batch. The recipe captures the Upload
+  # step with an arrow at Browse files, which duplicates po-download-template. Needs: a way to load a
+  # CSV (a setInputFiles step with a fixture file under the repo) to reach the Review step with errors.
+  - id: po-upload-file
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_upload_file.png
+    capture: manual
+    route: replenishment/purchase-order
+    store: GRY
+    region: modal
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="add-item-button-main"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-dropdown"]'
+      - waitFor: '[data-testid="add-item-button-option-import"]'
+      - click: '[data-testid="add-item-button-option-import"]'
+      - waitFor: 'dialog[open] [data-testid="import-file-input"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: 'dialog[open] button:has(+ [data-testid="import-file-input"]), dialog[open] [data-testid="import-file-input"] ~ button, dialog[open] button[class^="_browse_"]'
+        from: left
+        length: 120
+
+  # failed: Needs the Review step with valid rows, which requires loading a CSV into the window;
+  # uploading is forbidden in this batch. Recipe stops at the Upload step. Needs: a setInputFiles step
+  # plus a fixture CSV (item codes present at GRY) – it parses client-side and saves nothing until
+  # Import is pressed.
+  - id: po-upload-lines
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_upload_lines.png
+    capture: manual
+    route: replenishment/purchase-order
+    store: GRY
+    region: modal
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    # Needs a CSV loaded into the upload step to reach Review; the batch rules
+    # forbid uploading, so this stops at the Upload step.
+    steps:
+      - waitFor: '[data-testid="add-item-button-main"]'
+      - networkIdle: true
+      - click: '[data-testid="add-item-button-dropdown"]'
+      - waitFor: '[data-testid="add-item-button-option-import"]'
+      - click: '[data-testid="add-item-button-option-import"]'
+      - waitFor: 'dialog[open] [data-testid="import-file-input"]'
+      - blur: true
+
+  # ok: docs-po-new with lines 038423 and 042744 ticked, footer '2 Selected' with Delete, Closed for
+  # receipt and Clear selection, and the 'Are you sure? This will permanently remove 2 lines'
+  # confirmation open (Cancel/Delete); not confirmed. The footer no longer has 'Update expected delivery
+  # date'. Now opened with a number filter (#3).
+  - id: po-delete-lines
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_delete_lines.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: full
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - selectRows: {count: 2, where: '[data-testid="table-row"]:has([data-testid="cell-itemCode"]:text-matches("^(038423|042744)$"))'}
+      - waitFor: '[data-testid="delete-lines-button"]'
+      # Opens the confirmation only; the shot never confirms.
+      - click: '[data-testid="delete-lines-button"]'
+      - waitFor: 'dialog[open]'
+      - blur: true
+
+  # ok: docs-po-delivered, tab now named 'Inbound shipment' (was Goods Received), listing docs-in-po
+  # (NEW) and docs-in-po-first (RECEIVED) with an arrow at the tab. Statuses show as raw enum text (NEW,
+  # RECEIVED), as in the old image. Columns: Number, Supplier, Status, Supplier reference, Created,
+  # Received. Now opened with a number filter (#1).
+  - id: po-goods-received-tab
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_goods_received_tab.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: full
+    # docs-po-delivered: Sent, AUD, two inbound shipments made from it.
+    filter: {number: {equalTo: 1}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="tab-shipments"]'
+      - click: '[data-testid="tab-shipments"]'
+      - networkIdle: true
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="tab-shipments"]'
+        from: below-right
+        length: 120
+
+  # ok: docs-po-new Details tab with a box on the tab (an arrow crossed the field labels). Only six
+  # fields now: Authorising officer 1/2, Additional instructions, Supplier's agent, Heading message,
+  # Freight condition. The charge fields (agent's commission, document, communications, insurance,
+  # freight charges) are gone. A new 'Custom fields' tab sits between Documents and Log. Now opened with
+  # a number filter (#3).
+  - id: po-details-tab
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_details_tab.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: full
+    filter: {number: {equalTo: 3}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="tab-details"]'
+      - click: '[data-testid="tab-details"]'
+      - waitFor: '[data-testid="authorising-officer-1-field"]'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="tab-details"]'
+        pad: 4
+
+  # ok: docs-po-confirmed Documents tab with a box on the tab: an inline 'Upload documents' drop zone
+  # plus an 'Uploaded documents' table with proforma-invoice-Q1.pdf. The old image showed an empty tab
+  # with an 'Upload document' button. Now opened with a number filter (#4).
+  - id: po-documents-tab
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_documents_tab.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: full
+    # docs-po-confirmed: has proforma-invoice-Q1.pdf.
+    filter: {number: {equalTo: 6}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="tab-documents"]'
+      - click: '[data-testid="tab-documents"]'
+      - waitFor: '[data-testid="document-row"]'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="tab-documents"]'
+        pad: 4
+
+  # partial: There is no Upload Document window any more; the drag-and-drop zone with Browse files is
+  # inline on the Documents tab. Captured that zone on docs-po-confirmed with an arrow at Browse files.
+  # The docs can probably drop this image and the 'Upload document button' step. Now opened with a
+  # number filter (#4).
+  - id: po-documents-modal
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_documents_modal.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: content-part
+    filter: {number: {equalTo: 6}}
+    openFirstRow: true
+    # No Upload Document window any more: the upload zone is inline on the tab.
+    clip: ':has(> [data-testid="document-upload-input"])'
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    steps:
+      - waitFor: '[data-testid="tab-documents"]'
+      - click: '[data-testid="tab-documents"]'
+      - waitFor: '[data-testid="document-row"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: 'button[class^="_browse_"]'
+        from: left
+        length: 110
+
+  # ok: docs-po-delivered Log tab with an arrow at the tab: Date, Time, User, Event, Details (sent,
+  # approved, line created entries with item details). Now opened with a number filter (#1).
+  - id: po-log-tab
+    tags: [replenishment]
+    file: content/docs/replenishment/purchase orders/images/po_log_tab.png
+    route: replenishment/purchase-order
+    store: GRY
+    region: full
+    filter: {number: {equalTo: 1}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="tab-log"]'
+      - click: '[data-testid="tab-log"]'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="tab-log"]'
+        from: below-right
+        length: 120
+  # ok: Nav drawer with Replenishment open, arrow on Internal Orders. The section now also lists
+  # Procurements, Purchase Orders and Inbound Shipments, and slivers of Home and Inventory show at the
+  # crop edges.
+  - id: intord-access
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_access.png
+    route: replenishment/internal-order
+    store: GRY
+    region: nav-part
+    clip: 'li:has(> [data-testid="nav-replenishment"])'
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-replenishment/internal-order"] > *'
+        from: above-right
+        length: 60
+
+  # ok: GRY list: the 6 internal orders (the empty #34, the four docs-io-* orders and program order #8),
+  # no test names. Buttons are now New order / Export CSV and an Add filter button replaces the Filters
+  # dropdown; the Period column is cut at the right edge, as the old image cut Comment.
+  - id: intord-list
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_list.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+
+  # ok: Add filter button with its menu open: Name, Requisition number, Status and a new Created option.
+  - id: intord-filter
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_filter.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content-part
+    clip: ['[data-testid="filters-menu"]', '[role="menu"], [popover]:popover-open']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[data-testid^="filter-option-"]'
+
+  # ok: Same list as intord-list with an arrow from the left onto New order (button label now 'New
+  # order', in sentence case).
+  - id: intord-newreqbutton--2
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_newreqbutton.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="new-internal-order-button"]'
+        from: left
+        length: 120
+
+  # ok: New order modal with the Supplier name list open; the e2e Feature Test Store option is hidden.
+  # The modal is now a form (Supplier name, Program, Order type, Period, Master list, Cancel/Create),
+  # not a bare supplier list; nothing created.
+  - id: intord-selectsupplier2
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_selectsupplier2.png
+    route: replenishment/internal-order
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-internal-order-button"]'
+      - waitFor: '[data-testid="create-internal-order-modal"]'
+      - click: '[data-testid="create-internal-order-modal"] [data-testid="name-search-input"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      # Feature Test Store is e2e test data; keep it out of view.
+      - hide: '[role="listbox"] [role="option"]:has-text("Feature Test Store")'
+
+  # ok: The seeded empty Draft (#34, General Warehouse, no reference) in the content region: an empty
+  # line table with 'Nothing here ... Add item'. Opened with filter status DRAFT plus openRow on the row
+  # whose Reference cell is blank, so it does not depend on the number.
+  - id: intord-newintord
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_newintord.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content
+    # The seeded empty Draft has no reference: Draft orders only, then the row
+    # whose Reference cell is blank.
+    filter: {status: {equalAny: [DRAFT]}}
+    openRow: '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-is(""))'
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="add-item-button"]'
+      - networkIdle: true
+
+  # ok: Reorder threshold MOS 1 month and Target MOS 3 months on docs-io-draft. The Hide stock over
+  # minimum toggle is now a filter chip far from the selects, so it is left out of the crop.
+  - id: intord-minmos
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_minmos.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content-part
+    clip:
+      - 'div[class^="_field_"]:has(> div > [data-testid="min-months-of-stock-select"])'
+      - 'div[class^="_field_"]:has(> div > [data-testid="max-months-of-stock-select"])'
+    pad: 12
+    filter: {theirReference: {equalTo: docs-io-draft}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Target MOS list open (1 to 6 months, 3 months ticked) beside the Reorder threshold select;
+  # nothing picked, so the recalculate confirmation never opens.
+  - id: intord-maxmos
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_maxmos.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content-part
+    clip:
+      - 'div[class^="_field_"]:has(> div > [data-testid="min-months-of-stock-select"])'
+      - 'div[class^="_field_"]:has(> div > [data-testid="max-months-of-stock-select"])'
+      - '[role="listbox"]'
+    pad: 12
+    filter: {theirReference: {equalTo: docs-io-draft}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      # Opens the Target MOS list only; picking a value would raise the
+      # recalculate confirmation.
+      - click: '[data-testid="max-months-of-stock-select"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+
+  # ok: Add item line editor on docs-io-draft with the Item list open. The modal is now narrow; buttons
+  # are Cancel / Save (old: Cancel / OK / OK & Next). Nothing saved.
+  - id: add-item
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/add-item.png
+    route: replenishment/internal-order
+    store: GRY
+    region: modal
+    filter: {theirReference: {equalTo: docs-io-draft}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="add-item-button-main"]'
+      - waitFor: '[data-testid="internal-order-line-edit-modal"]'
+      - click: '[data-testid="internal-order-line-edit-modal"] [data-testid="item-search-input"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      - networkIdle: true
+
+  # ok: Editing the DPT Vaccine line on docs-io-ancillary with the units/packs/doses selector open. The
+  # requested-higher-than-suggested warning shows (AMC is 0), and the editor now also has MOS after this
+  # order, Activity and a Forecast section. Reviewer may want to crop the Forecast part off.
+  - id: edit-item
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/edit-item.png
+    route: replenishment/internal-order
+    store: GRY
+    region: modal
+    filter: {theirReference: {equalTo: docs-io-ancillary}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-row"]:has-text("DPT") [data-testid="cell-code"]'
+      - waitFor: '[data-testid="internal-order-line-edit-modal"] [data-testid="requested-quantity-input"]'
+      - networkIdle: true
+      - click: '[data-testid="entry-mode-select"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+
+  # ok: Target quantity breakdown (Additional charts accordion) for an unsaved add-mode preview of
+  # ZZ_ITM_MOS: stock 40, suggestion 20, target 60 at 3 months. The item name is outside the crop; no
+  # seeded order line has a positive suggestion, hence the add-mode preview. Nothing saved.
+  - id: intord-charts-stockdistri
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_charts_stockdistri.png
+    route: replenishment/internal-order
+    store: GRY
+    region: modal-part
+    clip: 'dialog[open] [class^="_breakdown_"]'
+    pad: 8
+    filter: {theirReference: {equalTo: docs-io-draft}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      # Add mode, unsaved: picking an item only previews the line. ZZ_ITM_MOS
+      # (stock 40, AMC 20) is the one GRY item with stock below its target, so
+      # the breakdown shows stock and a suggestion; its name is outside the crop.
+      - click: '[data-testid="add-item-button-main"]'
+      - waitFor: '[data-testid="internal-order-line-edit-modal"]'
+      - fill: {selector: '[data-testid="internal-order-line-edit-modal"] [data-testid="item-search-input"]', text: 'ZZ_ITM_MOS'}
+      - waitFor: '[role="listbox"] [role="option"]:has-text("ZZ_ITM_MOS")'
+      - click: '[role="listbox"] [role="option"]:has-text("ZZ_ITM_MOS")'
+      - waitFor: '[data-testid="internal-order-line-edit-modal"] [data-testid="requested-quantity-input"]'
+      - networkIdle: true
+      - click: '[data-testid="accordion-trigger-additional-charts"]'
+      - waitFor: 'dialog[open] [class^="_breakdown_"]'
+      - scrollTo: 'dialog[open] [class^="_breakdown_"]'
+      - blur: true
+
+  # ok: Same breakdown for an unsaved add-mode preview of ZZ_ITM_STATS: stock 210 over a 90 target, so
+  # no suggestion. (Amoxicillin on docs-io-draft, 630 against 50, squashed the tick labels.)
+  - id: intord-charts-stockdistri2
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_charts_stockdistri2.png
+    route: replenishment/internal-order
+    store: GRY
+    region: modal-part
+    clip: 'dialog[open] [class^="_breakdown_"]'
+    pad: 8
+    filter: {theirReference: {equalTo: docs-io-draft}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      # Add mode, unsaved: picking an item only previews the line. ZZ_ITM_STATS
+      # (stock 210, AMC 30, target 90) has stock a little over its target, so
+      # the suggestion is zero; its name is outside the crop.
+      - click: '[data-testid="add-item-button-main"]'
+      - waitFor: '[data-testid="internal-order-line-edit-modal"]'
+      - fill: {selector: '[data-testid="internal-order-line-edit-modal"] [data-testid="item-search-input"]', text: 'ZZ_ITM_STATS'}
+      - waitFor: '[role="listbox"] [role="option"]:has-text("ZZ_ITM_STATS")'
+      - click: '[role="listbox"] [role="option"]:has-text("ZZ_ITM_STATS")'
+      - waitFor: '[data-testid="internal-order-line-edit-modal"] [data-testid="requested-quantity-input"]'
+      - networkIdle: true
+      - click: '[data-testid="accordion-trigger-additional-charts"]'
+      - waitFor: 'dialog[open] [class^="_breakdown_"]'
+      - scrollTo: 'dialog[open] [class^="_breakdown_"]'
+      - blur: true
+
+  # partial: Consumption History chart for Amoxicillin on docs-io-draft, cropped to heading, plot and
+  # legend. The data only has the current month's consumption (one dark bar, a moving-average line and a
+  # projected bar); the grey monthly history the docs describe needs seeded consumption over past
+  # months.
+  - id: intord-charts-consumption
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_charts_consumption.png
+    route: replenishment/internal-order
+    store: GRY
+    region: modal-part
+    clip: ['dialog[open] [class^="_charts_"] > [class^="_chartSection_"] > h3', 'dialog[open] [class^="_charts_"] > [class^="_chartSection_"] [class^="_chartBlock_"]']
+    pad: 8
+    filter: {theirReference: {equalTo: docs-io-draft}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("030453")) [data-testid="cell-code"]'
+      - waitFor: '[data-testid="internal-order-line-edit-modal"] [data-testid="requested-quantity-input"]'
+      - waitFor: 'dialog[open] [class^="_charts_"] > [class^="_chartSection_"] svg'
+      - networkIdle: true
+      - scrollTo: 'dialog[open] [class^="_charts_"] > [class^="_chartSection_"]'
+      - blur: true
+
+  # ok: Stock evolution (past & projected) chart from the Additional charts accordion for Amoxicillin;
+  # past and projected bars plus Max/Min lines.
+  - id: intord-charts-stockevolution
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_charts_stockevolution.png
+    route: replenishment/internal-order
+    store: GRY
+    region: modal-part
+    clip: 'dialog[open] [class^="_additionalChartsBody_"] [class^="_chartSection_"]'
+    pad: 8
+    filter: {theirReference: {equalTo: docs-io-draft}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("030453")) [data-testid="cell-code"]'
+      - waitFor: '[data-testid="internal-order-line-edit-modal"] [data-testid="requested-quantity-input"]'
+      - networkIdle: true
+      - click: '[data-testid="accordion-trigger-additional-charts"]'
+      - waitFor: 'dialog[open] [class^="_additionalChartsBody_"] [class^="_chartSection_"] svg'
+      - networkIdle: true
+      - scrollTo: 'dialog[open] [class^="_additionalChartsBody_"] [class^="_chartSection_"]'
+      - blur: true
+
+  # failed: Population forecasting is off: the line editor's Forecast Method select shows Population
+  # disabled with 'Population-based forecasting is turned off'. Needs the population-based forecasting
+  # preference on, plus population, demographic and vaccine-course data for GRY's vaccines. The recipe
+  # opens DPT Vaccine on docs-io-ancillary and clips [data-testid=line-forecast], waiting for
+  # forecast-course; the method would also have to be Population on the saved line. Alternatively
+  # capture: manual, as the distribution batch did.
+  - id: population-based-forecasting-display--2
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/population_based_forecasting_display.png
+    capture: manual
+    route: replenishment/internal-order
+    store: GRY
+    region: modal-part
+    clip: '[data-testid="line-forecast"]'
+    pad: 8
+    filter: {theirReference: {equalTo: docs-io-ancillary}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("07_9898")) [data-testid="cell-code"]'
+      - waitFor: '[data-testid="internal-order-line-edit-modal"] [data-testid="line-forecast"]'
+      - networkIdle: true
+      - waitFor: '[data-testid="forecast-course"]'
+      - scrollTo: '[data-testid="line-forecast"]'
+      - blur: true
+
+  # ok: Add item dropdown > master list option opens the Master lists modal (search field, Customer
+  # Hospital Master List, Immunisation supplies). Modal only, not the full screen of the old image;
+  # nothing chosen.
+  - id: intord-addfromml
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_addfromml.png
+    route: replenishment/internal-order
+    store: GRY
+    region: modal
+    filter: {theirReference: {equalTo: docs-io-draft}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="add-item-button-dropdown"]'
+      - waitFor: '[data-testid="add-item-button-option-master-list"]'
+      - click: '[data-testid="add-item-button-option-master-list"]'
+      - waitFor: '[data-testid="master-list-picker-modal"] [data-testid^="master-list-row-"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: docs-io-ancillary banner: '2 ancillary items available for this requisition' with Details and
+  # Add. Matches the old image.
+  - id: intord-ancillary-banner
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_ancillary_banner.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content-part
+    clip: 'div[class^="_alert_"]:has([data-testid="ancillary-details-button"])'
+    pad: 8
+    filter: {theirReference: {equalTo: docs-io-ancillary}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="ancillary-details-button"]'
+      - networkIdle: true
+
+  # ok: Details popover open under the banner: Items to add, SYR-AD05 Syringe auto-disable 0.5ml 770
+  # Each, SAFE-BOX5 Syringe safety box 5 litre 5 Each. Add not pressed.
+  - id: intord-ancillary-details
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_ancillary_details.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content-part
+    clip: ['div[class^="_alert_"]:has([data-testid="ancillary-details-button"])', '[popover]:popover-open']
+    pad: 8
+    filter: {theirReference: {equalTo: docs-io-ancillary}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="ancillary-details-button"]'
+      - networkIdle: true
+      # Opens the plan only; never the Add button beside it.
+      - click: '[data-testid="ancillary-details-button"]'
+      - waitFor: '[popover]:popover-open'
+
+  # ok: Hovering the icon on the Syringe safety box 5 litre line shows 'Ancillary of: DPT Vaccine' above
+  # the row, cropped to the name cell plus the popover. The first flagged row is the safety box rather
+  # than the syringe.
+  - id: intord-ancillary-item-link-detail
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_ancillary_item_link_detail.png
+    route: replenishment/internal-order
+    store: GRY
+    region: content-part
+    clip: ['[data-testid="table-row"]:has([data-testid="cell-itemName"] span[class^="_wrapper_"] button) [data-testid="cell-itemName"]', '[popover]:popover-open']
+    pad: 8
+    filter: {theirReference: {equalTo: docs-io-ancillary-added}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="cell-itemName"] span[class^="_wrapper_"] button'
+      - hover: '[data-testid="cell-itemName"] span[class^="_wrapper_"] button'
+      - waitFor: '[popover]:popover-open'
+
+  # ok: Export/Print opens a 'Select a form' dialog; the recipe opens its form list (one form, Internal
+  # Order). The list covers the Cancel / Print / Download PDF buttons; the dialog opens even when only
+  # one form exists.
+  - id: intord-print-menu
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_print_menu.png
+    route: replenishment/internal-order
+    store: GRY
+    region: modal
+    clip: ['dialog[open]', '[role="listbox"]']
+    filter: {theirReference: {equalTo: docs-io-draft}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="export-or-print-button"]'
+      - waitFor: '[data-testid="select-report-modal"]'
+      - networkIdle: true
+      - click: '[data-testid="report-select-input"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+
+  # ok: The 24px info icon after an ancillary line's name on docs-io-ancillary-added. It is an info icon
+  # now, not the old link icon, so the docs' 'link icon' wording needs changing.
+  - id: link
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/link.png
+    route: replenishment/internal-order
+    store: GRY
+    region: control
+    clip: '[data-testid="cell-itemName"] span[class^="_wrapper_"] button'
+    pad: 4
+    filter: {theirReference: {equalTo: docs-io-ancillary-added}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="cell-itemName"] span[class^="_wrapper_"] button'
+      - blur: true
+
+  # ok: FEAT list filtered to theirReference like docs-io-auth (keeps #5/#6 out, and no chip shows),
+  # cropped to New order / Export CSV and the 'Auth status' column: Pending and Approved.
+  - id: internal-order-list-with-approval
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/internal_order_list_with_approval.png
+    route: replenishment/internal-order
+    store: FEAT
+    region: content-part
+    clip: ['[data-testid="new-internal-order-button"]', '[data-testid="header-approvalStatus"]', '[data-testid="table-row"]:last-child [data-testid="cell-approvalStatus"]']
+    pad: 8
+    # Only the two seeded authorisation orders; keeps the R&R-made #5/#6 out.
+    filter: {theirReference: {like: docs-io-auth}}
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-approvalStatus"]'
+      - networkIdle: true
+
+  # ok: docs-io-auth-approved at FEAT: Suggested quantity, Requested, Approved packs (3,000 / 100 /
+  # 1,000) and Approval comment ('Reduced: high stock at the district store' on Ibuprofen). The pricing
+  # and Activity columns are hidden so the approval columns sit next to Requested. Requested shows
+  # 'Above suggested' in red because the suggestions are 0. The old image's Requested packs / Approved
+  # quantity columns no longer exist.
+  - id: internal-order-detail-approval
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/internal_order_detail_approval.png
+    route: replenishment/internal-order
+    store: FEAT
+    region: content-part
+    clip: ['[data-testid="header-suggested"]', '[data-testid="header-approvalComment"]', '[data-testid="table-row"]:last-child [data-testid="cell-approvalComment"]']
+    pad: 8
+    filter: {theirReference: {equalTo: docs-io-auth-approved}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-approvalComment"]'
+      - networkIdle: true
+      # The pricing and Activity columns sit between Requested and the approval
+      # columns; hide them so the crop reads Suggested > Requested > Approved.
+      - hide: ['[data-testid="header-pricePerUnit"]', '[data-testid="cell-pricePerUnit"]', '[data-testid="header-indicativePrice"]', '[data-testid="cell-indicativePrice"]', '[data-testid="header-activity"]', '[data-testid="cell-activity"]', '[data-testid="footer-pricePerUnit"]', '[data-testid="footer-indicativePrice"]', '[data-testid="footer-activity"]']
+      - scrollTo: '[data-testid="header-approvalComment"]'
+      - blur: true
+
+  # ok: Retargeted to FEAT customer requisitions (filter theirReference like docs-req-auth): the Comment
+  # column, now icon-only, and Auth status Pending / Approved. The drawer and the empty Program/Order
+  # type/Period columns are hidden so the two columns sit together. The old image showed comment text;
+  # the new list shows only an icon.
+  - id: intord-list-approval
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_list_approval.png
+    route: distribution/customer-requisition
+    store: FEAT
+    region: content-part
+    clip: ['[data-testid="header-comment"]', '[data-testid="header-approvalStatus"]', '[data-testid="table-row"]:last-child [data-testid="cell-approvalStatus"]']
+    pad: 8
+    # The two seeded authorisation requisitions; keeps the e2e one out.
+    filter: {theirReference: {like: docs-req-auth}}
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-approvalStatus"]'
+      - networkIdle: true
+      # The empty program columns sit between Comment and Auth status, and the
+      # table is wider than the pane: hide them and the drawer (outside the crop).
+      - hide: ['[data-testid="drawer"]', '[data-testid="header-programName"]', '[data-testid="cell-programName"]', '[data-testid="header-orderType"]', '[data-testid="cell-orderType"]', '[data-testid="header-period"]', '[data-testid="cell-period"]']
+      - blur: true
+
+  # ok: docs-req-auth-approved at FEAT: Requested, Approved units, Approval comment ('Reduced...' on
+  # Ibuprofen, 600 to 300), Units to supply, Issued, Remaining. The drawer and unrelated columns are
+  # hidden so the table fits without scrolling (scrolling slid the pinned Code/Name columns over the
+  # crop). All rows carry the client's teal 'unfinished' tint, which is real app state.
+  - id: intord-detail-approval
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_detail_approval.png
+    route: distribution/customer-requisition
+    store: FEAT
+    region: content-part
+    clip: ['[data-testid="header-requested"]', '[data-testid="header-remaining"]', '[data-testid="table-row"]:last-child [data-testid="cell-remaining"]']
+    pad: 8
+    filter: {theirReference: {equalTo: docs-req-auth-approved}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-approvalComment"]'
+      - networkIdle: true
+      # The line table is far wider than the pane, and scrolling it slides the
+      # pinned Code/Name columns over the crop: hide the drawer (outside the
+      # crop) and the columns the docs do not discuss, so it fits unscrolled.
+      - hide: ['[data-testid="drawer"]', '[data-testid="header-unit"]', '[data-testid="cell-unit"]', '[data-testid="header-dosesPerUnit"]', '[data-testid="cell-dosesPerUnit"]', '[data-testid="header-ourSoh"]', '[data-testid="cell-ourSoh"]', '[data-testid="header-customerSoh"]', '[data-testid="cell-customerSoh"]', '[data-testid="header-activity"]', '[data-testid="cell-activity"]', '[data-testid="header-pricePerUnit"]', '[data-testid="cell-pricePerUnit"]', '[data-testid="header-indicativePrice"]', '[data-testid="cell-indicativePrice"]']
+      - blur: true
+
+  # failed: Recipe works (side panel Additional info section on docs-io-sent), but the comment is the
+  # seed's 'Top-up for vaccination campaign'. Needs an order sent by a user with full name, email and
+  # phone set, so the comment carries the 'Approved by ... Email: ... Phone Number: ...' text.
+  - id: intord-approval-comment
+    tags: [replenishment]
+    file: content/docs/replenishment/internal orders/images/intord_approval_comment.png
+    capture: manual
+    route: replenishment/internal-order
+    store: GRY
+    region: panel-part
+    clip: '[data-testid^="panel-section-"]:has([data-testid="entered-by-field"])'
+    filter: {theirReference: {equalTo: docs-io-sent}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - openDetailPanel: true
+      - waitFor: '[data-testid="entered-by-field"]'
+      - blur: true
+  # ok: Replenishment group of the drawer with Supplier Returns highlighted, arrow from the left (as
+  # gotoir). Section now also lists Procurements and Purchase Orders, and Inbound Shipment is plural.
+  - id: gotoor
+    file: content/docs/replenishment/supplier returns/images/gotoor.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    region: nav-part
+    clip: 'li:has(> [data-testid="nav-replenishment"])'
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-replenishment/supplier-return"] > *'
+        from: left
+        length: 45
+
+  # ok: Crop of the toolbar total, now '3 rows' at the top right of the table (no 'Showing 1-20 of 21'
+  # range at the bottom left). Filtered to theirReference like docs-sr so the e2e return #4 is out (no
+  # chip, the filter is not user-facing).
+  - id: sr-list-showing
+    file: content/docs/replenishment/supplier returns/images/list_showing.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {like: docs-sr}}
+    region: control
+    clip: '[data-testid="table-row-count"]'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Pager < 1 2 3 >, made by a route with ?query first=1 so the three docs-sr returns span three
+  # pages. The pager only renders with 2+ pages, hence the page size trick.
+  - id: sr-list-pagenumbers
+    file: content/docs/replenishment/supplier returns/images/list_pagenumbers.png
+    tags: [replenishment]
+    # One row per page so the three docs-sr returns make three pages.
+    route: 'replenishment/supplier-return?query=%7B%22filter%22%3A%7B%22theirReference%22%3A%7B%22like%22%3A%22docs-sr%22%7D%7D%2C%22first%22%3A1%7D'
+    store: GRY
+    region: control
+    clip: ['[data-testid="pagination-previous"]', '[data-testid="pagination-next"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - waitFor: '[data-testid="table-pagination"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Rows per page now lives in the table settings (gear) popover at the top right of the table,
+  # default 50; crop shows the gear and the open Settings popover.
+  - id: sr-rows-per-page-select
+    file: content/docs/replenishment/supplier returns/images/rows-per-page-select.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {like: docs-sr}}
+    region: control
+    clip: ['[data-testid="table-settings"]', '[popover]:popover-open']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-settings"]'
+      - waitFor: '[data-testid="rows-per-page-select"]'
+      - blur: true
+
+  # ok: Header plus the three docs-sr rows with the Add filter menu open (Name, Status), arrow to Add
+  # filter. Filters dropdown is now an Add filter button; Actions dropdown gone; Export is Export CSV
+  # split button.
+  - id: or-filter
+    file: content/docs/replenishment/supplier returns/images/or_filter.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {like: docs-sr}}
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-is("docs-sr-new"))']
+    pad: {top: 0, right: 0, bottom: 8, left: 0}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - click: '[data-testid="filters-menu"]'
+      - waitFor: '[role="menu"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="filters-menu"]'
+        from: right
+        length: 90
+
+  # ok: Export CSV split button (main + dropdown). Old button read Export.
+  - id: sr-export
+    file: content/docs/replenishment/supplier returns/images/export.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    region: control
+    clip: ['[data-testid="export-csv-main"]', '[data-testid="export-csv-dropdown"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+
+  # ok: Full window: docs-sr-new ticked, footer 1 Selected / Delete / Clear selection, confirmation open
+  # (Are you sure? / This will permanently remove 1 return / Cancel, Delete), numbered 1-3 instead of
+  # the old hand-written captions. Confirm button is Delete, not OK. Nothing deleted.
+  - id: delete-supplier-return
+    file: content/docs/replenishment/supplier returns/images/delete_supplier_return.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {like: docs-sr}}
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - selectRows: {count: 1, where: '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-is("docs-sr-new"))'}
+      - waitFor: '[data-testid="actions-footer"] [data-testid="delete-lines-button"]'
+      - click: '[data-testid="actions-footer"] [data-testid="delete-lines-button"]'
+      - waitFor: 'dialog[open] [data-testid="confirmation-modal-ok"]'
+      - blur: true
+    annotate:
+      - type: number
+        at: '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-is("docs-sr-new")) [data-testid="select-row-checkbox"]'
+        from: right
+        index: 1
+      - type: number
+        at: '[data-testid="actions-footer"] [data-testid="delete-lines-button"]'
+        index: 2
+      - type: number
+        at: 'dialog[open] [data-testid="confirmation-modal-ok"]'
+        index: 3
+
+  # ok: Header band with arrow to New return (blue, sentence case) beside Export CSV. Filter bar and
+  # Actions are no longer in the header, so the crop is shorter.
+  - id: clicknewreturn
+    file: content/docs/replenishment/supplier returns/images/clicknewreturn.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    region: content-top
+    pad: {top: 4, right: 8, bottom: 0, left: 8}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="new-return-button"]'
+        from: left
+        length: 90
+
+  # ok: New return window, 'ra' typed: GEN General Warehouse and RAV Ravenclaw District Store, both with
+  # the store icon. Window is titled Supplier name (old: Suppliers) with a combobox and Cancel; caption
+  # example Kamo Regional Warehouse needs a new name. Cancelled, nothing created.
+  - id: or-select-supplier
+    file: content/docs/replenishment/supplier returns/images/or_select_supplier.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-return-button"]'
+      - waitFor: '[data-testid="supplier-search-modal"] [data-testid="name-search-input"]'
+      - fill: {selector: '[data-testid="supplier-search-modal"] [data-testid="name-search-input"]', text: 'ra'}
+      - networkIdle: true
+      - waitFor: '[role="option"]:has([data-testid="item-option-code"]:text-is("RAV"))'
+
+  # ok: The store (house) icon from the RAV option, now orange and before the code. 22px, like the old
+  # inline icon.
+  - id: sr-is-msupplystoreicon
+    file: content/docs/replenishment/supplier returns/images/is_msupplystoreicon.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    region: control
+    clip: '[role="option"]:has([data-testid="item-option-code"]:text-is("RAV")) svg'
+    pad: 4
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-return-button"]'
+      - waitFor: '[data-testid="supplier-search-modal"] [data-testid="name-search-input"]'
+      - fill: {selector: '[data-testid="supplier-search-modal"] [data-testid="name-search-input"]', text: 'ra'}
+      - networkIdle: true
+      - waitFor: '[role="option"]:has([data-testid="item-option-code"]:text-is("RAV"))'
+
+  # ok: Opens the seeded empty New return #8 (invoiceNumber filter): Banner Pharmacaps Ltd in Supplier
+  # name, empty Supplier reference, status New, Nothing here / Add item empty state. The old Group by
+  # item switch, Actions dropdown and footer Close button are gone; Print is Export/Print. Line total
+  # header is slightly cut off at 1440px.
+  - id: or-created
+    file: content/docs/replenishment/supplier returns/images/or_created.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {invoiceNumber: {equalTo: 8}}
+    openFirstRow: true
+    region: full
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="nothing-here-create-button"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: docs-sr-new crumbs, New current in orange, the rest grey. Hold button not in the crop (old had
+  # its edge).
+  - id: or-statussequence2
+    file: content/docs/replenishment/supplier returns/images/or_statussequence2.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-sr-new}}
+    openFirstRow: true
+    region: control
+    clip: 'ol[data-testid="status-crumbs"]'
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: docs-sr-shipped crumbs New > Picked > Shipped (current, orange) > Received > Verified. Delivered
+  # is now Received; colours are no longer blue/grey.
+  - id: or-statussequence
+    file: content/docs/replenishment/supplier returns/images/or_statussequence.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-sr-shipped}}
+    openFirstRow: true
+    region: control
+    clip: 'ol[data-testid="status-crumbs"]'
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: docs-sr-shipped Status history card: New, Picked, Shipped dated (seed date), Received and
+  # Verified pending. Title is Status history (old: Order History); caption dates 03/03/2022 etc need
+  # neutral wording.
+  - id: is-statussequence-hover
+    file: content/docs/replenishment/supplier returns/images/is_statussequence_hover.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-sr-shipped}}
+    openFirstRow: true
+    region: control
+    clip: ['ol[data-testid="status-crumbs"]', '[data-testid="status-history"]']
+    pad: {top: 20, right: 16, bottom: 12, left: 12}
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - networkIdle: true
+      - hover: 'ol[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="status-history"]'
+      - wait: 400
+
+  # ok: Split-button menu on docs-sr-new: Confirm Picked / Confirm Shipped only (the greyed Confirm New
+  # / Delivered / Verified entries are gone).
+  - id: or-confirm-skip-status
+    file: content/docs/replenishment/supplier returns/images/or_confirm_skip_status.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-sr-new}}
+    openFirstRow: true
+    region: control
+    clip: ['[role="menu"]', '[data-testid="status-change-button-main"]', '[data-testid="status-change-button-dropdown"]']
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="status-change-button-dropdown"]'
+      - waitFor: '[role="menu"]'
+
+  # ok: Full window of the empty New return #8 with an arrow to Add item, which matches the old
+  # empty-return image. Print is Export/Print, Group by item and Actions are gone, tabs are Details /
+  # Custom fields / Log.
+  - id: or-additembutton
+    file: content/docs/replenishment/supplier returns/images/or_additembutton.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {invoiceNumber: {equalTo: 8}}
+    openFirstRow: true
+    region: full
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="nothing-here-create-button"]'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="add-item-button"]'
+        from: left
+        length: 110
+
+  # ok: Full window, Add item open with the item list dropped down. The window has no Return Items title
+  # any more: the item search is the heading. Footer is just Cancel until an item is picked.
+  - id: or-additem
+    file: content/docs/replenishment/supplier returns/images/or_additem.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-sr-new}}
+    openFirstRow: true
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - click: 'dialog[open] [data-testid="item-search-input"]'
+      - networkIdle: true
+      - waitFor: '[role="option"]'
+
+  # ok: Captopril 031661: three CPT2406 batches with Quantity to return 0. Code and Name columns are
+  # gone (item is in the heading); new Unit and Pack size columns, Return to and Supplier reference
+  # fields above the table; step 2 is Select reason.
+  - id: or-additem-listofbatches
+    file: content/docs/replenishment/supplier returns/images/or_additem_listofbatches.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-sr-new}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '031661'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("031661"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] >> nth=1'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Captopril with 9 (all of the first batch) and 5 entered, unsaved. Caption 'all 17 packs ... just
+  # 5' should become 'all 9 packs ... just 5'.
+  - id: or-addquantities
+    file: content/docs/replenishment/supplier returns/images/or_addquantities.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-sr-new}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '031661'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("031661"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] >> nth=1'
+      - networkIdle: true
+      - fill: {selector: 'dialog[open] [data-testid="table-row"] >> nth=0 >> [data-testid="cell-numberOfPacksToReturn"] input', text: '9'}
+      - fill: {selector: 'dialog[open] [data-testid="table-row"] >> nth=1 >> [data-testid="cell-numberOfPacksToReturn"] input', text: '5'}
+      - blur: true
+
+  # ok: Next step with all zero: red alert now sits in the dialog footer beside Cancel / Next step, not
+  # above the table.
+  - id: or-addquantities-warning
+    file: content/docs/replenishment/supplier returns/images/or_addquantities_warning.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-sr-new}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '031661'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("031661"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"] >> nth=1'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="dialog-button-ok"]'
+      - waitFor: 'dialog[open] [role="alert"]'
+      - blur: true
+
+  # ok: Benzylpenicillin 047288 on step 2 Select reason with the seeded reason Damaged in transit and
+  # comment Vials cracked, unsaved. Buttons are Back / Save / Save & next (old: Back / OK / OK & Next).
+  # One batch row, not two.
+  - id: or-additem-returnstep
+    file: content/docs/replenishment/supplier returns/images/or_additem_returnstep.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-sr-new}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="add-item-button"]'
+      - waitFor: 'dialog[open] [data-testid="item-search-input"]'
+      - fill: {selector: 'dialog[open] [data-testid="item-search-input"]', text: '047288'}
+      - click: '[role="option"]:has([data-testid="item-option-code"]:text-is("047288"))'
+      - waitFor: 'dialog[open] [data-testid="table-row"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="dialog-button-ok"]'
+      - waitFor: 'dialog[open] [data-testid="cell-returnReasonInput"]'
+      - blur: true
+
+  # ok: Cloxacillin line opened from the table (item search disabled), CLX2402-A set to 0, Next step
+  # pressed once: orange warning above Cancel / Next step. Client text still says Click OK again though
+  # the button is Next step. Nothing saved.
+  - id: or-edit-noquantities
+    file: content/docs/replenishment/supplier returns/images/or_edit_noquantities.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-sr-new}}
+    openFirstRow: true
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - openRow: '[data-testid="cell-item.code"]:text-is("042304")'
+      - waitFor: 'dialog[open] [data-testid="cell-numberOfPacksToReturn"] input'
+      - networkIdle: true
+      - fill: {selector: 'dialog[open] [data-testid="cell-numberOfPacksToReturn"] input', text: '0'}
+      - blur: true
+      - click: 'dialog[open] [data-testid="dialog-button-ok"]'
+      - waitFor: 'dialog[open] [role="alert"]'
+      - blur: true
+
+  # ok: Full window of docs-sr-new with arrow to Confirm Picked (blue split button, bottom right). No
+  # Close (X) button in the footer any more.
+  - id: or-confirmpicked
+    file: content/docs/replenishment/supplier returns/images/or_confirmpicked.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-sr-new}}
+    openFirstRow: true
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="status-change-button-main"]'
+        from: above-left
+        length: 90
+
+  # ok: Columns popover (columns icon at the top right of the table) with Pack cost price and Line total
+  # hidden. Toggles clicked by row position; popover now has Show all / Hide all / Reset order / Unpin
+  # all, Move up/down arrows and two pin buttons, eye icons instead of switches.
+  - id: or-filter-columns
+    file: content/docs/replenishment/supplier returns/images/or_filter_columns.png
+    tags: [replenishment]
+    route: replenishment/supplier-return
+    store: GRY
+    filter: {theirReference: {equalTo: docs-sr-new}}
+    openFirstRow: true
+    region: control
+    clip: ['[data-testid="table-columns-panel"]', '[data-testid="table-columns"]']
+    pad: 12
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-columns"]'
+      - waitFor: '[data-testid="table-columns-panel"]'
+      # Rows: 1 bulk actions, 2 heading, then columns in order – 11 Pack cost price, 12 Line total.
+      # Breaks if the default column order changes.
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(11) label'
+      - click: '[data-testid="table-columns-panel"] > div:nth-child(12) label'
+      - waitForHidden: '[data-testid="header-lineTotal"]'
+      - hover: '[data-testid="table-row-count"]' # clear the hover highlight off the last toggled row
+      - blur: true
+  # ok: Captured at FEAT because GRY's nav has no R&R Forms entry (GRY has omProgramModule off). Arrow
+  # comes in from the left because the label spans the drawer width. The crop shows a sliver of Home and
+  # Inventory, as in is-gotois.
+  - id: goto-rnr
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/goto_rnr.png
+    route: replenishment/r-and-r-forms
+    store: FEAT
+    region: nav-part
+    clip: 'li:has(> [data-testid="nav-replenishment"])'
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-replenishment/r-and-r-forms"] span[class^="_label_"]'
+        from: left
+        length: 45
+
+  # ok: FEAT: Health Centre p1 Finalised, District Store p2 Draft, District Store p1 Finalised, all
+  # supplier General Warehouse. Cropped to the header, filter bar and the three rows. Columns Period,
+  # Created, Program name, Supplier, Status; there is a row-count and table settings on the right.
+  - id: rnr-list
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/rnr_list.png
+    route: replenishment/r-and-r-forms
+    store: FEAT
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:last-child']
+    pad: {top: 0, right: 0, bottom: 8, left: 0}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+
+  # ok: FEAT. The button is now 'New form' (docs say 'Add Form') and it is a filled blue button. Store
+  # can move to GRY once the module is on there.
+  - id: rnr-add-button
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/rnr_add_button.png
+    route: replenishment/r-and-r-forms
+    store: FEAT
+    region: content-top
+    steps:
+      - waitFor: '[data-testid="new-rnr-form-button"]'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="new-rnr-form-button"]'
+        from: left
+        length: 120
+    pad: {top: 8, right: 16, bottom: 0, left: 0}
+
+  # ok: Moved to EINB (program module on, no R&R history), because FEAT now has history and pre-fills.
+  # Title 'New R&R form', hint 'Note: only closed periods are shown', Cancel and Save (docs say OK).
+  # Cancelled.
+  - id: add-rnr-empty
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/add_rnr_empty.png
+    route: replenishment/r-and-r-forms
+    store: EINB
+    region: modal
+    steps:
+      - waitFor: '[data-testid="new-rnr-form-button"]'
+      - networkIdle: true
+      - click: '[data-testid="new-rnr-form-button"]'
+      - waitFor: '[data-testid="create-rnr-form-modal"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: FEAT: pre-filled from the most recent form (Health Centre p1, Finalised): Health Centre, sched,
+  # p2, General Warehouse, Save enabled and not pressed.
+  - id: add-rnr
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/add_rnr.png
+    route: replenishment/r-and-r-forms
+    store: FEAT
+    region: modal
+    steps:
+      - waitFor: '[data-testid="new-rnr-form-button"]'
+      - networkIdle: true
+      - click: '[data-testid="new-rnr-form-button"]'
+      - waitFor: '[data-testid="create-rnr-form-modal"]'
+      - networkIdle: true
+      - waitFor: '[data-testid="create-rnr-form-save-button"]:not([disabled])'
+      - blur: true
+
+  # ok: FEAT: picks District Store in the New window; its latest form (p2) is Draft, so Period is left
+  # empty and shows 'Finalise the previous R&R form in this schedule to create the next one', Save
+  # disabled. Unlike the old image, the period field stays blank. Cancelled.
+  - id: add-rnr-error-finalise
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/add_rnr_error_finalise.png
+    route: replenishment/r-and-r-forms
+    store: FEAT
+    region: modal
+    steps:
+      - waitFor: '[data-testid="new-rnr-form-button"]'
+      - networkIdle: true
+      - click: '[data-testid="new-rnr-form-button"]'
+      - waitFor: '[data-testid="create-rnr-form-modal"]'
+      - networkIdle: true
+      - click: '[data-testid="create-rnr-form-program"]'
+      - click: '[role="option"][data-key="87027C44835B48E6989376F42A58F7E3"]'
+      - waitFor: '[data-testid="create-rnr-form-period-error"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: FEAT District Store p2 (Draft), opened by its Period cell (the list has no URL filter for it).
+  # All figures are 0. No Strength or Confirmed column; the 'Code or name' search chip, the Draft >
+  # Finalised steps and Finalise show.
+  - id: rnr-detail
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/rnr_detail.png
+    route: replenishment/r-and-r-forms
+    store: FEAT
+    region: content
+    openRow: '[data-testid="cell-period"]:text-is("p2")'
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-code"]'
+      - blur: true
+
+  # partial: Feature changed: there is no Confirmed column, and line edits save automatically (every 10
+  # s and on leaving the form), so nothing was typed. Shows p2 scrolled to Expiry, Requested, Low stock,
+  # Comment, Approved units, with Code and Name pinned. The docs paragraph needs rewriting rather than a
+  # new image.
+  - id: rnr-edit-line
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/rnr_edit_line.png
+    route: replenishment/r-and-r-forms
+    store: FEAT
+    region: content
+    openRow: '[data-testid="cell-period"]:text-is("p2")'
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-code"]'
+      - scrollTo: '[data-testid="header-comment"]'
+      - blur: true
+
+  # ok: FEAT p2: 'Export/Print' (one button, opens a report selector) and 'More', arrow from the left at
+  # Export/Print. No Full screen header button any more.
+  - id: rnr-print-and-export
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/rnr_print_and_export.png
+    route: replenishment/r-and-r-forms
+    store: FEAT
+    region: content-part
+    openRow: '[data-testid="cell-period"]:text-is("p2")'
+    clip: ['[data-testid="export-or-print-button"]', '[data-testid="open-detail-panel-button"]']
+    pad: {top: 16, right: 16, bottom: 16, left: 140}
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-code"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="export-or-print-button"]'
+        from: left
+        length: 90
+
+  # ok: FEAT p2 panel section 'Additional info': Program name District Store, Period p2, Supplier
+  # General Warehouse, Created, Reference, Comment. The panel title 'Details' and its close x are
+  # outside the crop.
+  - id: rnr-more-info
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/rnr_more_info.png
+    route: replenishment/r-and-r-forms
+    store: FEAT
+    region: panel-part
+    openRow: '[data-testid="cell-period"]:text-is("p2")'
+    clip: '[data-testid="panel-section-additional-info"]'
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-code"]'
+      - openDetailPanel: true
+      - waitFor: '[data-testid="rnr-form-reference-field"]'
+      - blur: true
+
+  # ok: FEAT p2 'Actions': Delete (enabled, Draft) and 'Copy to clipboard'. Nothing clicked.
+  - id: actions
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/actions.png
+    route: replenishment/r-and-r-forms
+    store: FEAT
+    region: panel-part
+    openRow: '[data-testid="cell-period"]:text-is("p2")'
+    clip: '[data-testid="panel-section-actions"]'
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-code"]'
+      - openDetailPanel: true
+      - waitFor: '[data-testid="delete-rnr-form-button"]'
+      - blur: true
+
+  # ok: FEAT p2: table toolbar icons (columns, settings, full screen) with a ring on the icon-only
+  # full-screen button; it is no longer a labelled 'Full screen' header button. Small crop, as in the
+  # old image.
+  - id: rnr-full-screen
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/rnr_full_screen.png
+    route: replenishment/r-and-r-forms
+    store: FEAT
+    region: content-part
+    clip: ['[data-testid="table-columns"]', '[data-testid="table-fullscreen"]']
+    pad: 12
+    annotate:
+      - type: ring
+        around: '[data-testid="table-fullscreen"]'
+    openRow: '[data-testid="cell-period"]:text-is("p2")'
+    steps:
+      - waitFor: '[data-testid="table-fullscreen"]'
+      - blur: true
+
+  # ok: FEAT p2: bottom of the line table and the footer (Draft > Finalised steps, Finalise), arrow to
+  # Finalise. There is no Close button any more. Footer has no test id, so the clip is structural.
+  - id: rnr-finalise
+    tags: [replenishment]
+    file: content/docs/replenishment/R and R forms/images/rnr_finalise.png
+    route: replenishment/r-and-r-forms
+    store: FEAT
+    region: content-part
+    openRow: '[data-testid="cell-period"]:text-is("p2")'
+    clip: 'div[class^="_footer_"]:has([data-testid="finalise-rnr-form-button"])'
+    pad: {top: 300, right: 8, bottom: 8, left: 8}
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-code"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="finalise-rnr-form-button"]'
+        from: above-left
+        length: 120
+
+  # ok: GRY nav, Replenishment expanded, Suppliers highlighted; arrow from the left. Replenishment now
+  # lists Procurements, Purchase Orders, Internal Orders, Inbound Shipments, Supplier Returns, R&R Forms
+  # (module-gated), Suppliers.
+  - id: sup-gotosup
+    tags: [replenishment]
+    file: content/docs/replenishment/suppliers/images/sup_gotosup.png
+    route: replenishment/suppliers
+    store: GRY
+    region: nav-part
+    clip: 'li:has(> [data-testid="nav-replenishment"])'
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-replenishment/suppliers"] span[class^="_label_"]'
+        from: left
+        length: 45
+
+  # partial: Full window, 22 rows: test names (DonorSupplierUno, Zz E2E Paging Facility 01-05...) are in
+  # view and no filter can exclude them (only a single code/name search). Columns Code, Name; a Search
+  # chip and row count replace the old pager footer.
+  - id: sup-suplist
+    tags: [replenishment]
+    file: content/docs/replenishment/suppliers/images/sup_suplist.png
+    route: replenishment/suppliers
+    store: GRY
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+
+  # ok: Supplier details are now a page with tabs (Details, Custom fields, Purchase orders, Quotes,
+  # Contacts), not a modal with OK; read-only labelled values, flags read Yes/No. Banner Pharmacaps
+  # Ltd's address reads 'Canada' with country United Kingdom (seed data), worth a look.
+  - id: sup-supdetails
+    tags: [replenishment]
+    file: content/docs/replenishment/suppliers/images/sup_supdetails.png
+    route: replenishment/suppliers
+    store: GRY
+    region: content
+    openRow: '[data-testid="cell-name"]:text-is("Banner Pharmacaps Ltd")'
+    steps:
+      - waitFor: '[data-testid="tab-details"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: FEAT: 6 orders, Auth status column (docs: 'Approval Status') boxed and arrowed, showing None,
+  # None, Pending (docs-io-auth-pending), Approved (docs-io-auth-approved), None, None. The two top rows
+  # are the orders the R&R finalise created, with no reference. No program columns: these are not
+  # program orders in this list.
+  - id: authorisation-internal-order-list
+    tags: [replenishment]
+    file: content/docs/replenishment/remote authorisation/images/authorisation-internal-order-list.png
+    route: replenishment/internal-order
+    store: FEAT
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:has-text("docs-io-linked")']
+    pad: {top: 0, right: 0, bottom: 8, left: 0}
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-approvalStatus"]'
+      - blur: true
+    annotate:
+      # The column runs to the viewport edge, so box the label, not the cell.
+      # Two annotations on one element clobber each other's anchor tag
+      # (annotate.js), hence the child for one and the header for the other.
+      - type: box
+        around: '[data-testid="header-approvalStatus"] > *'
+      - type: arrow
+        to: '[data-testid="header-approvalStatus"]'
+        from: below-left
+        length: 90
+
+  # ok: FEAT docs-io-auth-approved: side panel 'Order info' > Auth status Approved boxed; table scrolled
+  # to 'Approved packs' and 'Approval comment', both boxed, Ibuprofen shows 'Reduced: high stock at the
+  # district store'. Check the figures: Approved packs reads 3,000 / 100 / 1,000 here, while the
+  # matching requisition shows Approved units 1,000 / 300 / 400. The approval status moved from the
+  # header fields to the panel.
+  - id: authorisation-internal-order-detail
+    tags: [replenishment]
+    file: content/docs/replenishment/remote authorisation/images/authorisation-internal-order-detail.png
+    route: replenishment/internal-order
+    store: FEAT
+    region: content
+    filter: {theirReference: {equalTo: docs-io-auth-approved}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-code"]'
+      - openDetailPanel: true
+      - waitFor: '[data-testid="panel-section-order-info"]'
+      - scrollTo: '[data-testid="header-approvalComment"]'
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="panel-section-order-info"]'
+      - type: box
+        around: '[data-testid="header-approvedPacks"] > *'
+      - type: box
+        around: '[data-testid="header-approvalComment"] > *'
+
+  # partial: FEAT customer requisitions: Pending (3), Approved (2), None (1, Hogwarts Dispensary). The
+  # list is scrolled right so the Auth status column (boxed) is in view, which scrolls the Name column
+  # off; Program, Order type, Period show. Cropped to header and rows.
+  - id: authorisation-requisition-list
+    tags: [replenishment]
+    file: content/docs/replenishment/remote authorisation/images/authorisation-requisition-list.png
+    route: distribution/customer-requisition
+    store: FEAT
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:last-child']
+    pad: {top: 0, right: 0, bottom: 8, left: 0}
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-approvalStatus"]'
+      - scrollTo: '[data-testid="header-approvalStatus"]'
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="header-approvalStatus"] > *'
+
+  # ok: FEAT docs-req-auth-pending: toolbar 'Auth status' Pending boxed; 'Supply approved', 'Add item'
+  # and 'Create shipment' are disabled, as the docs say. Table scrolled to 'Approved units' and
+  # 'Approval comment' (both boxed), so item names are scrolled off; codes stay pinned.
+  - id: authorisation-requisition-detail-pending
+    tags: [replenishment]
+    file: content/docs/replenishment/remote authorisation/images/authorisation-requisition-detail-pending.png
+    route: distribution/customer-requisition
+    store: FEAT
+    region: content
+    filter: {theirReference: {equalTo: docs-req-auth-pending}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="approval-status-field"]'
+      - waitFor: '[data-testid="table-row"]'
+      - scrollTo: '[data-testid="header-approvalComment"]'
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="approval-status-field"]'
+      - type: box
+        around: '[data-testid="header-approvedQuantity"] > *'
+      - type: box
+        around: '[data-testid="header-approvalComment"] > *'
+
+  # ok: FEAT docs-req-auth-approved: Auth status Approved boxed, 'Supply approved' and 'Create shipment'
+  # enabled, Customer reference editable. Approved units 1,000 / 300 / 400 with Ibuprofen's comment
+  # 'Reduced: high stock at the district store'; rows tinted, Requested shows 'Above suggested'. Item
+  # names scrolled off; codes pinned.
+  - id: authorisation-requisition-detail-approved
+    tags: [replenishment]
+    file: content/docs/replenishment/remote authorisation/images/authorisation-requisition-detail-approved.png
+    route: distribution/customer-requisition
+    store: FEAT
+    region: content
+    filter: {theirReference: {equalTo: docs-req-auth-approved}}
+    openFirstRow: true
+    steps:
+      - waitFor: '[data-testid="approval-status-field"]'
+      - waitFor: '[data-testid="table-row"]'
+      - scrollTo: '[data-testid="header-approvalComment"]'
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="approval-status-field"]'
+      - type: box
+        around: '[data-testid="header-approvedQuantity"] > *'
+      - type: box
+        around: '[data-testid="header-approvalComment"] > *'
