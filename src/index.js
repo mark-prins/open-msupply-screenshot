@@ -24,7 +24,7 @@ import YAML from 'yaml';
 
 import { launch, login, resolveStore, listStores, setLanguage, gotoRoute, clearOverlays, DOC_LANGUAGES } from './session.js';
 import { REGIONS, SKIP_REGIONS, resolveClip } from './regions.js';
-import { runSteps, openFirstRow, openRow, hideElements } from './steps.js';
+import { runSteps, openFirstRow, openRow, hideElements, releaseKeys } from './steps.js';
 import { capture, outputPath, DEFAULT_MASKS, DEFAULT_FREEZE } from './capture.js';
 import { drawAnnotations, clearAnnotations } from './annotate.js';
 
@@ -52,6 +52,9 @@ async function loadConfig(file) {
   const raw = await fs.readFile(file, 'utf8');
   const cfg = JSON.parse(raw);
   cfg.baseUrl = process.env.OMS_URL || cfg.baseUrl;
+  // `server: central` shots. The local docs stack is itself a central server,
+  // so point this at it too (OMS_CENTRAL_URL=$OMS_URL) when using the stack.
+  cfg.centralUrl = process.env.OMS_CENTRAL_URL || cfg.centralUrl;
   cfg.username = process.env.OMS_USERNAME;
   cfg.password = process.env.OMS_PASSWORD;
   return cfg;
@@ -309,7 +312,10 @@ async function main() {
           await resetStorage(baseUrl);
           await gotoRoute(page, { ...cfg, baseUrl, storeId, route: withFilter(shot) });
           await clearOverlays(page);
-          const hide = shot.hide ?? (shot.noHide ? [] : cfg.hide ?? []);
+          // A shot's own `hide` adds to the config's (the cold-chain banner), rather
+          // than silently replacing it; `noHide` drops the config's.
+          const own = shot.hide == null ? [] : [shot.hide].flat();
+          const hide = [...(shot.noHide ? [] : cfg.hide ?? []), ...own];
           if (hide.length) await hideElements(page, hide);
 
           if (shot.openRow) await openRow(page, shot.openRow);
@@ -343,6 +349,7 @@ async function main() {
           });
 
           await clearAnnotations(page);
+          await releaseKeys(page);
           results.ok++;
           console.log(
             `  ok   ${label} -> ${path.relative(ROOT, outFile)} (${captured.width}px, ${captured.scale}x)` +
@@ -350,8 +357,13 @@ async function main() {
           );
         } catch (err) {
           await clearAnnotations(page).catch(() => {});
+          await releaseKeys(page);
           results.failed.push({ label, error: err.message });
           console.log(`  FAIL ${label}: ${err.message}`);
+        } finally {
+          // A shot of the login page logs out on purpose; log in again before
+          // the next shot instead of making it run last.
+          if (shot.logsOut) loggedIn.delete(shot.server ?? 'remote');
         }
       }
     }

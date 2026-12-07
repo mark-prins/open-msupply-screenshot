@@ -42,6 +42,10 @@ SERVER_ENV=(
   APP__SYNC__URL= APP__SYNC__USERNAME= APP__SYNC__PASSWORD_SHA256= APP__SYNC__INTERVAL_SECONDS=0
   APP__SERVER__OVERRIDE_IS_CENTRAL_SERVER=true
   APP__SERVER__DEBUG_NO_ACCESS_CONTROL=false
+  # The cached build is a debug build: generating a report (the Tera templates
+  # recurse deeply) overflows a worker thread's default 2 MB stack and aborts
+  # the server. Threads spawned without an explicit size take this instead.
+  RUST_MIN_STACK=16777216
 )
 
 # The e2e runner caches server builds by a hash of server/ (run-e2e.sh,
@@ -127,6 +131,9 @@ if [[ "${NO_SEED:-}" != "1" ]]; then
   # sync), so they are set straight in the database.
   echo "Seeding: approval statuses (tools/approvals.sql)"
   sqlite3 "$SERVER_DIR/$DB_NAME.sqlite" <"$HERE/tools/approvals.sql"
+  # Program, indicator and site data with no mutation on this stack.
+  echo "Seeding: programs, indicators, sites (tools/programs.sql)"
+  sqlite3 "$SERVER_DIR/$DB_NAME.sqlite" <"$HERE/tools/programs.sql"
 fi
 
 echo "Ready: http://localhost:$FE_PORT (Admin / pass). Logs in work/stack-logs. Ctrl+C to stop."

@@ -225,7 +225,7 @@ async function main() {
     process.exit(1);
   }
   const cfg = JSON.parse(await fs.readFile(path.join(ROOT, 'config.json'), 'utf8'));
-  const baseUrl = args.server === 'central' ? cfg.centralUrl : process.env.OMS_URL || cfg.baseUrl;
+  const baseUrl = args.server === 'central' ? process.env.OMS_CENTRAL_URL || cfg.centralUrl : process.env.OMS_URL || cfg.baseUrl;
   const creds = { username: process.env.OMS_USERNAME, password: process.env.OMS_PASSWORD };
   if (args.login && (!creds.username || !creds.password)) {
     console.error('Set OMS_USERNAME and OMS_PASSWORD (or pass --no-login).');
