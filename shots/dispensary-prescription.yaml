@@ -23,7 +23,7 @@ shots:
   # there is nowhere inside the drawer to start it, since the nav button and its label span are both
   # full width.
   - id: goto-prescriptions
-    file: content/docs/v2/dispensary/dispensing/images/goto_prescriptions.png
+    file: content/docs/dispensary/dispensing/images/goto_prescriptions.png
     route: dispensary/prescription
     region: nav
     store: GRY
@@ -40,7 +40,7 @@ shots:
   # union of the toolbar and the menu. The new UI shows Name and Dispensed date as standing chips rather
   # than as menu entries, and the top of the table shows under the menu.
   - id: prescription-filters
-    file: content/docs/v2/dispensary/dispensing/images/prescription_filters.png
+    file: content/docs/dispensary/dispensing/images/prescription_filters.png
     route: dispensary/prescription
     region: filter-bar
     clip:
@@ -59,7 +59,7 @@ shots:
   # to Delete in the selection footer. Full window, as in the old image. The footer shows a changing
   # 'records queued' count.
   - id: prescription-delete-step-1
-    file: content/docs/v2/dispensary/dispensing/images/prescription_delete_step_1.png
+    file: content/docs/dispensary/dispensing/images/prescription_delete_step_1.png
     route: dispensary/prescription
     region: full
     store: GRY
@@ -80,7 +80,7 @@ shots:
   # ok: Same selection, with the Are you sure? confirmation open (this will permanently remove 2
   # dispensing records). Left unconfirmed.
   - id: prescription-delete-step-2
-    file: content/docs/v2/dispensary/dispensing/images/prescription_delete_step_2.png
+    file: content/docs/dispensary/dispensing/images/prescription_delete_step_2.png
     route: dispensary/prescription
     region: full
     store: GRY
@@ -121,7 +121,7 @@ shots:
   # ok: Dispensing list with an arrow to New dispensing record. The button is now labelled 'New
   # dispensing record', which matches the current docs text.
   - id: click-new-prescription
-    file: content/docs/v2/dispensary/dispensing/images/click_new_prescription.png
+    file: content/docs/dispensary/dispensing/images/click_new_prescription.png
     route: dispensary/prescription
     region: content
     store: GRY
@@ -140,7 +140,7 @@ shots:
   # Santos. Choosing a patient creates the record straight away, so there is no Date or Clinician field
   # here; the docs text needs updating.
   - id: prescription-new-prescription-name
-    file: content/docs/v2/dispensary/dispensing/images/prescription_new_prescription_name.png
+    file: content/docs/dispensary/dispensing/images/prescription_new_prescription_name.png
     route: dispensary/prescription
     region: modal
     store: GRY
@@ -159,7 +159,7 @@ shots:
   # the header, and an empty At other stores section), in place of the old 'New Patient' dropdown
   # option.
   - id: prescription-new-prescription-no-match
-    file: content/docs/v2/dispensary/dispensing/images/prescription_new_prescription_no_match.png
+    file: content/docs/dispensary/dispensing/images/prescription_new_prescription_no_match.png
     route: dispensary/prescription
     region: modal
     store: GRY
@@ -180,7 +180,7 @@ shots:
   # Code (GRY000N) goes up on every run, so it differs between captures and languages. region: modal
   # picked the wrong dialog (see gaps), so this recipe uses clip.
   - id: prescription-new-prescription-create-patient
-    file: content/docs/v2/dispensary/dispensing/images/prescription_new_prescription_create_patient.png
+    file: content/docs/dispensary/dispensing/images/prescription_new_prescription_create_patient.png
     route: dispensary/prescription
     region: modal
     clip: '[data-testid="create-patient-modal"]'
@@ -206,7 +206,7 @@ shots:
   # Clinician, Date and Program, padded 12px. The breadcrumb title ('Prescriptions / 3' in the old
   # image) is not in this region; switch to content-top if a reviewer wants it.
   - id: prescription-change-patient-step-1
-    file: content/docs/v2/dispensary/dispensing/images/prescription_change_patient_step_1.png
+    file: content/docs/dispensary/dispensing/images/prescription_change_patient_step_1.png
     route: dispensary/prescription
     region: detail-header
     pad: {top: 12, right: 12, bottom: 12, left: 12}
@@ -221,7 +221,7 @@ shots:
   # from prescription-patient on docs-rx-empty and searching last name 'Fis' (one row, Lena Fischer,
   # 'Changing from Okoro, James'). Wider than the old 640px header crop because it is a dialog now.
   - id: prescription-change-patient-step-2
-    file: content/docs/v2/dispensary/dispensing/images/prescription_change_patient_step_2.png
+    file: content/docs/dispensary/dispensing/images/prescription_change_patient_step_2.png
     route: dispensary/prescription
     region: modal
     store: GRY
@@ -240,7 +240,7 @@ shots:
   # Okoro replaced by Lena Fischer, still New), so it follows on from step 2. The prescription number
   # still differs from step 2. (Previously: partial, showed docs-rx-picked.)
   - id: prescription-change-patient-step-3
-    file: content/docs/v2/dispensary/dispensing/images/prescription_change_patient_step_3.png
+    file: content/docs/dispensary/dispensing/images/prescription_change_patient_step_3.png
     route: dispensary/prescription
     clip:
       - 'div[class^="_page_"] > div[class^="_main_"] > header nav[class^="_breadcrumb_"]'
@@ -261,7 +261,7 @@ shots:
   # edit-patient-button kept but with extra bottom pad so it is not cut off; the tab strip shows below.
   # Header fields sit side by side in the new UI rather than stacked.
   - id: prescription-edit-patient-step-1
-    file: content/docs/v2/dispensary/dispensing/images/prescription_edit_patient_step_1.png
+    file: content/docs/dispensary/dispensing/images/prescription_edit_patient_step_1.png
     route: dispensary/prescription
     clip:
       - 'div[class^="_page_"] > div[class^="_main_"] > header nav[class^="_breadcrumb_"]'
@@ -287,7 +287,7 @@ shots:
   # details/Contact/Status sections and a Custom fields tab instead of Insurance; Cancel, View patient,
   # Save footer matches the docs alt text.
   - id: prescription-edit-patient-step-2
-    file: content/docs/v2/dispensary/dispensing/images/prescription_edit_patient_step_2.png
+    file: content/docs/dispensary/dispensing/images/prescription_edit_patient_step_2.png
     route: dispensary/prescription
     region: modal
     store: GRY
@@ -305,7 +305,7 @@ shots:
   # Typed a filter because the unfiltered list starts with e2e Zzfiller clinicians. Crop includes a
   # strip of the lines table under the popup.
   - id: clinicians-search-new-prescription
-    file: content/docs/v2/dispensary/dispensing/images/clinicians_search_new_prescription.png
+    file: content/docs/dispensary/dispensing/images/clinicians_search_new_prescription.png
     route: dispensary/prescription
     clip:
       - 'div[class^="_page_"] > div[class^="_main_"] > header nav[class^="_breadcrumb_"]'
@@ -328,7 +328,7 @@ shots:
   # Prescription modal, which no longer exists). Same fields as the old form; Save instead of Create.
   # Blurred to drop the Code focus ring.
   - id: clinicians-create-from-new-prescription
-    file: content/docs/v2/dispensary/dispensing/images/clinicians_create_from_new_prescription.png
+    file: content/docs/dispensary/dispensing/images/clinicians_create_from_new_prescription.png
     route: dispensary/prescription
     region: modal
     store: GRY
@@ -346,7 +346,7 @@ shots:
   # Record is Picked, not New, but the header fields are still editable and status is not shown in the
   # crop.
   - id: prescription-change-clinician-step-1
-    file: content/docs/v2/dispensary/dispensing/images/prescription_change_clinician_step_1.png
+    file: content/docs/dispensary/dispensing/images/prescription_change_clinician_step_1.png
     route: dispensary/prescription
     clip:
       - 'div[class^="_page_"] > div[class^="_main_"] > header nav[class^="_breadcrumb_"]'
@@ -366,7 +366,7 @@ shots:
   # ok: docs-rx-lines with 'Da' typed into clinician-select: Devi, Dana and Create clinician. Crop is
   # the union of header fields and the popup, so a strip of the table header shows under it.
   - id: prescription-change-clinician-step-2
-    file: content/docs/v2/dispensary/dispensing/images/prescription_change_clinician_step_2.png
+    file: content/docs/dispensary/dispensing/images/prescription_change_clinician_step_2.png
     route: dispensary/prescription
     clip:
       - 'div[class^="_page_"] > div[class^="_main_"] > header nav[class^="_breadcrumb_"]'
@@ -389,7 +389,7 @@ shots:
   # Santos with Dana Devi), so it follows on from step 2. The prescription number still differs from
   # step 2. (Previously: partial, showed docs-rx-picked.)
   - id: prescription-change-clinician-step-3
-    file: content/docs/v2/dispensary/dispensing/images/prescription_change_clinician_step_3.png
+    file: content/docs/dispensary/dispensing/images/prescription_change_clinician_step_3.png
     route: dispensary/prescription
     clip:
       - 'div[class^="_page_"] > div[class^="_main_"] > header nav[class^="_breadcrumb_"]'
@@ -409,7 +409,7 @@ shots:
   # panel has more sections (Dispensing details, Patient details, Delete action) than the old one;
   # header is titled Dispensing. Minutes are an estimate.
   - id: prescription-created
-    file: content/docs/v2/dispensary/dispensing/images/prescription_created.png
+    file: content/docs/dispensary/dispensing/images/prescription_created.png
     route: dispensary/prescription
     region: full
     store: GRY
@@ -426,7 +426,7 @@ shots:
   # History sit between them (the new toolbar order); the old image had Add Item and More side by side.
   # Minutes are an estimate.
   - id: prescription-infopanel-more
-    file: content/docs/v2/dispensary/dispensing/images/prescription_infopanel_more.png
+    file: content/docs/dispensary/dispensing/images/prescription_infopanel_more.png
     route: dispensary/prescription
     region: control
     store: GRY
@@ -444,7 +444,7 @@ shots:
   # Panel sections differ from the old (Dispensing details with Reference, Patient details with
   # Diagnosis). Minutes are an estimate.
   - id: prescription-infopanel-open
-    file: content/docs/v2/dispensary/dispensing/images/prescription_infopanel_open.png
+    file: content/docs/dispensary/dispensing/images/prescription_infopanel_open.png
     route: dispensary/prescription
     region: panel
     store: GRY
@@ -466,7 +466,7 @@ shots:
   # ok: Status crumbs of docs-rx-picked: New passed, Picked current (orange), Verified grey. New
   # styling: current status is orange rather than all passed statuses blue. Minutes are an estimate.
   - id: prescription-statussequence1
-    file: content/docs/v2/dispensary/dispensing/images/prescription_statussequence1.png
+    file: content/docs/dispensary/dispensing/images/prescription_statussequence1.png
     route: dispensary/prescription
     region: control
     store: GRY
@@ -482,7 +482,7 @@ shots:
 
   # ok: Status crumbs of docs-rx-verified, all three reached, Verified current. Minutes are an estimate.
   - id: prescription-statussequence2
-    file: content/docs/v2/dispensary/dispensing/images/prescription_statussequence2.png
+    file: content/docs/dispensary/dispensing/images/prescription_statussequence2.png
     route: dispensary/prescription
     region: control
     store: GRY
@@ -499,7 +499,7 @@ shots:
   # ok: Hover on status-crumbs of docs-rx-verified, clip is status-history plus crumbs. Popup is now
   # titled Status history (was Order History); all dates are the seed date. Minutes are an estimate.
   - id: prescription-statussequence-hover
-    file: content/docs/v2/dispensary/dispensing/images/prescription_statussequence_hover.png
+    file: content/docs/dispensary/dispensing/images/prescription_statussequence_hover.png
     route: dispensary/prescription
     region: control
     store: GRY
@@ -516,7 +516,7 @@ shots:
   # ok: Content region of docs-rx-empty with an arrow at add-item-button. Toolbar now also has Print all
   # labels, History and More. Minutes are an estimate.
   - id: prescription-add-item-button
-    file: content/docs/v2/dispensary/dispensing/images/prescription_add_item_button.png
+    file: content/docs/dispensary/dispensing/images/prescription_add_item_button.png
     route: dispensary/prescription
     region: content
     store: GRY
@@ -539,7 +539,7 @@ shots:
   # was a full-page editor with nav. Item 030063 shows test data text (tabs hehe). Minutes are an
   # estimate.
   - id: prescription-additem-step-1
-    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_step_1.png
+    file: content/docs/dispensary/dispensing/images/prescription_additem_step_1.png
     route: dispensary/prescription
     region: modal-part
     store: GRY
@@ -557,7 +557,7 @@ shots:
   # Paracetamol with stock, as in the old image. New editor is a dialog titled Add item, not a full page
   # with Previous/Next. Minutes estimated (includes first-time DOM exploration).
   - id: prescription-additem-step-2
-    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_step_2.png
+    file: content/docs/dispensary/dispensing/images/prescription_additem_step_2.png
     route: dispensary/prescription
     filter: {theirReference: {equalTo: docs-rx-empty}}
     openFirstRow: true
@@ -577,7 +577,7 @@ shots:
   # focus in Issue; Directions shows 'Add a quantity to add directions' instead of an empty field. New
   # grid adds Activity and On hold columns. Minutes estimated.
   - id: prescription-additem-step-3
-    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_step_3.png
+    file: content/docs/dispensary/dispensing/images/prescription_additem_step_3.png
     route: dispensary/prescription
     filter: {theirReference: {equalTo: docs-rx-empty}}
     openFirstRow: true
@@ -603,7 +603,7 @@ shots:
   # ok: Edit line 030062 on docs-rx-lines, crop to the Item section (item field read-only in edit mode,
   # like the old greyed field). The section is a plain heading, no collapse chevron. Minutes estimated.
   - id: prescription-item-section
-    file: content/docs/v2/dispensary/dispensing/images/prescription_item_section.png
+    file: content/docs/dispensary/dispensing/images/prescription_item_section.png
     route: dispensary/prescription
     filter: {theirReference: {equalTo: docs-rx-lines}}
     openFirstRow: true
@@ -624,7 +624,7 @@ shots:
   # batch). The old image also showed a collapsed Item header above; the new Item section is not
   # collapsible. Minutes estimated.
   - id: prescription-qty-section
-    file: content/docs/v2/dispensary/dispensing/images/prescription_qty_section.png
+    file: content/docs/dispensary/dispensing/images/prescription_qty_section.png
     route: dispensary/prescription
     filter: {theirReference: {equalTo: docs-rx-lines}}
     openFirstRow: true
@@ -651,7 +651,7 @@ shots:
   # seeded on at GRY (note: every other line editor shot at GRY would then show the field too) or on a
   # second dispensary store with a docs-rx record. Recipe written for 850804, prescribed 10.
   - id: prescriptions-prescribed-qty
-    file: content/docs/v2/dispensary/dispensing/images/prescriptions_prescribed_qty.png
+    file: content/docs/dispensary/dispensing/images/prescriptions_prescribed_qty.png
     route: dispensary/prescription
     filter: {theirReference: {equalTo: docs-rx-empty}}
     openFirstRow: true
@@ -682,7 +682,7 @@ shots:
   # first in-date batch. Dispensing hides held stock, so there is no greyed ON HOLD row as in the old
   # image; Activity/On hold columns are empty. Minutes estimated.
   - id: prescription-additem-listofbatches
-    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_listofbatches.png
+    file: content/docs/dispensary/dispensing/images/prescription_additem_listofbatches.png
     route: dispensary/prescription
     filter: {theirReference: {equalTo: docs-rx-empty}}
     openFirstRow: true
@@ -714,7 +714,7 @@ shots:
   # batch; on-hold stock is hidden in dispensing, so the docs wording needs updating. ZZ_ALLOC_MIX was
   # too tall to fit in the dialog scroll area. Minutes estimated.
   - id: prescription-additem-1
-    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_1.png
+    file: content/docs/dispensary/dispensing/images/prescription_additem_1.png
     route: dispensary/prescription
     filter: {theirReference: {equalTo: docs-rx-empty}}
     openFirstRow: true
@@ -747,7 +747,7 @@ shots:
   # packs of M (X units)' text. Reviewer should confirm this is an acceptable stand-in. Minutes
   # estimated.
   - id: prescription-additem-1-collapsed
-    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_1_collapsed.png
+    file: content/docs/dispensary/dispensing/images/prescription_additem_1_collapsed.png
     route: dispensary/prescription
     filter: {theirReference: {equalTo: docs-rx-empty}}
     openFirstRow: true
@@ -778,7 +778,7 @@ shots:
   # so no split-pack warning); third batch at 0. Docs say 11 units; 23 is needed with this data. Minutes
   # estimated.
   - id: prescription-additem-issueunitstwobatches
-    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_issueunitstwobatches.png
+    file: content/docs/dispensary/dispensing/images/prescription_additem_issueunitstwobatches.png
     route: dispensary/prescription
     filter: {theirReference: {equalTo: docs-rx-empty}}
     openFirstRow: true
@@ -810,7 +810,7 @@ shots:
   # the number changed to 23. Minutes are an estimate (about 11.5 min wall clock for the whole set,
   # shared setup spread across shots).
   - id: prescription-additem-issueunitstwobatches-collapsed
-    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_issueunitstwobatches_collapsed.png
+    file: content/docs/dispensary/dispensing/images/prescription_additem_issueunitstwobatches_collapsed.png
     route: dispensary/prescription
     region: control
     store: GRY
@@ -840,7 +840,7 @@ shots:
   # message; check the docs sentence still fits. Minutes are an estimate (about 11.5 min wall clock for
   # the whole set, shared setup spread across shots).
   - id: prescription-warning-cant-allocate-more-than-we-have
-    file: content/docs/v2/dispensary/dispensing/images/prescription_warning_cant_allocate_more_than_we_have.png
+    file: content/docs/dispensary/dispensing/images/prescription_warning_cant_allocate_more_than_we_have.png
     route: dispensary/prescription
     region: modal-part
     store: GRY
@@ -872,7 +872,7 @@ shots:
   # the expanded Batches grid, cropped to the Quantity section like the old image. Minutes are an
   # estimate (about 11.5 min wall clock for the whole set, shared setup spread across shots).
   - id: prescription-warning-non-whole-packs
-    file: content/docs/v2/dispensary/dispensing/images/prescription_warning_non-whole-packs.png
+    file: content/docs/dispensary/dispensing/images/prescription_warning_non-whole-packs.png
     route: dispensary/prescription
     region: modal-part
     store: GRY
@@ -904,7 +904,7 @@ shots:
   # on-hold stock needs rewording. Minutes are an estimate (about 11.5 min wall clock for the whole set,
   # shared setup spread across shots).
   - id: prescription-warning-on-hold
-    file: content/docs/v2/dispensary/dispensing/images/prescription_warning_on-hold.png
+    file: content/docs/dispensary/dispensing/images/prescription_warning_on-hold.png
     route: dispensary/prescription
     region: modal-part
     store: GRY
@@ -934,7 +934,7 @@ shots:
   # client gap. Minutes are an estimate (about 11.5 min wall clock for the whole set, shared setup
   # spread across shots).
   - id: prescription-additem-listofbatches-with-doses
-    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_listofbatches_with_doses.png
+    file: content/docs/dispensary/dispensing/images/prescription_additem_listofbatches_with_doses.png
     route: dispensary/prescription
     region: modal-part
     store: GRY
@@ -964,7 +964,7 @@ shots:
   # The trigger selector is structural (no testid on the select). Minutes are an estimate (about 11.5
   # min wall clock for the whole set, shared setup spread across shots).
   - id: prescriptions-default-item-directions
-    file: content/docs/v2/dispensary/dispensing/images/prescriptions_default_item_directions.png
+    file: content/docs/dispensary/dispensing/images/prescriptions_default_item_directions.png
     route: dispensary/prescription
     region: modal-part
     store: GRY
@@ -997,7 +997,7 @@ shots:
   # docs-rx-empty (since reset by the coordinator); recipe now uses blur only. Minutes are an estimate
   # (about 11.5 min wall clock for the whole set, shared setup spread across shots).
   - id: prescriptions-abbr-expansion
-    file: content/docs/v2/dispensary/dispensing/images/prescriptions_abbr_expansion.png
+    file: content/docs/dispensary/dispensing/images/prescriptions_abbr_expansion.png
     route: dispensary/prescription
     region: modal-part
     store: GRY
@@ -1027,7 +1027,7 @@ shots:
   # Re-captured against the fresh docs-rx-empty. Minutes are an estimate (about 11.5 min wall clock for
   # the whole set, shared setup spread across shots).
   - id: prescription-manual-directions
-    file: content/docs/v2/dispensary/dispensing/images/prescription_manual_directions.png
+    file: content/docs/dispensary/dispensing/images/prescription_manual_directions.png
     route: dispensary/prescription
     region: modal-part
     store: GRY
@@ -1056,7 +1056,7 @@ shots:
   # also shows the nav drawer expanded). Minutes are an estimate (about 11.5 min wall clock for the
   # whole set, shared setup spread across shots).
   - id: prescription-delete-lines-step-1
-    file: content/docs/v2/dispensary/dispensing/images/prescription_delete_lines_step_1.png
+    file: content/docs/dispensary/dispensing/images/prescription_delete_lines_step_1.png
     route: dispensary/prescription
     region: full
     store: GRY
@@ -1079,7 +1079,7 @@ shots:
   # captured and cancelled by the runner leaving it unsaved. Wording now says dispensing record instead
   # of prescription.
   - id: prescription-delete-lines-step-2
-    file: content/docs/v2/dispensary/dispensing/images/prescription_delete_lines_step_2.png
+    file: content/docs/dispensary/dispensing/images/prescription_delete_lines_step_2.png
     route: dispensary/prescription
     region: modal
     store: GRY
@@ -1101,7 +1101,7 @@ shots:
   # manual.
   - id: prescription-delete-lines-step-3
     capture: manual
-    file: content/docs/v2/dispensary/dispensing/images/prescription_delete_lines_step_3.png
+    file: content/docs/dispensary/dispensing/images/prescription_delete_lines_step_3.png
     route: dispensary/prescription
     region: full
     store: GRY
@@ -1123,7 +1123,7 @@ shots:
   # ok: docs-rx-empty (New, no lines) full screen with a box around the Date field. Old image cropped
   # off the nav; this one is full window. Date shows today, as the old one did.
   - id: prescription-backdate-highlight
-    file: content/docs/v2/dispensary/dispensing/images/prescription_backdate_highlight.png
+    file: content/docs/dispensary/dispensing/images/prescription_backdate_highlight.png
     route: dispensary/prescription
     region: full
     store: GRY
@@ -1145,7 +1145,7 @@ shots:
   # differs from In store). Old image also has three hand-drawn callouts that would need anchors on the
   # new batch table columns. Recipe marked capture: manual.
   - id: prescription-backdate-stock-levels
-    file: content/docs/v2/dispensary/dispensing/images/prescription_backdate_stock_levels.png
+    file: content/docs/dispensary/dispensing/images/prescription_backdate_stock_levels.png
     route: dispensary/prescription
     region: full
     store: GRY
@@ -1158,7 +1158,7 @@ shots:
   # raises the remove-all-lines confirmation; cancelled, nothing saved. No typed date. Breaks on the 1st
   # of a month (no earlier selectable day in the open month view).
   - id: prescription-backdate-delete-lines
-    file: content/docs/v2/dispensary/dispensing/images/prescription_backdate_delete_lines.png
+    file: content/docs/dispensary/dispensing/images/prescription_backdate_delete_lines.png
     route: dispensary/prescription
     region: modal
     store: GRY
@@ -1182,7 +1182,7 @@ shots:
   # code is not visible as it was in the old image; reviewer should check that is acceptable. Region
   # modal instead of full.
   - id: prescription-abbreviation
-    file: content/docs/v2/dispensary/dispensing/images/prescription_abbreviation.png
+    file: content/docs/dispensary/dispensing/images/prescription_abbreviation.png
     route: dispensary/prescription
     region: modal
     store: GRY
@@ -1202,7 +1202,7 @@ shots:
   # 030453 but not 088882, with Print all labels in the header, as the docs describe. Button label is
   # 'Print all labels', not 'Print Labels'.
   - id: prescription-page
-    file: content/docs/v2/dispensary/dispensing/images/prescription_page.png
+    file: content/docs/dispensary/dispensing/images/prescription_page.png
     route: dispensary/prescription
     region: full
     store: GRY
@@ -1217,7 +1217,7 @@ shots:
   # ok: 030062 ticked, selection footer shows Delete and Print selected labels. Same missing comment
   # icons as prescription-page, which this shot does not depend on.
   - id: prescription-print-label-row
-    file: content/docs/v2/dispensary/dispensing/images/prescription_print_label_row.png
+    file: content/docs/dispensary/dispensing/images/prescription_print_label_row.png
     route: dispensary/prescription
     region: full
     store: GRY
@@ -1233,7 +1233,7 @@ shots:
   # ok: Clip of the table toolbar (column chooser, settings, fullscreen) and Pack qty header with an
   # arrow to table-columns. The new button sits above the header, not in it.
   - id: prescription-columns-step-1
-    file: content/docs/v2/dispensary/dispensing/images/prescription_columns_step_1.png
+    file: content/docs/dispensary/dispensing/images/prescription_columns_step_1.png
     route: dispensary/prescription
     region: content-part
     store: GRY
@@ -1255,7 +1255,7 @@ shots:
   # controls and Show all / Hide all / Reset order / Unpin all, so it looks quite different from the old
   # checklist.
   - id: prescription-columns-step-2
-    file: content/docs/v2/dispensary/dispensing/images/prescription_columns_step_2.png
+    file: content/docs/dispensary/dispensing/images/prescription_columns_step_2.png
     route: dispensary/prescription
     region: content-part
     store: GRY
@@ -1275,7 +1275,7 @@ shots:
   # so they are clicked by row position in table-columns-panel – breaks if the column order or defaults
   # change. Minutes are an estimated share of about 9 wall-clock minutes for the whole batch of nine.
   - id: prescription-columns-step-3
-    file: content/docs/v2/dispensary/dispensing/images/prescription_columns_step_3.png
+    file: content/docs/dispensary/dispensing/images/prescription_columns_step_3.png
     route: dispensary/prescription
     region: content-part
     store: GRY
@@ -1304,7 +1304,7 @@ shots:
   # (seed sets the percentage only), and the collapsed Patient details header sits between Pricing and
   # Actions.
   - id: prescriptions-cancel-button
-    file: content/docs/v2/dispensary/dispensing/images/prescriptions_cancel_button.png
+    file: content/docs/dispensary/dispensing/images/prescriptions_cancel_button.png
     route: dispensary/prescription
     region: panel-part
     store: GRY
@@ -1323,7 +1323,7 @@ shots:
   # Close button beside it; the new footer has none. Minutes are an estimated share of about 9
   # wall-clock minutes for the whole batch of nine.
   - id: prescription-confirm-verified
-    file: content/docs/v2/dispensary/dispensing/images/prescription_confirm_verified.png
+    file: content/docs/dispensary/dispensing/images/prescription_confirm_verified.png
     route: dispensary/prescription
     region: control
     store: GRY
@@ -1341,7 +1341,7 @@ shots:
   # layout is one column and the buttons read OK, not Save, so docs step 3 ('Click the Save button')
   # drifts.
   - id: prescription-payment-modal
-    file: content/docs/v2/dispensary/dispensing/images/prescription_payment_modal.png
+    file: content/docs/dispensary/dispensing/images/prescription_payment_modal.png
     route: dispensary/prescription
     region: modal
     store: GRY
@@ -1360,7 +1360,7 @@ shots:
   # Insurance), clipped to modal plus listbox. The seeded policy numbers render doubled
   # ('NHI-0457-NHI-0457-03'), a seed-data oddity worth fixing in seed-docs.mjs.
   - id: insurance-select-provider-modal
-    file: content/docs/v2/dispensary/dispensing/images/insurance_select_provider_modal.png
+    file: content/docs/dispensary/dispensing/images/insurance_select_provider_modal.png
     route: dispensary/prescription
     region: modal
     store: GRY
@@ -1381,7 +1381,7 @@ shots:
   # header and fields, no buttons, like the old image. Window never confirmed. Option picked by position
   # (nth=1), so it depends on the policy sort order.
   - id: insurance-covered
-    file: content/docs/v2/dispensary/dispensing/images/insurance_covered.png
+    file: content/docs/dispensary/dispensing/images/insurance_covered.png
     route: dispensary/prescription
     region: modal-part
     store: GRY
@@ -1407,7 +1407,7 @@ shots:
   # quantity is entered. Left unsaved. Minutes are an estimated share of about 9 wall-clock minutes for
   # the whole batch of nine.
   - id: prescription-additem-manual-step-1
-    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_manual_step_1.png
+    file: content/docs/dispensary/dispensing/images/prescription_additem_manual_step_1.png
     route: dispensary/prescription
     region: modal-part
     store: GRY
@@ -1437,7 +1437,7 @@ shots:
   # Left unsaved. Minutes are an estimated share of about 9 wall-clock minutes for the whole batch of
   # nine.
   - id: prescription-additem-manual-step-2
-    file: content/docs/v2/dispensary/dispensing/images/prescription_additem_manual_step_2.png
+    file: content/docs/dispensary/dispensing/images/prescription_additem_manual_step_2.png
     route: dispensary/prescription
     region: modal-part
     store: GRY
