@@ -779,7 +779,7 @@ shots:
       - waitFor: '[data-testid^="indicator-line-"]'
       # Never type into an indicator input: values auto-save 500 ms after a keystroke.
       - click: '[data-testid^="indicator-line-"] >> nth=0'
-      - waitFor: '[data-testid="indicator-input-value"]'
+      - waitFor: '[data-testid^="indicator-input-"] >> nth=0'
       - networkIdle: true
       - blur: true
 
@@ -1122,7 +1122,7 @@ shots:
       - waitFor: '[data-testid^="indicator-line-"]'
       # Read-only (Sent). Never type into an indicator input: values auto-save.
       - click: '[data-testid^="indicator-line-"] >> nth=0'
-      - waitFor: '[data-testid="indicator-input-value"]'
+      - waitFor: '[data-testid^="indicator-input-"] >> nth=0'
       - networkIdle: true
       # The customer breakdown table is indicator-info-table's subject; leave it out here.
       - hide: '[role="tabpanel"]:not([hidden]) div[class*="_editor_"] > :not(section):not([class^="_hstack_"])'
