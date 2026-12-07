@@ -1,0 +1,24 @@
+Getting started screenshots (tutorial, home, reports, central server, mobile, v3 upgrade guide) for
+the new (Solid) web client.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/getting-started.md) and reviewed
+against the old images, 2026-12-08. The comment above each shot is its review status and note.
+
+These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+reference data plus tools/overlay.json, then tools/seed-docs.mjs, tools/approvals.sql and
+tools/programs.sql), an initialised central server, at store GRY unless a shot says otherwise.
+
+log-in, log-in-error and mobile-login log out on purpose (`logsOut: true`): the runner logs in
+again before the next shot. shortcut-indicators holds Alt down (`keyDown`). store-selection and
+the mobile discovery shots reach top-level pages through a `../` route.
+
+Not capturable (capture: manual):
+- sync-steps-v6: a diagram.
+- only-allowed-on-central: the message only appears on a remote site.
+- mobile-initialisation, central-init-form, central-init-tabs, remote-init-form,
+  remote-init-sync-settings: need an uninitialised server (or an initialisation in progress).
+
+Known partials: footer-select-language (the footer has no language picker; shows Settings >
+Language), the mobile shots (desktop width; no phone viewport, no discovered servers),
+central-sync-interval and remote-upgrade-sync-settings (values typed, never saved),
+remote-upgrade-sync-modal (the central server's sync modal, not a v7 remote's).

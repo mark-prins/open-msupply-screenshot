@@ -1,0 +1,746 @@
+# Getting started screenshots (tutorial, home, reports, central server, mobile, v3 upgrade guide) for
+# the new (Solid) web client.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/getting-started.md) and reviewed
+# against the old images, 2026-12-08. The comment above each shot is its review status and note.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+# reference data plus tools/overlay.json, then tools/seed-docs.mjs, tools/approvals.sql and
+# tools/programs.sql), an initialised central server, at store GRY unless a shot says otherwise.
+
+# log-in, log-in-error and mobile-login log out on purpose (`logsOut: true`): the runner logs in
+# again before the next shot. shortcut-indicators holds Alt down (`keyDown`). store-selection and
+# the mobile discovery shots reach top-level pages through a `../` route.
+
+# Not capturable (capture: manual):
+# - sync-steps-v6: a diagram.
+# - only-allowed-on-central: the message only appears on a remote site.
+# - mobile-initialisation, central-init-form, central-init-tabs, remote-init-form,
+#   remote-init-sync-settings: need an uninitialised server (or an initialisation in progress).
+
+# Known partials: footer-select-language (the footer has no language picker; shows Settings >
+# Language), the mobile shots (desktop width; no phone viewport, no discovered servers),
+# central-sync-interval and remote-upgrade-sync-settings (values typed, never saved),
+# remote-upgrade-sync-modal (the central server's sync modal, not a v7 remote's).
+
+shots:
+
+  # ok: Home page (renamed from Dashboard) at the store root, cold-chain banner hidden. New widgets:
+  # External inbound shipments, Prescriptions (below the fold). Sync count in the footer is live.
+  - id: dashboard
+    file: content/docs/getting-started/home/images/dashboard.png
+    tags: [getting-started, dashboard]
+    route: ''
+    region: full
+    steps:
+      - waitFor: '[data-testid="dashboard-stat-inventory.stock-levels.total-items"]'
+      - networkIdle: true
+    store: GRY
+
+  # partial: Discovery page server list in the not-found state: the dev mock only probes
+  # 127.0.0.1:8000/8008/8010 and nothing listens there, so no servers (and no [ Not configured ] entry)
+  # are listed. Needs a server on one of those ports, or the real Android/Electron shell.
+  - id: mobile-server-selection
+    file: content/docs/getting-started/mobile/images/mobile_server_selection.png
+    tags: [getting-started, discovery]
+    route: '../discovery.html?autoconnect=false'
+    region: full
+    steps:
+      # The dev mock only finds servers on 127.0.0.1:8000/8008/8010; none here,
+      # so the search ends in the not-found notice.
+      - waitFor: '[data-testid="discovery-not-found"]'
+    store: GRY
+
+  # ok: Lower nav group (Catalogue, Manage, Settings, Help) with Help active and an arrow at it. Old
+  # image had Sync, Settings, Help: Sync is no longer in the nav.
+  - id: help-nav
+    file: content/docs/getting-started/tutorial/images/help_nav.png
+    tags: [getting-started, help]
+    route: help
+    region: nav-part
+    clip: ['[data-testid="nav-catalogue"]', '[data-testid="nav-help"]']
+    pad: {top: 12, right: 40, bottom: 2, left: 8}
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-help"]'
+        from: above-right
+        length: 80
+    store: GRY
+
+  # failed: capture: manual. The initialisation page renders only on an uninitialised server (App.tsx
+  # phase 'initialisation'); no route on the initialised docs stack. Also the Server details block with
+  # pencil no longer exists; 'Change server' link instead.
+  - id: mobile-initialisation
+    file: content/docs/getting-started/mobile/images/mobile_initialisation.png
+    tags: [getting-started, initialise]
+    route: TODO
+    region: full
+    capture: manual
+    store: GRY
+    # Needs an uninitialised server: the client renders the initialisation
+    # page only when initialisationStatus is not Initialised (App.tsx phase
+    # 'initialisation'); there is no route to it on an initialised server.
+
+
+  # partial: Login page with 'Change server' (the hand-off's discovery-return param in the route).
+  # Desktop width, not narrow. No Site/Server rows or pencil icon any more; version line sits
+  # bottom-left. Uses logsOut: true so the runner logs in again afterwards.
+  - id: mobile-login
+    file: content/docs/getting-started/mobile/images/mobile_login.png
+    logsOut: true
+    tags: [getting-started, login]
+    # The discovery hand-off's return URL is what makes the login page offer "Change server".
+    route: '?discovery-return=http%3A%2F%2Flocalhost%3A3143%2Fdiscovery.html%3Fautoconnect%3Dfalse'
+    region: full
+    steps:
+      - click: '[data-testid="user-menu-trigger"]'
+      - click: '[data-testid="logout-button"]'
+      - waitFor: '[data-testid="confirmation-modal"][open]'
+      - click: '[data-testid="confirmation-modal-ok"]'
+      - waitFor: '[data-testid="login-change-server"]'
+      - blur: true
+    store: GRY
+
+  # ok: Logs out through the footer user popup (Logout asks 'Are you sure?', confirmation-modal-ok),
+  # fills Admin and a dummy password, crops to the form. New page has a hero half, a show-password
+  # toggle, 'Use old interface' and a language link. It logs the browser out, so it must run last or
+  # alone.
+  - id: log-in
+    file: content/docs/getting-started/tutorial/images/log_in.png
+    logsOut: true
+    tags: [getting-started, login]
+    route: ''
+    region: content-part
+    # The form half of the page; the hero half carries the build version.
+    clip: 'main[class^="_panel_"] form'
+    pad: 40
+    steps:
+      - click: '[data-testid="user-menu-trigger"]'
+      - click: '[data-testid="logout-button"]'
+      - waitFor: '[data-testid="confirmation-modal-ok"]'
+      - click: '[data-testid="confirmation-modal-ok"]'
+      - waitFor: '[data-testid="login-username-input"]'
+      - fill: {selector: '[data-testid="login-username-input"]', text: Admin}
+      - fill: {selector: '[data-testid="login-password-input"]', text: not-the-password}
+      - blur: true
+    store: GRY
+
+  # ok: Wrong password submitted; inline error now reads 'Invalid credentials' in a pink box (was
+  # 'Invalid username or password'); the password field clears. Must run alone (--only log-in-error):
+  # after log-in the runner's session is gone.
+  - id: log-in-error
+    file: content/docs/getting-started/tutorial/images/log_in_error.png
+    logsOut: true
+    tags: [getting-started, login]
+    route: ''
+    region: content-part
+    # The form half of the page; the hero half carries the build version.
+    clip: 'main[class^="_panel_"] form'
+    pad: 40
+    steps:
+      - click: '[data-testid="user-menu-trigger"]'
+      - click: '[data-testid="logout-button"]'
+      - waitFor: '[data-testid="confirmation-modal-ok"]'
+      - click: '[data-testid="confirmation-modal-ok"]'
+      - waitFor: '[data-testid="login-username-input"]'
+      - fill: {selector: '[data-testid="login-username-input"]', text: Admin}
+      - fill: {selector: '[data-testid="login-password-input"]', text: wrong-password}
+      - click: '[data-testid="login-button"]'
+      - waitFor: '[data-testid="login-error"]'
+      - blur: true
+    store: GRY
+  # ok: The /resolve-store screen, reached with route '../resolve-store' (runner always prefixes the
+  # store id). No Continue button any more (a click selects), search shows for 7+ stores, 'Remember my
+  # choice' is now 'Always open the store I pick', badges Default/Last used; crop is the selector column
+  # only.
+  - id: store-selection
+    file: content/docs/getting-started/tutorial/images/store_selection.png
+    tags: [getting-started, login]
+    # /resolve-store sits outside a store; the runner prefixes the store id,
+    # so step back out of it. The browser normalises the "..".
+    route: '../resolve-store'
+    region: modal-part
+    clip: 'main[class^="_panel_"] > *'
+    pad: 16
+    steps:
+      - waitFor: '[data-testid="store-select-option-GRY"]'
+    store: GRY
+  # ok: Nav drawer with arrow at Reports. Full-height drawer (Catalogue/Manage/Settings/Help below)
+  # where the old crop stopped at Reports; a reviewer may want it cropped to the top section.
+  - id: goto-report
+    file: content/docs/getting-started/reports/images/goto_report.png
+    tags: [reports]
+    route: reports
+    region: nav
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-reports"]'
+        from: below-right
+        length: 90
+    store: GRY
+
+  # ok: Report cards grid. Categories now Stock & Items, Distribution, Replenishment; Distribution adds
+  # Customer Returns, Replenishment adds Supplier Returns; no Programs panel at GRY (program module
+  # off).
+  - id: report-list-view
+    file: content/docs/getting-started/reports/images/report_list_view.png
+    tags: [reports]
+    route: reports
+    region: content
+    clip: 'div[class^="_grid_"]:has(a[href*="/reports/stock-status"])'
+    steps:
+      - waitFor: 'a[href*="/reports/stock-status"]'
+    store: GRY
+
+  # ok: Preferences side panel opened via More. Stocktake frequency moved to the Custom section;
+  # Expiring item period and Months lead time read 0 in the e2e data.
+  - id: report-preferences
+    file: content/docs/getting-started/reports/images/report_preferences.png
+    tags: [reports]
+    route: reports
+    region: panel
+    steps:
+      - waitFor: 'a[href*="/reports/stock-status"]'
+      # The More button (the only header button while the panel is closed).
+      - click: '[data-testid="page-header-buttons"] > button'
+      - waitFor: '[data-testid="panel-section-notification-preferences"]'
+      - blur: true
+    store: GRY
+
+  # ok: Stock & Items panel with arrow at the Stock Status card. Report card matched by href (report
+  # code), no testid.
+  - id: goto-stock-status
+    file: content/docs/getting-started/reports/images/goto_stock_status.png
+    tags: [reports]
+    route: reports
+    region: content-part
+    # The Stock & Items category panel: the card whose body holds the Stock Status report card.
+    clip: 'section[class^="_card_"]:has(> div[class^="_body_"] > a[href*="/reports/stock-status"])'
+    steps:
+      - waitFor: 'a[href*="/reports/stock-status"]'
+    pad: {top: 8, right: 8, bottom: 70, left: 8}
+    annotate:
+      - type: arrow
+        to: 'a[href*="/reports/stock-status"]'
+        from: below-right
+        length: 50
+    store: GRY
+
+  # ok: Report filters dialog. Now also has Sort by and Sort direction fields.
+  - id: report-filter
+    file: content/docs/getting-started/reports/images/report_filter.png
+    tags: [reports]
+    route: reports
+    region: modal
+    steps:
+      - waitFor: 'a[href*="/reports/stock-status"]'
+      - click: 'a[href*="/reports/stock-status"]'
+      - waitFor: '[data-testid="report-arguments-modal"][open]'
+      - networkIdle: true
+      - blur: true
+    store: GRY
+
+  # ok: Generated Stock Status report behind the reopened Report filters dialog, callout on the
+  # icon-only Filters button. First report row is a test item named by a UUID (data, not fixable here).
+  - id: report-detail
+    file: content/docs/getting-started/reports/images/report_detail.png
+    tags: [reports]
+    route: reports
+    region: content
+    steps:
+      - waitFor: 'a[href*="/reports/stock-status"]'
+      - click: 'a[href*="/reports/stock-status"]'
+      - waitFor: '[data-testid="report-arguments-modal"][open]'
+      # Generates the report (read-only), then reopens the filters over it.
+      - click: '[data-testid="report-arguments-ok"]'
+      - waitFor: 'iframe[sandbox]'
+      - networkIdle: true
+      # Filters, Print, Export are icon-only buttons with no test ids.
+      - click: '[data-testid="page-header-buttons"] > button:nth-of-type(1)'
+      - waitFor: '[data-testid="report-arguments-modal"][open]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="page-header-buttons"] > button:nth-of-type(1)'
+        from: left
+        length: 120
+        text: Click here to show filters
+    store: GRY
+
+  # ok: Header plus first report rows, arrow at the icon-only Print button (no label any more). Same
+  # UUID-named test item in row 1.
+  - id: print-button
+    file: content/docs/getting-started/reports/images/print_button.png
+    tags: [reports]
+    route: reports
+    region: content-top
+    pad: {top: 0, right: 0, bottom: 240, left: 0}
+    steps:
+      - waitFor: 'a[href*="/reports/stock-status"]'
+      - click: 'a[href*="/reports/stock-status"]'
+      - waitFor: '[data-testid="report-arguments-modal"][open]'
+      - click: '[data-testid="report-arguments-ok"]'
+      - waitFor: 'iframe[sandbox]'
+      - networkIdle: true
+      - waitFor: '[data-testid="page-header-buttons"] > button:nth-of-type(2):not([disabled])'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="page-header-buttons"] > button:nth-of-type(2)'
+        from: below-left
+        length: 80
+    store: GRY
+
+  # ok: As print-button, arrow at the Export button, now a download icon with no label.
+  - id: export-button
+    file: content/docs/getting-started/reports/images/export_button.png
+    tags: [reports]
+    route: reports
+    region: content-top
+    pad: {top: 0, right: 0, bottom: 240, left: 0}
+    steps:
+      - waitFor: 'a[href*="/reports/stock-status"]'
+      - click: 'a[href*="/reports/stock-status"]'
+      - waitFor: '[data-testid="report-arguments-modal"][open]'
+      - click: '[data-testid="report-arguments-ok"]'
+      - waitFor: 'iframe[sandbox]'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="page-header-buttons"] > button:nth-of-type(3)'
+        from: below-left
+        length: 80
+    store: GRY
+
+  # failed: capture: manual (diagram, per batch notes). The live stepper is in the sync modal (footer >
+  # Sync details, sync-phases) and shows V6 phases only on a remote site syncing to an OMS central; this
+  # central stack shows Push, Pull central, Pull remote, Integrate.
+  - id: sync-steps-v6
+    file: content/docs/getting-started/central-server/images/sync_steps_v6.png
+    tags: [getting-started, sync]
+    capture: manual
+    # Treated as a diagram. The live stepper (footer > Sync details,
+    # [data-testid="sync-phases"]) shows the V6 phases only on a remote site
+    # syncing to an Open mSupply central server; this central stack shows
+    # Push, Pull central, Pull remote, Integrate.
+    route: sync
+    region: content-part
+    store: GRY
+
+  # ok: Bottom of the Help page plus the orange central-server footer with the Central server marker on
+  # the right next to the sync cell.
+  - id: central-server-bar-identifier
+    file: content/docs/getting-started/central-server/images/central_server_bar_identifier.png
+    tags: [getting-started, central]
+    route: help
+    region: content-part
+    clip: '[data-testid="app-footer"]'
+    pad: {top: 60}
+    noMask: true
+    steps:
+      - waitFor: '[data-testid="footer-central-server"]'
+    store: GRY
+
+  # failed: capture: manual. The 'Operation is only permitted on central server' message
+  # (server-error.NotACentralServer) is raised only on a remote site; this stack is the central server.
+  # Needs a remote-site stack and a central-only action that triggers it.
+  - id: only-allowed-on-central
+    file: content/docs/getting-started/central-server/images/only_allowed_on_central.png
+    tags: [getting-started, central]
+    capture: manual
+    # "Operation is only permitted on central server" (server-error.NotACentralServer)
+    # is only raised on a REMOTE site; the docs stack is the central server.
+    # Needs a remote-site stack and a central-only action to trigger it.
+    route: ''
+    region: toast
+    store: GRY
+
+  # ok: The footer's Central server marker, scale 2 to match the old 200px badge. Icon differs from the
+  # old one.
+  - id: central-server
+    file: content/docs/getting-started/central-server/images/central_server.png
+    tags: [getting-started, central]
+    route: ''
+    region: control
+    clip: '[data-testid="footer-central-server"]'
+    pad: 4
+    scale: 2
+    noMask: true
+    steps:
+      - waitFor: '[data-testid="footer-central-server"]'
+    store: GRY
+
+  # partial: Discovery page role chooser (dev /discovery.html?canhost=true with the mocked shell host),
+  # reached through a '../' route hack. Desktop viewport, not a phone/tablet; new wording ('Run the
+  # server on this device' / 'Connect to a server on the network'), no Client/Server explanations.
+  - id: mobile-welcome
+    file: content/docs/getting-started/mobile/images/mobile_welcome.png
+    tags: [getting-started, discovery]
+    # The discovery page's role chooser, shown when the shell says the install could be either.
+    route: '../discovery.html?canhost=true'
+    region: full
+    steps:
+      - waitFor: '[data-testid="discovery-mode-client"]'
+    store: GRY
+
+  # partial: Settings > Support section (Server log View, Download database, Installed plugins). The
+  # Android Settings section with the Client/Server mode toggle no longer exists in Settings; mode is
+  # chosen on the discovery page. Not Android-only any more.
+  - id: mobile-settings
+    file: content/docs/getting-started/mobile/images/mobile_settings.png
+    tags: [getting-started, settings]
+    route: settings
+    region: content-part
+    clip: 'div:has(> h2 > [data-testid="accordion-trigger-support"])'
+    steps:
+      - click: '[data-testid="accordion-trigger-support"]'
+      - waitFor: '[data-testid="server-log-view"]'
+      - networkIdle: true
+      - blur: true
+    store: GRY
+  # ok: Server log modal with remote_server.log selected. Now has a log-file picker, a 'too large'
+  # notice, and Save / Copy to clipboard / OK. Available on all platforms (Settings > Support), not
+  # Android-only.
+  - id: mobile-view-log
+    file: content/docs/getting-started/mobile/images/mobile_view_log.png
+    tags: [getting-started, settings]
+    route: settings
+    region: modal
+    steps:
+      - click: '[data-testid="accordion-trigger-support"]'
+      - click: '[data-testid="server-log-view"]'
+      - waitFor: '[data-testid="server-log-modal"][open]'
+      - click: '[data-testid="server-log-file"]'
+      - click: '[role="option"]:has-text("remote_server.log"):not(:has-text(".gz"))'
+      - waitFor: '[data-testid="server-log-content"]:not(:empty)'
+      - networkIdle: true
+      - blur: true
+    store: GRY
+
+  # ok: Internal Orders list with the Replenishment section expanded and Internal Orders highlighted.
+  # New nav has Home (not Dashboard), Programs, Manage, no Sync entry; the drawer collapses with a
+  # toggle button, not by clicking the logo.
+  - id: main-nav
+    file: content/docs/getting-started/tutorial/images/main_nav.png
+    tags: [getting-started]
+    route: replenishment/internal-order
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+    store: GRY
+
+  # ok: Command palette over Home, opened with ControlOrMeta+K (Control+k alone does nothing on macOS
+  # headless). Options now start at 'Go to: Activities'; shortcut keys are not shown inline the way
+  # 'Dashboard (Option+D)' was in the old image – check.
+  - id: cmd-k
+    file: content/docs/getting-started/tutorial/images/cmd_k.png
+    tags: [getting-started]
+    route: ''
+    region: modal
+    steps:
+      - waitFor: '[data-testid="dashboard-widget-replenishment"]'
+      - press: ControlOrMeta+k
+      - waitFor: '[data-testid="command-palette-option"]'
+    store: GRY
+
+  # ok: Palette filtered by 'sto'. The new palette matches fuzzily, so the results include Custom fields
+  # / Customer Requisitions / Customer Returns before Stocktakes; a reviewer may prefer a sharper term
+  # such as 'stock'.
+  - id: cmd-k-filtered
+    file: content/docs/getting-started/tutorial/images/cmd_k_filtered.png
+    tags: [getting-started]
+    route: ''
+    region: modal
+    steps:
+      - waitFor: '[data-testid="dashboard-widget-replenishment"]'
+      - press: ControlOrMeta+k
+      - waitFor: '[data-testid="command-palette-search"]'
+      - fill: {selector: '[data-testid="command-palette-search"]', text: sto}
+      - wait: 300
+    store: GRY
+
+  # ok: Outbound docs-lines header with Alt held (new keyDown step), so the shortcut badges show
+  # (Option+N on Add item, Option+M on More in this headless Mac run). Badges read Alt+… on
+  # Windows/Linux.
+  - id: shortcut-indicators
+    file: content/docs/getting-started/tutorial/images/shortcut-indicators.png
+    tags: [getting-started]
+    # The badges show only while Alt (or Ctrl) is held down.
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-lines}}
+    openFirstRow: true
+    region: content-top
+    steps:
+      - waitFor: '[data-testid="add-item-button"]'
+      - blur: true
+      - keyDown: Alt
+    store: GRY
+
+  # ok: Ported from shots/distribution.yaml app-footer, on the Help page so the labels sit on blank
+  # space. No language cell any more (only store, user, Central server, sync status), so the 'Current
+  # language' callout is dropped. The sync cell's 'N records queued' text is live and changes every run.
+  - id: footer
+    file: content/docs/getting-started/tutorial/images/footer.png
+    tags: [getting-started]
+    # Help has no content near the bottom, so the labels sit on blank page.
+    route: help
+    region: footer-app
+    noMask: true
+    pad: {top: 70, right: 4, bottom: 4, left: 4}
+    steps:
+      - waitFor: '[data-testid="user-menu-trigger"]'
+    annotate:
+      - type: label
+        at: '[data-testid="store-selector-trigger"]'
+        from: above
+        text: Current store
+      - type: label
+        at: '[data-testid="user-menu-trigger"]'
+        from: above
+        text: Current user
+    store: GRY
+
+  # ok: Store-switch modal opened from the footer store cell. Now a centred modal with search,
+  # Current/Default badges, 'Always open the store I pick' toggle (was 'Remember my choice' checkbox),
+  # Edit this store and Cancel.
+  - id: store-switcher
+    file: content/docs/getting-started/tutorial/images/store_switcher.png
+    tags: [getting-started]
+    route: ''
+    region: modal
+    steps:
+      - waitFor: '[data-testid="dashboard-widget-replenishment"]'
+      - click: '[data-testid="store-selector-trigger"]'
+      - waitFor: '[data-testid="store-select-option-FEAT"]'
+      - blur: true
+    store: GRY
+
+  # ok: Footer user cell (Admin) on the orange central-server footer.
+  - id: admin-button
+    file: content/docs/getting-started/tutorial/images/admin_button.png
+    tags: [getting-started]
+    route: ''
+    region: control
+    clip: '[data-testid="user-menu-trigger"]'
+    pad: 6
+    noMask: true
+    steps:
+      - waitFor: '[data-testid="dashboard-widget-replenishment"]'
+    store: GRY
+
+  # ok: User popup above the footer user cell: avatar, name, username, email, Logout. No Job title row
+  # any more, and it is a menu, not a modal with a close X.
+  - id: user-modal
+    file: content/docs/getting-started/tutorial/images/user_modal.png
+    tags: [getting-started]
+    route: ''
+    region: menu
+    clip: ['[data-testid="user-popup"]', '[data-testid="user-menu-trigger"]']
+    pad: 8
+    noMask: true
+    steps:
+      - waitFor: '[data-testid="dashboard-widget-replenishment"]'
+      - click: '[data-testid="user-menu-trigger"]'
+      - waitFor: '[data-testid="logout-button"]'
+    store: GRY
+
+  # partial: The footer has no language cell in the new client; the picker is Settings > Display
+  # settings > Language. Captured that picker open instead. Docs text and the image's place in the
+  # tutorial need rewriting; crop clips the settings row label edges.
+  - id: footer-select-language
+    file: content/docs/getting-started/tutorial/images/footer_select_language.png
+    tags: [getting-started]
+    # The new client has no language cell in the footer: the picker is
+    # Settings > Display > Language. This shows that picker open instead.
+    route: settings
+    region: control
+    clip: ['[data-testid="settings-language"]', '[role="listbox"], [role="menu"], [popover]:popover-open']
+    pad: 8
+    steps:
+      - click: '[data-testid="accordion-trigger-display-settings"]'
+      - waitFor: '[data-testid="settings-language"]'
+      - click: '[data-testid="settings-language"]'
+      - waitFor: '[data-testid="settings-language-option-fr"]'
+    store: GRY
+
+  # ok: The Edit action moved from the footer into the store picker as 'Edit this store'; capture is the
+  # store-switch modal with an arrow to it. Docs text needs updating.
+  - id: footer-store-edit
+    file: content/docs/getting-started/tutorial/images/footer_store_edit.png
+    tags: [getting-started]
+    # The Edit action moved from the footer into the store picker.
+    route: ''
+    region: modal
+    steps:
+      - waitFor: '[data-testid="dashboard-widget-replenishment"]'
+      - click: '[data-testid="store-selector-trigger"]'
+      - waitFor: '[data-testid="store-edit-current"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="store-edit-current"]'
+        from: below-left
+        length: 90
+    store: GRY
+
+  # failed: capture: manual. Needs a fresh uninitialised server with override_is_central_server: true;
+  # fill initialise-url-input / -site-name-input / -password-input on the Central with legacy sync tab,
+  # do not press initialise-button.
+  - id: central-init-form
+    file: content/docs/getting-started/upgrade-guides/v3-upgrade-guide/images/central-init-form.png
+    tags: [getting-started, initialise]
+    route: TODO
+    region: TODO
+    capture: manual
+    store: GRY
+    # Needs a fresh, uninitialised server with override_is_central_server: true
+    # so the chooser tabs (Central with legacy sync / Standalone central server)
+    # show; fill initialise-url-input, -site-name-input, -password-input, do
+    # not press initialise-button. Unreachable on the initialised docs stack.
+
+  # failed: capture: manual. Needs a central initialisation actually running against legacy mSupply
+  # (Prepare / Pull central / Pull remote / Integrate with counts).
+  - id: central-init-tabs
+    file: content/docs/getting-started/upgrade-guides/v3-upgrade-guide/images/central-init-tabs.png
+    tags: [getting-started, initialise]
+    route: TODO
+    region: TODO
+    capture: manual
+    store: GRY
+    # Needs an initialisation actually in progress against a legacy mSupply
+    # central (SyncProgress steps Prepare / Pull central / Pull remote /
+    # Integrate with counts). Cannot be produced without running an initialisation.
+
+  # partial: Settings > Synchronisation with Interval boxed. Field values typed in for display (e2e data
+  # has placeholders), never saved; this makes Save look enabled. New central-only switches (Maintenance
+  # mode, Pause sync, Pause sync API, Pause processors) and Show advanced options.
+  - id: central-sync-interval
+    file: content/docs/getting-started/upgrade-guides/v3-upgrade-guide/images/central-sync-interval.png
+    tags: [getting-started, settings, sync]
+    route: settings
+    region: content-part
+    clip: 'div:has(> h2 > [data-testid="accordion-trigger-synchronisation"])'
+    steps:
+      - click: '[data-testid="accordion-trigger-synchronisation"]'
+      - waitFor: '[data-testid="sync-settings-interval"]'
+      - networkIdle: true
+      # Display values only: the e2e datafile's sync settings are placeholders.
+      # NEVER click sync-settings-save.
+      - fill: {selector: '[data-testid="sync-settings-url"]', text: 'http://localhost:2048'}
+      - fill: {selector: '[data-testid="sync-settings-username"]', text: central}
+      - fill: {selector: '[data-testid="sync-settings-interval"]', text: '15'}
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="sync-settings-interval"]'
+    store: GRY
+  # failed: capture: manual. Needs a fresh uninitialised remote server (Central server URL / Site name /
+  # Site password / Initialise).
+  - id: remote-init-form
+    file: content/docs/getting-started/upgrade-guides/v3-upgrade-guide/images/remote-init-form.png
+    tags: [getting-started, initialise]
+    route: TODO
+    region: TODO
+    capture: manual
+    store: GRY
+    # Needs a fresh, uninitialised remote server (no central override): the
+    # single form with Central server URL, Site name, Site password, Initialise.
+
+  # failed: capture: manual. Needs a remote initialisation running against an Open mSupply central (Pull
+  # / Integrate with counts).
+  - id: remote-init-sync-settings
+    file: content/docs/getting-started/upgrade-guides/v3-upgrade-guide/images/remote-init-sync-settings.png
+    tags: [getting-started, initialise]
+    route: TODO
+    region: TODO
+    capture: manual
+    store: GRY
+    # Needs a remote initialisation in progress against an Open mSupply central
+    # (sync v7 steps Pull / Integrate with counts).
+
+    # --- v3 upgrade guide: sync settings, sync modal, sites --------------------
+
+
+  # partial: Sync modal from footer-sync-details, Cancel not pressed, no sync. It is the central
+  # server's modal: phases Push / Pull central / Pull remote / Integrate, not the v7 remote's Push /
+  # Waiting for integration / Pull / Integrate, and ~18000 records to push. Needs a remote site on sync
+  # v7 to be right.
+  - id: remote-upgrade-sync-modal
+    file: content/docs/getting-started/upgrade-guides/v3-upgrade-guide/images/remote-upgrade-sync-modal.png
+    tags: [getting-started, sync]
+    route: ''
+    region: modal
+    steps:
+      # footer-sync-details opens the modal; footer-sync-now (the status line
+      # beside it) would start a sync, so never click that.
+      - click: '[data-testid="footer-sync-details"]'
+      - waitFor: '[data-testid="sync-modal"][open]'
+      - waitFor: '[data-testid="sync-phases"]'
+      - blur: true
+    store: GRY
+
+  # partial: Settings > Synchronisation on the central server with the three central-only switches
+  # hidden and remote-looking values typed in (not saved) to approximate a v7 remote; Pause sync switch
+  # and Show advanced options are real remote controls. A reviewer should decide whether this
+  # approximation is acceptable or take it on a real remote.
+  - id: remote-upgrade-sync-settings
+    file: content/docs/getting-started/upgrade-guides/v3-upgrade-guide/images/remote-upgrade-sync-settings.png
+    tags: [getting-started, settings, sync]
+    route: settings
+    region: content-part
+    clip: 'div:has(> h2 > [data-testid="accordion-trigger-synchronisation"])'
+    steps:
+      - click: '[data-testid="accordion-trigger-synchronisation"]'
+      - waitFor: '[data-testid="sync-settings-interval"]'
+      - networkIdle: true
+      # A remote site has no central-only switches; hide them on this central
+      # server. NEVER click sync-settings-save.
+      - hide:
+          - 'span[class^="_labelRow_"]:has([data-testid="sync-settings-maintenance-mode"])'
+          - 'span[class^="_labelRow_"]:has([data-testid="sync-settings-pause-sync-api"])'
+          - 'span[class^="_labelRow_"]:has([data-testid="sync-settings-pause-processors"])'
+      - fill: {selector: '[data-testid="sync-settings-url"]', text: 'http://localhost:8008'}
+      - fill: {selector: '[data-testid="sync-settings-username"]', text: remote}
+      - fill: {selector: '[data-testid="sync-settings-interval"]', text: '300'}
+      - blur: true
+    store: GRY
+
+  # ok: Manage > Sites with the 3 seeded sites, arrow at the Sites nav entry. New columns (Sync Version,
+  # Version, Last Connection, Last Sync) push the right edge off at 1440px; Hogwarts Dispensary is the
+  # paired one.
+  - id: site-management-sites-list
+    file: content/docs/getting-started/upgrade-guides/v3-upgrade-guide/images/site-management-sites-list.png
+    tags: [getting-started, manage]
+    route: manage/sites
+    region: full
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-code"]'
+      - networkIdle: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-manage/sites"]'
+        from: right
+        length: 90
+    store: GRY
+
+  # ok: Edit site modal for hogwarts-dispensary (opened by its code), box on Clear Hardware ID; nothing
+  # clicked, left unsaved. Now also shows Sync Version, Multi device switch and a Stores table; Cancel
+  # only (no centred Cancel button styling).
+  - id: clear-hardware-id-modal
+    file: content/docs/getting-started/upgrade-guides/v3-upgrade-guide/images/clear-hardware-id-modal.png
+    tags: [getting-started, manage]
+    route: manage/sites
+    region: modal
+    # Open the editor and capture only. NEVER click clear-hardware-id-button
+    # or clear-sync-token-button; the runner leaves the dialog unsaved.
+    # Hogwarts Dispensary: the seeded site paired with a hardware id.
+    openRow: '[data-testid="table-row"]:has([data-testid="cell-code"]:text-is("hogwarts-dispensary"))'
+    steps:
+      - waitFor: '[data-testid="site-edit-modal"][open]'
+      - waitFor: '[data-testid="clear-hardware-id-button"]'
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="clear-hardware-id-button"]'
+    store: GRY

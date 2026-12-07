@@ -3,8 +3,10 @@
  * Build per-shot context bundles for agent authoring.
  *
  *   node tools/author/bundle.mjs --route distribution/outbound-shipment [--out work/outbound]
+ *   node tools/author/bundle.mjs --docs content/docs/programs/,content/docs/getting-started/ --out work/programs
  *
- * For every stub in shots/generated/ whose route starts with --route, writes
+ * For every stub in shots/generated/ whose route starts with --route (or, with
+ * --docs, whose docs file starts with one of the comma-separated prefixes), writes
  * <out>/<id>.md holding everything an author needs to write the recipe:
  * the stub, the catalogue entry, the docs text around each place the image is
  * used, and the absolute path of the existing (old UI) image to look at.
@@ -23,7 +25,11 @@ const DOCS = path.resolve(ROOT, cfg.docsRoot);
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), [])
 );
-if (!args.route) throw new Error('--route is required');
+if (!args.route && !args.docs) throw new Error('--route or --docs is required');
+if (!args.route && !args.out) throw new Error('--out is required with --docs');
+const docsPrefixes = args.docs?.split(',').filter(Boolean);
+const matches = (shot) =>
+  docsPrefixes ? docsPrefixes.some((p) => shot.file?.startsWith(p)) : shot.route?.startsWith(args.route);
 const out = path.resolve(ROOT, args.out ?? `work/${args.route.split('/').pop()}`);
 await fs.mkdir(out, { recursive: true });
 
@@ -40,8 +46,13 @@ for (const f of await fs.readdir(path.join(ROOT, 'shots'))) {
 
 const pageCache = new Map();
 async function context(page, line, radius = 12) {
-  if (!pageCache.has(page)) pageCache.set(page, (await fs.readFile(path.join(DOCS, page), 'utf8')).split('\n'));
+  if (!pageCache.has(page)) {
+    // The manifest can lag a page move; say so rather than failing the batch.
+    const text = await fs.readFile(path.join(DOCS, page), 'utf8').catch(() => null);
+    pageCache.set(page, text?.split('\n') ?? null);
+  }
   const lines = pageCache.get(page);
+  if (!lines) return `(page not found: ${page} – it may have moved; grep the docs for the image name)`;
   const from = Math.max(0, line - 1 - radius);
   return lines
     .slice(from, line + radius)
@@ -53,7 +64,7 @@ const index = [];
 for (const f of await fs.readdir(path.join(ROOT, 'shots/generated'))) {
   const doc = YAML.parse(await fs.readFile(path.join(ROOT, 'shots/generated', f), 'utf8'));
   for (const shot of doc?.shots ?? []) {
-    if (!shot.route?.startsWith(args.route) || (done.has(shot.id) && !includeDone)) continue;
+    if (!matches(shot) || (done.has(shot.id) && !includeDone)) continue;
     const existing = done.get(shot.id);
     const entry = byFile.get(shot.file) ?? {};
     const uses = await Promise.all(

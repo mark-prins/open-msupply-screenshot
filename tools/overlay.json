@@ -602,6 +602,266 @@
       "set": {
         "reason": "Door seal damaged"
       }
+    },
+    {
+      "why": "The program names are the e2e suites' (E2E ...); they show in the patient Programs tab, the encounter list's Program column and Programs › Immunisations. Only the name changes: ids, context ids and document types are what the seed and the client key on.",
+      "table_name": "program",
+      "where": {
+        "id": "e2e_enc_hiv"
+      },
+      "set": {
+        "name": "HIV Care"
+      }
+    },
+    {
+      "why": "The program names are the e2e suites' (E2E ...); they show in the patient Programs tab, the encounter list's Program column and Programs › Immunisations. Only the name changes: ids, context ids and document types are what the seed and the client key on.",
+      "table_name": "program",
+      "where": {
+        "id": "e2e_enc_fp"
+      },
+      "set": {
+        "name": "Family Planning"
+      }
+    },
+    {
+      "why": "The program names are the e2e suites' (E2E ...); they show in the patient Programs tab, the encounter list's Program column and Programs › Immunisations. Only the name changes: ids, context ids and document types are what the seed and the client key on.",
+      "table_name": "program",
+      "where": {
+        "id": "e2e_vax_card"
+      },
+      "set": {
+        "name": "Routine Immunisation"
+      }
+    },
+    {
+      "why": "The document registry names are the e2e suites' (E2E ...); the enrolment registry's name is the program name the patient screens and the encounter list show, the encounter registry's the encounter name. Only the name changes: ids, context ids and document types are what the seed and the client key on.",
+      "table_name": "document_registry",
+      "where": {
+        "id": "e2e_enc_reg_E2EEncHivEnrolment"
+      },
+      "set": {
+        "name": "HIV Care"
+      }
+    },
+    {
+      "why": "The document registry names are the e2e suites' (E2E ...); the enrolment registry's name is the program name the patient screens and the encounter list show, the encounter registry's the encounter name. Only the name changes: ids, context ids and document types are what the seed and the client key on.",
+      "table_name": "document_registry",
+      "where": {
+        "id": "e2e_enc_reg_E2EEncHivEncounter"
+      },
+      "set": {
+        "name": "HIV Visit"
+      }
+    },
+    {
+      "why": "The document registry names are the e2e suites' (E2E ...); the enrolment registry's name is the program name the patient screens and the encounter list show, the encounter registry's the encounter name. Only the name changes: ids, context ids and document types are what the seed and the client key on.",
+      "table_name": "document_registry",
+      "where": {
+        "id": "e2e_enc_reg_E2EEncFpEnrolment"
+      },
+      "set": {
+        "name": "Family Planning"
+      }
+    },
+    {
+      "why": "The document registry names are the e2e suites' (E2E ...); the enrolment registry's name is the program name the patient screens and the encounter list show, the encounter registry's the encounter name. Only the name changes: ids, context ids and document types are what the seed and the client key on.",
+      "table_name": "document_registry",
+      "where": {
+        "id": "e2e_enc_reg_E2EEncFpEncounter"
+      },
+      "set": {
+        "name": "Family Planning Visit"
+      }
+    },
+    {
+      "why": "The document registry names are the e2e suites' (E2E ...); the enrolment registry's name is the program name the patient screens and the encounter list show, the encounter registry's the encounter name. Only the name changes: ids, context ids and document types are what the seed and the client key on.",
+      "table_name": "document_registry",
+      "where": {
+        "id": "e2e_reg_vax_enrolment"
+      },
+      "set": {
+        "name": "Routine Immunisation"
+      }
+    },
+    {
+      "why": "The document registry names are the e2e suites' (E2E ...); the enrolment registry's name is the program name the patient screens and the encounter list show, the encounter registry's the encounter name. Only the name changes: ids, context ids and document types are what the seed and the client key on.",
+      "table_name": "document_registry",
+      "where": {
+        "id": "e2e_reg_vax_encounter"
+      },
+      "set": {
+        "name": "Immunisation Visit"
+      }
+    },
+    {
+      "why": "The e2e clinic store names (E2E ...) show in the footer, the store picker and as the vaccination facility; a store's name is its name row's (the store row has none). Code and ids unchanged.",
+      "table_name": "name",
+      "where": {
+        "id": "e2e_enc_store_name"
+      },
+      "set": {
+        "name": "Riverside Clinic"
+      }
+    },
+    {
+      "why": "The e2e clinic store names (E2E ...) show in the footer, the store picker and as the vaccination facility; a store's name is its name row's (the store row has none). Code and ids unchanged.",
+      "table_name": "name",
+      "where": {
+        "id": "e2e_vax_store_name"
+      },
+      "set": {
+        "name": "Hillside Health Centre"
+      }
+    },
+    {
+      "why": "Program indicator lines named like test data; the line name (the description column) shows on the Indicators tab of program internal orders and requisitions. Codes and ids unchanged.",
+      "table_name": "indicator_line",
+      "where": {
+        "id": "9FAA938A50294262A85A95DEFCCF7A08"
+      },
+      "set": {
+        "description": "Regimen name"
+      }
+    },
+    {
+      "why": "Program indicator lines named like test data; the line name (the description column) shows on the Indicators tab of program internal orders and requisitions. Codes and ids unchanged.",
+      "table_name": "indicator_line",
+      "where": {
+        "id": "6A5048A88CAB4F6983E4E8222EE6B25A"
+      },
+      "set": {
+        "description": "Patients on first-line regimen"
+      }
+    },
+    {
+      "why": "Program indicator lines named like test data; the line name (the description column) shows on the Indicators tab of program internal orders and requisitions. Codes and ids unchanged.",
+      "table_name": "indicator_line",
+      "where": {
+        "id": "e2e_ind_line_inactive_district"
+      },
+      "set": {
+        "description": "Patients transferred out"
+      }
+    },
+    {
+      "why": "Program indicator lines named like test data; the line name (the description column) shows on the Indicators tab of program internal orders and requisitions. Codes and ids unchanged.",
+      "table_name": "indicator_line",
+      "where": {
+        "id": "e2e_ind_line_regimen2_code1"
+      },
+      "set": {
+        "description": "Patients on second-line regimen"
+      }
+    },
+    {
+      "why": "Program indicator lines named like test data; the line name (the description column) shows on the Indicators tab of program internal orders and requisitions. Codes and ids unchanged.",
+      "table_name": "indicator_line",
+      "where": {
+        "id": "D69665720524409CA831B9EFF32CA602"
+      },
+      "set": {
+        "description": "Number of people treated"
+      }
+    },
+    {
+      "why": "Program indicator lines named like test data; the line name (the description column) shows on the Indicators tab of program internal orders and requisitions. Codes and ids unchanged.",
+      "table_name": "indicator_line",
+      "where": {
+        "id": "744E8A300BB14249A1AD0B020FC16C43"
+      },
+      "set": {
+        "description": "Number of animal bites treated"
+      }
+    },
+    {
+      "why": "Program indicator lines named like test data; the line name (the description column) shows on the Indicators tab of program internal orders and requisitions. Codes and ids unchanged.",
+      "table_name": "indicator_line",
+      "where": {
+        "id": "5E203A1355044DBEBC4F7ED5D27C8702"
+      },
+      "set": {
+        "description": "Regimen name"
+      }
+    },
+    {
+      "why": "Program indicator lines named like test data; the line name (the description column) shows on the Indicators tab of program internal orders and requisitions. Codes and ids unchanged.",
+      "table_name": "indicator_line",
+      "where": {
+        "id": "7441E83F24EE42F29ADFD9CA2E02CCF6"
+      },
+      "set": {
+        "description": "Number of people treated"
+      }
+    },
+    {
+      "why": "GRY's \"Show extra fields on requisitions\" store preference, for the program requisition and indicator shots (the extra line fields, and the Indicators tab's customer breakdown, which also needs \"Use consumption and stock from customers\", already on at GRY).",
+      "table_name": "store_preference",
+      "where": {
+        "id": "80004C94067A4CE5A34FC343EB1B4306"
+      },
+      "set": {
+        "extra_fields_in_requisition": true
+      }
+    },
+    {
+      "why": "The District Store program's order types are named for the tests (\"New order type1/2/3\"); they show in the new program order window and on program requisitions. Only the name changes (the id keeps the old text); New order type3 is already the emergency type.",
+      "table_name": "program_requisition_order_type",
+      "where": {
+        "id": "87027C44835B48E6989376F42A58F7E360E51D18649C4467ABA885603DE4DECENew order type1"
+      },
+      "set": {
+        "name": "Monthly"
+      }
+    },
+    {
+      "why": "The District Store program's order types are named for the tests (\"New order type1/2/3\"); they show in the new program order window and on program requisitions. Only the name changes (the id keeps the old text); New order type3 is already the emergency type.",
+      "table_name": "program_requisition_order_type",
+      "where": {
+        "id": "87027C44835B48E6989376F42A58F7E360E51D18649C4467ABA885603DE4DECENew order type2"
+      },
+      "set": {
+        "name": "Quarterly"
+      }
+    },
+    {
+      "why": "The District Store program's order types are named for the tests (\"New order type1/2/3\"); they show in the new program order window and on program requisitions. Only the name changes (the id keeps the old text); New order type3 is already the emergency type.",
+      "table_name": "program_requisition_order_type",
+      "where": {
+        "id": "87027C44835B48E6989376F42A58F7E360E51D18649C4467ABA885603DE4DECENew order type3"
+      },
+      "set": {
+        "name": "Emergency"
+      }
+    },
+    {
+      "why": "A program requisition stores its order type by name, so the datafile's requisitions follow the renamed types (a period's order count matches by name). \"Order type\" matches no type at all; it becomes Monthly.",
+      "table_name": "requisition",
+      "where": {
+        "order_type": "New order type1"
+      },
+      "set": {
+        "order_type": "Monthly"
+      }
+    },
+    {
+      "why": "A program requisition stores its order type by name, so the datafile's requisitions follow the renamed types (a period's order count matches by name). \"Order type\" matches no type at all; it becomes Monthly.",
+      "table_name": "requisition",
+      "where": {
+        "order_type": "New order type2"
+      },
+      "set": {
+        "order_type": "Quarterly"
+      }
+    },
+    {
+      "why": "A program requisition stores its order type by name, so the datafile's requisitions follow the renamed types (a period's order count matches by name). \"Order type\" matches no type at all; it becomes Monthly.",
+      "table_name": "requisition",
+      "where": {
+        "order_type": "Order type"
+      },
+      "set": {
+        "order_type": "Monthly"
+      }
     }
   ]
 }

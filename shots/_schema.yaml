@@ -54,6 +54,8 @@ shots: []
 #                 - select: {selector: '...', option: '[data-testid="..."]'}
 #                 - check: '...'
 #                 - press: Escape
+#                 - keyDown: Alt          # held until after the capture
+#                 - keyUp: Alt
 #                 - waitFor: 'dialog[open]'
 #                 - waitForHidden: '...'
 #                 - networkIdle: true      # after a click that loads data
@@ -76,7 +78,12 @@ shots: []
 #               `from` is one of: left right above below above-left above-right
 #               below-left below-right
 #
-# freeze        [{selector, text}] - replace volatile text before capture.
+# logsOut       true for a shot that ends logged out (the login page): the
+#               runner logs in again before the next shot.
+#
+# freeze        [{selector, text, pattern?}] - replace volatile text before
+#               capture. With `pattern` (a regex), only the matches are
+#               replaced, so the rest stays in the shot's language.
 #               Defaults to pinning the footer sync time to "just now" so the
 #               PNG is stable across runs while still looking real.
 # noFreeze      true to keep the live text - use when the shot is *of* the

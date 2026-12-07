@@ -23,6 +23,9 @@ import { STORE_ID } from './storeId.js';
  */
 export const DEFAULT_FREEZE = [
   { selector: '[data-testid="footer-sync-details"]', text: 'just now' },
+  // "17,980 records queued": the stack's sync queue, different on every run.
+  // Only the number is replaced, so the words stay in the shot's language.
+  { selector: '[data-testid="footer-sync-now"]', pattern: '\\d[\\d,.\\u00a0\\u202f ]*\\d|\\d', text: '12' },
 ];
 
 /** Solid-colour masking is still available per shot via `masks:`; nothing is masked by default. */
@@ -36,13 +39,15 @@ export const DEFAULT_MASKS = [];
  */
 function freezeInPage(rules) {
   const VOLATILE = /\b(just now|ago|\d{1,2}:\d{2}|\d+\s?(s|m|h|d|min|mins|minute|minutes|hour|hours|day|days))\b/i;
-  for (const { selector, text } of rules) {
+  for (const { selector, text, pattern } of rules) {
     for (const el of document.querySelectorAll(selector)) {
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       const runs = [];
       let n;
       while ((n = walker.nextNode())) if (n.textContent.trim()) runs.push(n);
-      if (runs.length === 1) runs[0].textContent = text;
+      // With a pattern, replace only what matches, in every run (language-neutral).
+      if (pattern) for (const run of runs) run.textContent = run.textContent.replace(new RegExp(pattern, 'g'), text);
+      else if (runs.length === 1) runs[0].textContent = text;
       else for (const run of runs) if (VOLATILE.test(run.textContent)) run.textContent = text;
     }
   }

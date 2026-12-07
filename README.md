@@ -128,7 +128,8 @@ the capture can race the dialog's render.
 | `fill: {selector, text}` | type into a field |
 | `select: {selector, option}` | open a dropdown, then click `option` inside its `[role="menu"]` |
 | `check: '<selector>'` | tick a checkbox |
-| `press: Escape` | press a key. Avoid `Enter` inside a dialog: line editors treat it as Save |
+| `press: Escape` | press a key. Avoid `Enter` inside a dialog: line editors treat it as Save. Use `ControlOrMeta+k` for Ctrl/Cmd shortcuts: `Control+k` does nothing on macOS |
+| `keyDown: Alt` / `keyUp: Alt` | hold a key down, for UI that only shows while it is held (shortcut badges). Held keys are released after the capture |
 | `waitFor: '<selector>'` | wait until visible |
 | `waitForHidden: '<selector>'` | wait until gone |
 | `networkIdle: true` | wait for in-flight requests to finish — use after a click that loads data |
@@ -517,8 +518,8 @@ width and scale.
   toggle, column layouts), so without this a shot's result depended on which
   shots ran before it.
 - Page banners listed in `config.json` `hide` (the cold-chain breach band the
-  e2e data raises on every screen) are hidden. Override per shot with
-  `hide: [...]`, or keep them with `noHide: true`.
+  e2e data raises on every screen) are hidden. A shot's own `hide: [...]`
+  adds to that list; `noHide: true` drops the config's list.
 - `clearOverlays` dismisses the unexpected-error modal and the "A new version is
   available" stale-bundle modal, both of which appear unprompted on the demos.
 

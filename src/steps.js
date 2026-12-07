@@ -21,6 +21,8 @@ const DEFAULT_TIMEOUT = 10000;
  * @property {object} [select]       {selector, option} - click trigger then a [role=menuitem]
  * @property {string} [check]        selector of a checkbox to tick
  * @property {string} [press]        key to press, e.g. "Escape"
+ * @property {string} [keyDown]      hold a key down, e.g. "Alt" (released after the capture)
+ * @property {string} [keyUp]        release a key held with keyDown
  * @property {string} [waitFor]      selector to wait for
  * @property {string} [waitForHidden] selector to wait to disappear
  * @property {number} [wait]         milliseconds
@@ -32,6 +34,15 @@ const DEFAULT_TIMEOUT = 10000;
  * @property {boolean} [blur]        move focus off the active element (no focus ring in the capture)
  * @property {string|string[]} [hide] hide elements (and their sole-child wrappers) for this capture
  */
+
+/** Keys held with `keyDown`, so the runner can let go of them after the capture. */
+const held = new Set();
+
+/** Release every key a `keyDown` step left held. Safe to call when none are. */
+export async function releaseKeys(page) {
+  for (const key of held) await page.keyboard.up(key).catch(() => {});
+  held.clear();
+}
 
 export async function runSteps(page, steps = []) {
   for (const step of steps) {
@@ -144,6 +155,19 @@ async function runStep(page, step) {
     await page.locator('[role="menu"]').waitFor({ state: 'visible', timeout: DEFAULT_TIMEOUT });
     await page.locator(step.select.option).first().click({ timeout: DEFAULT_TIMEOUT });
     await page.waitForTimeout(250);
+    return;
+  }
+  if (step.keyDown) {
+    // For UI that only shows while a key is down (shortcut badges): `press`
+    // lets go at once, so the capture would miss it.
+    await page.keyboard.down(step.keyDown);
+    held.add(step.keyDown);
+    await page.waitForTimeout(300);
+    return;
+  }
+  if (step.keyUp) {
+    await page.keyboard.up(step.keyUp);
+    held.delete(step.keyUp);
     return;
   }
   if (step.press) {
