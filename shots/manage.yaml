@@ -1,0 +1,605 @@
+# Manage screenshots (activities, central data, custom fields, demographics, stores, global
+# preferences, sites) for the new (Solid) web client.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+# reference data plus tools/overlay.json, then tools/seed-docs.mjs, tools/approvals.sql and
+# tools/programs.sql), a central server. Store GRY unless a shot says otherwise.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/manage.md) and reviewed against
+# the old images, 2026-12-08. The comment above each shot is its review status and note.
+# Shots marked capture: manual need something the stack or the web client can't give (mSupply
+# desktop, Windows, Grafana, hardware, printed labels, an uninitialised or remote server); the
+# note says what.
+
+shots:
+
+  # ok: Manage > Campaigns is now Manage > Activities, columns Name, Code, Kind (no Start/End date: docs
+  # table must change). Shows the seeded Flu vaccine (FLU-2026) and Summer vaccinations (SUMVAX-2026);
+  # the two E2E Alloc Campaign fixtures are hidden, so the toolbar still says 4 rows.
+  - id: campaign-list
+    file: content/docs/manage/campaigns/images/campaign_list.png
+    route: manage/campaigns
+    store: GRY
+    region: full
+    steps:
+      - waitFor: '[data-testid="cell-name"]:text-is("Flu vaccine")'
+      - networkIdle: true
+      # The e2e allocation fixtures. The toolbar's row count still counts them
+      # (hiding it shifts the toolbar icons left).
+      - hide: '[data-testid="table-row"]:has([data-testid="cell-name"]:text-matches("^E2E "))'
+      - blur: true
+    tags: [manage]
+
+  # ok: Create activity dialog: Name (required), Code, Kind (Campaign), Cancel/Save; no start/end dates,
+  # so docs text needs updating. Opened and left unsaved. Unchanged by the seeded activities.
+  - id: create-campaign
+    file: content/docs/manage/campaigns/images/create_campaign.png
+    route: manage/campaigns
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="cell-name"]'
+      - click: '[data-testid="new-campaign-button"]'
+      - waitFor: 'dialog[open] [data-testid="campaign-name-input"]'
+      - blur: true
+    tags: [manage]
+
+  # failed: manage/central-data is gated standaloneCentralAdmin; docs stack is not standalone central so
+  # the route redirects to the dashboard. Needs key_value_store IsStandaloneCentral=true (read at server
+  # start).
+  - id: import-tab
+    file: content/docs/manage/central-data/images/import-tab.png
+    route: manage/central-data
+    store: GRY
+    region: full
+    capture: manual
+    tags: [manage]
+
+  # failed: Same gate as import-tab. Also no data-testids in sections/central-data, so ticking tables
+  # and typing amox needs test ids first.
+  - id: export-tab
+    file: content/docs/manage/central-data/images/export-tab.png
+    route: manage/central-data
+    store: GRY
+    region: full
+    capture: manual
+    tags: [manage]
+
+  # failed: Same gate as import-tab, plus a fixture workbook and a file-upload (setInputFiles) step.
+  # Preview is a query; nothing is written until Import.
+  - id: import-preview
+    file: content/docs/manage/central-data/images/import-preview.png
+    route: manage/central-data
+    store: GRY
+    region: full
+    capture: manual
+    tags: [manage]
+
+  # failed: As import-preview, with a fixture workbook containing the six problem rows.
+  - id: import-errors
+    file: content/docs/manage/central-data/images/import-errors.png
+    route: manage/central-data
+    store: GRY
+    region: full
+    capture: manual
+    tags: [manage]
+
+  # ok: Items tab with Name/Type/Visible; rows are E2E custom fields. Tab set changed (Purchase orders,
+  # Tenders added; Prescription requests now Prescriptions).
+  - id: items-tab
+    file: content/docs/manage/custom-fields/images/items-tab.png
+    route: manage/custom-fields
+    store: GRY
+    region: content
+    steps:
+      - waitFor: '[data-testid="cell-name"]'
+      - blur: true
+    tags: [manage]
+  # ok: Manage drawer section with Demographics selected and an arrow. Neighbours are now Stores and
+  # Global preferences (old showed Facilities).
+  - id: goto-demographics
+    file: content/docs/manage/demographics/images/goto_demographics.png
+    route: manage/indicators-demographics
+    store: GRY
+    region: nav-part
+    clip: ['[data-testid="nav-manage"]', '[data-testid="nav-manage/global-preferences"]']
+    pad: {top: 12, right: 100, bottom: 12, left: 12}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+      - networkIdle: true
+      - hide: ['[data-testid="coldchain-notification-breach"]', '[data-testid="drawer-toggle"]', 'div[class^="_page_"]']
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-manage/indicators-demographics"]'
+        from: right
+        length: 80
+    tags: [manage]
+
+  # partial: Data now seeded (general population 500,000, growth rates 1.4, 1.4, 1.3, 1.3, 1.2 %, four
+  # indicators) but Year 5 is still cut off at 1440px with the drawer collapsed: the grid is wider than
+  # the viewport. Years are labelled Year 1-5 and the growth inputs sit in the header row.
+  - id: indicators
+    file: content/docs/manage/demographics/images/indicators.png
+    route: manage/indicators-demographics
+    store: GRY
+    region: content
+    steps:
+      - waitFor: '[data-testid="cell-year5"]'
+      - click: '[data-testid="drawer-toggle"]'
+      - wait: 400
+      - blur: true
+    tags: [manage]
+
+  # ok: Name, Percentage and Current population header plus the General population row; the population
+  # is an outlined input, now 500,000 as in the old image.
+  - id: population
+    file: content/docs/manage/demographics/images/population.png
+    route: manage/indicators-demographics
+    store: GRY
+    region: content-part
+    clip: ['[data-testid="header-name"]', '[data-testid="header-currentPopulation"]', ':nth-match([data-testid="table-row"], 1) [data-testid="cell-currentPopulation"]']
+    steps:
+      - waitFor: '[data-testid="cell-year5"]'
+      - blur: true
+    tags: [manage]
+
+  # partial: New indicator row (row 6, after the four seeded indicators) filled with 65+ and 13.6 %, not
+  # saved; ring on New indicator (was Add New Indicator), box on the new row. Year 5 and the box's right
+  # edge are cut off at 1440px. Old image showed the Saved toast after saving, which we do not do.
+  - id: add-indicator
+    file: content/docs/manage/demographics/images/add_indicator.png
+    route: manage/indicators-demographics
+    store: GRY
+    region: full
+    steps:
+      - waitFor: '[data-testid="cell-year5"]'
+      - click: '[data-testid="drawer-toggle"]'
+      - wait: 400
+      - click: '[data-testid="new-indicator-button"]'
+      - waitFor: ':nth-match([data-testid="table-row"], 6)'
+      - fill: {selector: ':nth-match([data-testid="table-row"], 6) [data-testid="cell-name"] input', text: '65+'}
+      - fill: {selector: ':nth-match([data-testid="table-row"], 6) [data-testid="cell-percentage"] input', text: '13.6'}
+      - blur: true
+    annotate:
+      - type: ring
+        around: '[data-testid="new-indicator-button"]'
+      - type: box
+        around: ':nth-match([data-testid="table-row"], 6)'
+    tags: [manage]
+
+  # manual: mSupply desktop store preference row mobile: Uses Vaccine Module ticked.
+  - id: demographics-vaccine-module
+    file: content/docs/manage/demographics/images/vaccine_module.png
+    capture: manual
+    tags: [manage]
+
+  # manual: mSupply desktop user editor, omSupply Permissions tab with Can modify central data ticked.
+  - id: demographics-can-modify-central
+    file: content/docs/manage/demographics/images/can_modify_central.png
+    capture: manual
+    tags: [manage]
+
+  # ok: Stores list, full window, narrowed to the 11 named docs stores by name id (the register holds
+  # 424, mostly blank or UUID-named e2e stores). Import properties button kept.
+  - id: facilities
+    file: content/docs/manage/facilities/images/facilities.png
+    tags: [manage]
+    route: manage/stores
+    store: GRY
+    region: full
+    # The register holds 424 stores, most of them blank or UUID-named e2e stores; narrow it to the
+    # named docs stores (name ids from the e2e datafile). codeOrName: null keeps the search chip.
+    filter:
+      codeOrName: null
+      id:
+        equalAny:
+          - e2e_demo_store_name
+          - 6F0EA445B35F479AA1020BD2D24B9755
+          - 25989705E8FD4C1EB90CB3B2C24249B5
+          - 6582C406F549451DABDBFE141B34F766
+          - e2e_vax_store_name
+          - 7D009E67B5BC4A9999E7E72D654C85D5
+          - B5364233E78E48C799B0EC7658135FD2
+          - 68627496B04C4AADA16156D0C84465B1
+          - 0AB77D3B960D4A28AE323214880B1003
+          - e2e_enc_store_name
+          - 861102F624354F15ABEB48DC207A4C2D
+    steps:
+      - waitFor: '[data-testid="cell-code"]:text-is("GRY")'
+      - blur: true
+
+  # failed: the store icon next to the code is gone from the new Stores register (every row is a store,
+  # so no marker). Drop the tip from the docs.
+  - id: facilities-is-msupplystoreicon
+    file: content/docs/manage/facilities/images/is_msupplystoreicon.png
+    tags: [manage]
+    route: manage/stores
+    store: GRY
+    region: control
+    capture: manual
+
+  # ok: 'Rav' in the Code or name filter chip, two results, arrow to the input.
+  - id: facilities-filter
+    file: content/docs/manage/facilities/images/facilities_filter.png
+    tags: [manage]
+    route: manage/stores
+    store: GRY
+    region: content-part
+    filter: {codeOrName: {like: Rav}}
+    clip: ['div[class^="_toolbar_"]:has([data-testid="filters-menu"])', 'div[data-datatable] tbody']
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    steps:
+      - waitFor: '[data-testid="cell-code"]:text-is("RAV")'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="filter-input-codeOrName"]'
+        from: below-right
+        length: 90
+
+  # ok: GRY store editor on the Preferences tab. Tabs are now Properties / Preferences / Consumption
+  # estimates; buttons Cancel / Save / Save & next (docs say OK / OK & Next).
+  - id: store-preferences
+    file: content/docs/manage/facilities/images/store_preferences.png
+    tags: [manage]
+    route: manage/stores
+    store: GRY
+    region: modal
+    filter: {codeOrName: {like: GRY}}
+    openRow: '[data-testid="cell-code"]:text-is("GRY")'
+    steps:
+      - waitFor: 'dialog[open] [data-testid="tab-preferences"]'
+      - click: '[data-testid="tab-preferences"]'
+      - waitFor: '[data-testid="store-preference-orderInPacks"]'
+      - blur: true
+
+  # ok: colour picker popover from the store colour preference in the GRY editor.
+  - id: store-colour-picker
+    file: content/docs/manage/facilities/images/store_colour_picker.png
+    tags: [manage]
+    route: manage/stores
+    store: GRY
+    region: menu
+    filter: {codeOrName: {like: GRY}}
+    openRow: '[data-testid="cell-code"]:text-is("GRY")'
+    pad: 8
+    steps:
+      - waitFor: 'dialog[open] [data-testid="tab-preferences"]'
+      - click: '[data-testid="tab-preferences"]'
+      - waitFor: 'dialog[open] [data-testid="colour-picker-button"]'
+      - scrollTo: 'dialog[open] [data-testid="colour-picker-button"]'
+      - click: 'dialog[open] [data-testid="colour-picker-button"]'
+      - waitFor: '[data-testid="colour-hex-input"]'
+      - blur: true
+
+  # manual: The docs stack now seeds the GAPS and supply level properties, so every store's Properties
+  # tab lists fields: 'No properties defined' shows only when the installation has no property
+  # definitions at all (a store with no values still lists empty fields), so it cannot be shown honestly
+  # on this stack. work/manage/out/en/facilities-no-properties-defined.png was captured before the
+  # properties were seeded and is still right; to recapture, run this recipe without capture: manual
+  # against a stack with no name properties (the e2e stack on :3142 has none).
+  - id: facilities-no-properties-defined
+    file: content/docs/manage/facilities/images/facilities-no-properties-defined.png
+    tags: [manage]
+    route: manage/stores
+    store: GRY
+    region: modal-part
+    capture: manual
+    filter: {codeOrName: {like: GRY}}
+    openRow: '[data-testid="cell-code"]:text-is("GRY")'
+    clip: ['dialog[open] div[class^="_list_"]:has(> [data-testid^="tab-"])', 'dialog[open] [role="tabpanel"]']
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    steps:
+      - waitFor: 'dialog[open] [data-testid="tab-properties"]'
+      - waitFor: 'dialog[open] [role="tabpanel"] p'
+      - blur: true
+
+  # ok: GRY store editor (Manage > Stores), Properties tab, with the seeded values (Municipal Warehouse,
+  # Government, Secondary (2), 250,000, availability and coverage values). The new editor lists the
+  # whole GAPS set in one column in alphabetical order, so Stock safety buffer, Supply interval and
+  # Supply level are below the fold (old image: 8 fields, Supply level first); latitude/longitude are
+  # the GPS block in the header. Buttons Cancel / Save / Save & next.
+  - id: edit-properties
+    file: content/docs/manage/facilities/images/edit_properties.png
+    tags: [manage]
+    route: manage/stores
+    store: GRY
+    region: modal
+    filter: {codeOrName: {like: GRY}}
+    openRow: '[data-testid="cell-code"]:text-is("GRY")'
+    steps:
+      - waitFor: 'dialog[open] [data-testid="store-editor-name"]'
+      - waitFor: 'dialog[open] [data-testid^="store-property-"]'
+      - blur: true
+
+  # ok: the Edit action moved from the footer into the store picker (Edit this store); same capture as
+  # getting-started footer-store-edit. Docs text needs updating. Id clashes with the getting-started
+  # shot of the same id.
+  - id: facilities-footer-store-edit
+    file: content/docs/manage/facilities/images/footer_store_edit.png
+    tags: [manage]
+    # The Edit action moved from the footer into the store picker (as in getting-started.yaml).
+    route: ''
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="dashboard-widget-replenishment"]'
+      - click: '[data-testid="store-selector-trigger"]'
+      - waitFor: '[data-testid="store-edit-current"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="store-edit-current"]'
+        from: below-left
+        length: 90
+
+  # partial: Store editor from the store picker's Edit this store, with the seeded values. The point of
+  # the image, fields disabled because they are only editable on the central server, cannot show here:
+  # this stack is the central server, where every field is editable. The seed sets remote_editable false
+  # on supply level, facility type, ownership type, buffer, supply interval, latitude and longitude, so
+  # a session on a remote site would show them disabled.
+  - id: edit-remote-store
+    file: content/docs/manage/facilities/images/edit_remote_store.png
+    tags: [manage]
+    route: ''
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="dashboard-widget-replenishment"]'
+      - click: '[data-testid="store-selector-trigger"]'
+      - waitFor: '[data-testid="store-edit-current"]'
+      - click: '[data-testid="store-edit-current"]'
+      - waitFor: 'dialog[open] [data-testid="store-editor-name"]'
+      - waitFor: 'dialog[open] [data-testid^="store-property-"]'
+      - blur: true
+
+  # failed: mSupply desktop user permissions window (Can modify central data). Not a web client screen.
+  - id: facilities-can-modify-central
+    file: content/docs/manage/facilities/images/can_modify_central.png
+    tags: [manage]
+    route: manage/stores
+    region: control
+    capture: manual
+  # ok: Manage group of the drawer (Manage to Equipment) with an arrow to Global preferences; the rest
+  # of the page hidden. Facilities is now Stores.
+  - id: goto-global-preferences
+    file: content/docs/manage/global_preferences/images/goto_global_preferences.png
+    tags: [manage]
+    route: manage/global-preferences
+    store: GRY
+    region: nav-part
+    clip: ['[data-testid="nav-manage"]', '[data-testid="nav-manage/equipment"]']
+    pad: {top: 8, right: 100, bottom: 8, left: 8}
+    steps:
+      - waitFor: '[data-testid="global-preference-customTranslationsV2"]'
+      - blur: true
+      - hide: ['[data-testid="drawer-toggle"]', 'div[class^="_page_"]']
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-manage/global-preferences"]'
+        from: right
+        length: 80
+
+  # ok: the ungrouped preference rows. New: Warn on excess request, Transfer at cost price, Enable GAPS,
+  # Global logo, Decimal places; Authorise purchase orders moved into the Procurement group; Authorise
+  # goods received is not shown.
+  - id: edit-global-preferences
+    file: content/docs/manage/global_preferences/images/edit_global_preferences.png
+    tags: [manage]
+    route: manage/global-preferences
+    store: GRY
+    region: content-part
+    clip: 'div[class^="_column_"] div[class^="_rows_"]'
+    pad: {top: 8, right: 16, bottom: 8, left: 16}
+    steps:
+      - waitFor: '[data-testid="global-preference-customTranslationsV2"]'
+      - blur: true
+
+  # partial: AMC group expanded, but the explainer only shows while an AMC preference is set and both
+  # are off/0 here (rows auto-save, so they cannot be toggled for the shot). Seed:
+  # adjustForNumberOfDaysOutOfStock true, daysInMonth 30.
+  - id: amc-preferences
+    file: content/docs/manage/global_preferences/images/amc_preferences.png
+    tags: [manage]
+    route: manage/global-preferences
+    store: GRY
+    region: content-part
+    clip: 'div[class^="_item_"]:has(> h3 > [data-testid="accordion-trigger-average-monthly-consumption"])'
+    pad: {top: 8, right: 16, bottom: 8, left: 16}
+    steps:
+      - waitFor: '[data-testid="accordion-trigger-average-monthly-consumption"]'
+      - click: '[data-testid="accordion-trigger-average-monthly-consumption"]'
+      - waitFor: '[data-testid="global-preference-daysInMonth"]'
+      - scrollTo: '[data-testid="accordion-trigger-average-monthly-consumption"]'
+      - blur: true
+
+  # ok: Backdating group expanded, both switches on, 30 days. Preferences are now collapsible groups.
+  - id: backdating-preference
+    file: content/docs/manage/global_preferences/images/backdating_preference.png
+    tags: [manage]
+    route: manage/global-preferences
+    store: GRY
+    region: content-part
+    clip: 'div[class^="_item_"]:has(> h3 > [data-testid="accordion-trigger-backdating"])'
+    pad: {top: 8, right: 16, bottom: 8, left: 16}
+    steps:
+      - waitFor: '[data-testid="accordion-trigger-backdating"]'
+      - click: '[data-testid="accordion-trigger-backdating"]'
+      - waitFor: '[data-testid="global-preference-backdating-max-days"]'
+      - scrollTo: '[data-testid="global-preference-backdating-max-days"]'
+      - blur: true
+
+  # ok: 'log in' typed in the new Add translation search, suggestions open. The editor now has a
+  # separate Filter translations box for existing overrides; docs text should explain the split.
+  - id: custom-translation-search
+    file: content/docs/manage/global_preferences/images/custom_translation_search.png
+    tags: [manage]
+    route: manage/global-preferences
+    store: GRY
+    region: modal
+    steps:
+      - waitFor: '[data-testid="global-preference-customTranslationsV2"]'
+      - click: '[data-testid="global-preference-customTranslationsV2"]'
+      - waitFor: 'dialog[open] [data-testid="custom-translations-add"]'
+      - fill: {selector: '[data-testid="custom-translations-add"]', text: 'login'}
+      - waitFor: '[role="option"][data-key="button.login"]'
+
+  # ok: button.login added and 'Log me in!' typed (never saved). Table now has a Delete column header.
+  - id: custom-translation-edit
+    file: content/docs/manage/global_preferences/images/custom_translation_edit.png
+    tags: [manage]
+    route: manage/global-preferences
+    store: GRY
+    region: modal-part
+    clip: ['dialog[open] table thead', '[data-testid="custom-translation-row-button.login"]']
+    pad: {top: 4, right: 4, bottom: 4, left: 4}
+    steps:
+      - waitFor: '[data-testid="global-preference-customTranslationsV2"]'
+      - click: '[data-testid="global-preference-customTranslationsV2"]'
+      - waitFor: 'dialog[open] [data-testid="custom-translations-add"]'
+      - fill: {selector: '[data-testid="custom-translations-add"]', text: 'button.login'}
+      - click: '[role="option"][data-key="button.login"]'
+      - waitFor: '[data-testid="custom-translation-row-button.login"] textarea'
+      - fill: {selector: '[data-testid="custom-translation-row-button.login"] textarea', text: 'Log me in!'}
+
+  # ok: login.store-changed row with a custom text keeping {{store}} (never saved).
+  - id: custom-translation-variable
+    file: content/docs/manage/global_preferences/images/custom_translation_variable.png
+    tags: [manage]
+    route: manage/global-preferences
+    store: GRY
+    region: modal-part
+    clip: '[data-testid="custom-translation-row-login.store-changed"]'
+    pad: {top: 2, right: 2, bottom: 2, left: 2}
+    steps:
+      - waitFor: '[data-testid="global-preference-customTranslationsV2"]'
+      - click: '[data-testid="global-preference-customTranslationsV2"]'
+      - waitFor: 'dialog[open] [data-testid="custom-translations-add"]'
+      - fill: {selector: '[data-testid="custom-translations-add"]', text: 'login.store-changed'}
+      - click: '[role="option"][data-key="login.store-changed"]'
+      - waitFor: '[data-testid="custom-translation-row-login.store-changed"] textarea'
+      - fill: {selector: '[data-testid="custom-translation-row-login.store-changed"] textarea', text: 'You have switched to the store: {{store}}'}
+      - blur: true
+
+  # ok: adding label.age-days_one adds the _other row too; both custom texts typed (never saved).
+  - id: custom-translation-count
+    file: content/docs/manage/global_preferences/images/custom_translation_count.png
+    tags: [manage]
+    route: manage/global-preferences
+    store: GRY
+    region: modal-part
+    clip: ['dialog[open] table thead', '[data-testid="custom-translation-row-label.age-days_one"]', '[data-testid="custom-translation-row-label.age-days_other"]']
+    pad: {top: 4, right: 4, bottom: 4, left: 4}
+    steps:
+      - waitFor: '[data-testid="global-preference-customTranslationsV2"]'
+      - click: '[data-testid="global-preference-customTranslationsV2"]'
+      - waitFor: 'dialog[open] [data-testid="custom-translations-add"]'
+      - fill: {selector: '[data-testid="custom-translations-add"]', text: 'label.age-days_one'}
+      - click: '[role="option"][data-key="label.age-days_one"]'
+      - waitFor: '[data-testid="custom-translation-row-label.age-days_other"] textarea'
+      - fill: {selector: '[data-testid="custom-translation-row-label.age-days_one"] textarea', text: '{{count}} day old'}
+      - fill: {selector: '[data-testid="custom-translation-row-label.age-days_other"] textarea', text: '{{count}} days old'}
+      - blur: true
+
+  # ok: Import translations dialog, opened from the editor. Has a new multi-language JSON note. Download
+  # is now Export.
+  - id: custom-translation-import
+    file: content/docs/manage/global_preferences/images/custom_translation_import.png
+    tags: [manage]
+    route: manage/global-preferences
+    store: GRY
+    region: modal
+    # The import dialog is a sibling of the translations editor, not nested in it, so the
+    # innermost-dialog default picks the editor.
+    clip: 'dialog[open]:has([data-testid="custom-translations-import-ok"])'
+    steps:
+      - waitFor: '[data-testid="global-preference-customTranslationsV2"]'
+      - click: '[data-testid="global-preference-customTranslationsV2"]'
+      - waitFor: 'dialog[open] [data-testid="custom-translations-import"]'
+      - click: '[data-testid="custom-translations-import"]'
+      - waitFor: '[data-testid="custom-translations-import-ok"]'
+      - blur: true
+
+  # ok: table settings menu on the Stores list. Item is now 'Save as default for all stores'; menu also
+  # has Rows per page. Some items are disabled as the table is at its defaults.
+  - id: table-administration-menu
+    file: content/docs/manage/global_preferences/images/table_administration_menu.png
+    tags: [manage]
+    route: manage/stores
+    store: GRY
+    region: menu
+    filter: {codeOrName: {like: Rav}}
+    clip: ['[role="menu"], [popover]:popover-open', '[data-testid="table-settings"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="cell-code"]:text-is("RAV")'
+      - click: '[data-testid="table-settings"]'
+      - waitFor: '[role="menu"], [popover]:popover-open'
+      - blur: true
+
+  # ok: Three sites (central, hogwarts-dispensary, ravenclaw-health-post); Last Sync column off the
+  # right edge. No pager footer, count shown as "3 rows" at the top.
+  - id: site-list
+    file: content/docs/manage/sites/images/site_list.png
+    route: manage/sites
+    store: GRY
+    region: full
+    steps:
+      - waitFor: '[data-testid="cell-code"]:text-is("hogwarts-dispensary")'
+      - blur: true
+    tags: [manage]
+
+  # ok: Typed Hogwarts in the name search, one row left, ring on the search box. No match highlight;
+  # search sits on the table toolbar.
+  - id: site-search
+    file: content/docs/manage/sites/images/site_search.png
+    route: manage/sites
+    store: GRY
+    region: full
+    steps:
+      - waitFor: '[data-testid="cell-code"]:text-is("hogwarts-dispensary")'
+      - fill: {selector: '[data-testid="filter-input-name"]', text: 'Hogwarts'}
+      - waitForHidden: '[data-testid="cell-code"]:text-is("ravenclaw-health-post")'
+      - networkIdle: true
+    annotate:
+      - type: ring
+        around: '[data-testid="filter-input-name"]'
+    tags: [manage]
+
+  # ok: Edit site for hogwarts-dispensary with hardware id, Clear Hardware ID, Clear Sync Token,
+  # disabled Multi device switch, Stores table, Cancel.
+  - id: edit-site
+    file: content/docs/manage/sites/images/edit_site.png
+    route: manage/sites
+    store: GRY
+    region: modal
+    openRow: '[data-testid="cell-code"]:text-is("hogwarts-dispensary")'
+    steps:
+      - waitFor: 'dialog[open] [data-testid="site-hardware-id"]'
+      - waitFor: 'dialog[open] [data-testid="site-stores-section"] tbody tr'
+      - blur: true
+    tags: [manage]
+
+  # failed: Multi device switch is disabled: client gate on server config enable_multi_device_site,
+  # unset on the docs stack. Set the flag; recipe is ready (click switch, capture confirm, Cancel).
+  - id: multi-device-toggle
+    file: content/docs/manage/sites/images/multi_device_toggle.png
+    capture: manual
+    route: manage/sites
+    store: GRY
+    region: modal
+    openRow: '[data-testid="cell-code"]:text-is("hogwarts-dispensary")'
+    steps:
+      - waitFor: 'dialog[open] [data-testid="site-hardware-id"]'
+      - click: '[data-testid="multi-device-switch"]'
+      - waitFor: 'dialog[open]:not(:has([data-testid="site-hardware-id"]))'
+      - blur: true
+    clip: 'dialog[open]:not(:has([data-testid="site-hardware-id"]))'
+    tags: [manage]
+
+  # manual: Same mSupply desktop image as can-modify-central.
+  - id: sites-can-modify-central
+    file: content/docs/manage/sites/images/can_modify_central.png
+    capture: manual
+    tags: [manage]

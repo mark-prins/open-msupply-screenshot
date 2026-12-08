@@ -1,0 +1,353 @@
+# Developer (GraphQL), help, introduction and plugins screenshots for the new (Solid) web client.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+# reference data plus tools/overlay.json, then tools/seed-docs.mjs, tools/approvals.sql and
+# tools/programs.sql), a central server. Store GRY unless a shot says otherwise.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/misc.md) and reviewed against
+# the old images, 2026-12-08. The comment above each shot is its review status and note.
+# Shots marked capture: manual need something the stack or the web client can't give (mSupply
+# desktop, Windows, Grafana, hardware, printed labels, an uninitialised or remote server); the
+# note says what.
+
+shots:
+
+  # ok: GraphiQL theme switched to Dark via its settings dialog (browser storage, reset per shot); no
+  # tool colour-scheme option needed.
+  - id: api-docs-button-dark
+    file: content/docs/developer/graphQL/images/api_docs_button_dark.png
+    route: ../graphql
+    region: control
+    steps: &dark
+      - waitFor: '.graphiql-sidebar [aria-label="Open settings dialog"]'
+      - click: '[aria-label="Open settings dialog"]'
+      - click: '.graphiql-dialog-section >> nth=1 >> .graphiql-button-group button >> nth=2'
+      - press: Escape
+      - waitForHidden: '.graphiql-dialog'
+      - blur: true
+    clip: '.graphiql-sidebar [aria-label="Show Documentation Explorer"]'
+    pad: 8
+    store: GRY
+    tags: [misc]
+  # ok: GraphiQL sidebar Docs button. Route ../graphql climbs out of the store path because the tool has
+  # no url: field.
+  - id: api-docs-button
+    file: content/docs/developer/graphQL/images/api_docs_button.png
+    route: ../graphql
+    region: control
+    steps:
+      - waitFor: '.graphiql-sidebar [aria-label="Show Documentation Explorer"]'
+    clip: '.graphiql-sidebar [aria-label="Show Documentation Explorer"]'
+    pad: 8
+    store: GRY
+    tags: [misc]
+
+  # ok: Dark theme Docs explorer, same crop as the light one.
+  - id: api-docs-dark
+    file: content/docs/developer/graphQL/images/api_docs_dark.png
+    route: ../graphql
+    region: panel-part
+    steps:
+      - waitFor: '.graphiql-sidebar [aria-label="Open settings dialog"]'
+      - click: '[aria-label="Open settings dialog"]'
+      - click: '.graphiql-dialog-section >> nth=1 >> .graphiql-button-group button >> nth=2'
+      - press: Escape
+      - waitForHidden: '.graphiql-dialog'
+      - click: '[aria-label="Show Documentation Explorer"]'
+      - waitFor: '.graphiql-doc-explorer-type-name'
+      - blur: true
+    clip: ['.graphiql-sidebar button', '.graphiql-doc-explorer-header', '.graphiql-doc-explorer-section-content']
+    pad: {top: 16, right: 16, bottom: 200}
+    store: GRY
+    tags: [misc]
+
+  # ok: Docs explorer open, cropped like the old image; root types now also list subscription, schema
+  # list starts at AbbreviationFilterInput.
+  - id: api-docs
+    file: content/docs/developer/graphQL/images/api_docs.png
+    route: ../graphql
+    region: panel-part
+    steps:
+      - waitFor: '.graphiql-sidebar [aria-label="Show Documentation Explorer"]'
+      - click: '[aria-label="Show Documentation Explorer"]'
+      - waitFor: '.graphiql-doc-explorer-type-name'
+      - blur: true
+    clip: ['.graphiql-sidebar button', '.graphiql-doc-explorer-header', '.graphiql-doc-explorer-section-content']
+    pad: {top: 16, right: 16, bottom: 200}
+    store: GRY
+    tags: [misc]
+
+  # ok: Login button in GraphiQL dark theme.
+  - id: api-login-button-dark
+    file: content/docs/developer/graphQL/images/api_login_button_dark.png
+    route: ../graphql
+    region: control
+    steps: *dark
+    clip: '.graphiql-sidebar [aria-label="Show Login"]'
+    pad: 8
+    store: GRY
+    tags: [misc]
+
+  # ok: Login plugin sidebar button.
+  - id: api-login-button
+    file: content/docs/developer/graphQL/images/api_login_button.png
+    route: ../graphql
+    region: control
+    steps:
+      - waitFor: '.graphiql-sidebar [aria-label="Show Login"]'
+    clip: '.graphiql-sidebar [aria-label="Show Login"]'
+    pad: 8
+    store: GRY
+    tags: [misc]
+
+  # ok: Login form in GraphiQL dark theme.
+  - id: api-login-form-dark
+    file: content/docs/developer/graphQL/images/api_login_form_dark.png
+    route: ../graphql
+    region: panel-part
+    steps:
+      - waitFor: '.graphiql-sidebar [aria-label="Open settings dialog"]'
+      - click: '[aria-label="Open settings dialog"]'
+      - click: '.graphiql-dialog-section >> nth=1 >> .graphiql-button-group button >> nth=2'
+      - press: Escape
+      - waitForHidden: '.graphiql-dialog'
+      - click: '[aria-label="Show Login"]'
+      - fill: {selector: '.graphiql-plugin input#username', text: 'MyUserName'}
+      - fill: {selector: '.graphiql-plugin input#password', text: 'notarealpass'}
+      - blur: true
+    clip: ['.graphiql-plugin h1', '.graphiql-plugin form']
+    pad: 24
+    store: GRY
+    tags: [misc]
+
+  # ok: Login form with MyUserName and a dummy masked password typed, not submitted.
+  - id: api-login-form
+    file: content/docs/developer/graphQL/images/api_login_form.png
+    route: ../graphql
+    region: panel-part
+    steps:
+      - waitFor: '.graphiql-sidebar [aria-label="Show Login"]'
+      - click: '[aria-label="Show Login"]'
+      - fill: {selector: '.graphiql-plugin input#username', text: 'MyUserName'}
+      - fill: {selector: '.graphiql-plugin input#password', text: 'notarealpass'}
+      - blur: true
+    clip: ['.graphiql-plugin h1', '.graphiql-plugin form']
+    pad: 24
+    store: GRY
+    tags: [misc]
+
+  # ok: Explorer button in GraphiQL dark theme.
+  - id: api-explorer-button-dark
+    file: content/docs/developer/graphQL/images/api_explorer_button_dark.png
+    route: ../graphql
+    region: control
+    steps: *dark
+    clip: '.graphiql-sidebar [aria-label="Show GraphiQL Explorer"]'
+    pad: 8
+    store: GRY
+    tags: [misc]
+
+  # ok: Explorer sidebar button, small crop.
+  - id: api-explorer-button
+    file: content/docs/developer/graphQL/images/api_explorer_button.png
+    route: ../graphql
+    region: control
+    steps:
+      - waitFor: '.graphiql-sidebar [aria-label="Show GraphiQL Explorer"]'
+    clip: '.graphiql-sidebar [aria-label="Show GraphiQL Explorer"]'
+    pad: 8
+    store: GRY
+    tags: [misc]
+
+  # ok: Lower nav group with arrow at Help. Nav now has Catalogue, Manage, Settings, Help (no Sync).
+  # Arrow crosses the Manage/Settings labels slightly.
+  - id: help-nav--2
+    file: content/docs/help/help/images/help_nav.png
+    route: help
+    region: nav-part
+    steps:
+      - waitFor: '[data-testid="nav-help"]'
+      - blur: true
+    clip: ['[data-testid="nav-catalogue"]', '[data-testid="nav-help"]']
+    pad: {top: 16, right: 16, bottom: 8, left: 16}
+    annotate:
+      - type: arrow
+        to: '[data-testid="nav-help"] span:has(> svg), [data-testid="nav-help"] svg'
+        from: above-right
+        length: 110
+    store: GRY
+    tags: [misc]
+
+  # partial: Full window Help page. No Help documents section (the stack has none: seed a help document
+  # to show it). Version now shows Interface and Server rows; footer shows the central-server
+  # records-queued state.
+  - id: help-page
+    file: content/docs/help/help/images/help_page.png
+    route: help
+    region: full
+    steps:
+      - waitFor: 'div[class^="_stack_"] > section[class^="_section_"]'
+      - blur: true
+    store: GRY
+    tags: [misc]
+
+  # ok: User guide section with the link boxed. Link text is still View online version (requires
+  # internet connection), now a plain underlined link.
+  - id: user-guide-button
+    file: content/docs/help/help/images/user_guide_button.png
+    route: help
+    region: control
+    steps:
+      - waitFor: 'div[class^="_stack_"] > section[class^="_section_"]:first-child > a'
+    clip: 'div[class^="_stack_"] > section[class^="_section_"]:first-child'
+    pad: 16
+    annotate:
+      - type: box
+        around: 'div[class^="_stack_"] > section[class^="_section_"]:first-child > a'
+        radius: 6
+    store: GRY
+    tags: [misc]
+
+  # manual: The online documentation website, not the client.
+  - id: msupply-documentation
+    file: content/docs/help/help/images/msupply_documentation.png
+    capture: manual
+    route: TODO
+    region: full
+    store: GRY
+    tags: [misc]
+
+  # ok: Reason select open showing Feedback and Support. Field labels are above the fields now.
+  - id: contact-form-reason
+    file: content/docs/help/help/images/contact_form_reason.png
+    route: help
+    region: content-part
+    steps:
+      - waitFor: 'div[class^="_stack_"] > section[class^="_section_"]:last-child button[class^="_trigger_"]'
+      - click: 'div[class^="_stack_"] > section[class^="_section_"]:last-child button[class^="_trigger_"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+    clip: ['div[class^="_stack_"] > section[class^="_section_"]:last-child div[class^="_field_"]:has(button[class^="_trigger_"])', '[role="listbox"]']
+    pad: 16
+    store: GRY
+    tags: [misc]
+
+  # ok: Email and Message fields empty, Send disabled.
+  - id: contact-form-body
+    file: content/docs/help/help/images/contact_form_body.png
+    route: help
+    region: content-part
+    steps:
+      - waitFor: 'div[class^="_stack_"] > section[class^="_section_"]:last-child textarea'
+      - blur: true
+    clip: ['div[class^="_stack_"] > section[class^="_section_"]:last-child div[class^="_field_"]:has(input)', 'div[class^="_stack_"] > section[class^="_section_"]:last-child div[class^="_field_"]:has(textarea)', 'div[class^="_stack_"] > section[class^="_section_"]:last-child > div:last-child button']
+    pad: 16
+    store: GRY
+    tags: [misc]
+
+  # ok: Example email and message filled, Send enabled and ringed; never sent.
+  - id: contact-form-send
+    file: content/docs/help/help/images/contact_form_send.png
+    route: help
+    region: content-part
+    steps:
+      - waitFor: 'div[class^="_stack_"] > section[class^="_section_"]:last-child textarea'
+      - fill: {selector: 'div[class^="_stack_"] > section[class^="_section_"]:last-child input', text: 'username@provider.com'}
+      - fill: {selector: 'div[class^="_stack_"] > section[class^="_section_"]:last-child textarea', text: 'It would be great if we can do...'}
+      - blur: true
+    clip: ['div[class^="_stack_"] > section[class^="_section_"]:last-child div[class^="_field_"]:has(input)', 'div[class^="_stack_"] > section[class^="_section_"]:last-child div[class^="_field_"]:has(textarea)', 'div[class^="_stack_"] > section[class^="_section_"]:last-child > div:last-child button']
+    pad: 16
+    annotate:
+      - type: ring
+        around: 'div[class^="_stack_"] > section[class^="_section_"]:last-child > div:last-child button'
+        pad: 6
+    store: GRY
+    tags: [misc]
+
+  # manual: Initialisation is an app phase for an uninitialised server, not a route; this stack is
+  # initialised.
+  - id: initialisation
+    file: content/docs/introduction/introduction/images/initialisation.png
+    capture: manual
+    route: initialise
+    region: full
+    store: GRY
+    tags: [misc]
+
+  # failed: Sync modal error V6 central server not configured; the central server does not sync. Needs a
+  # remote site whose last sync failed with that error. The Sync page no longer exists; the error shows
+  # in the sync modal.
+  - id: v6-not-configured
+    file: content/docs/introduction/requirements/images-en/v6_not_configured.png
+    capture: manual
+    route: sync
+    region: content-part
+    store: GRY
+    tags: [misc]
+
+  # manual: Sync API incompatible error on the initialisation form; needs an uninitialised server and an
+  # incompatible central server.
+  - id: version-mismatch
+    file: content/docs/introduction/requirements/images-en/version_mismatch.png
+    capture: manual
+    route: initialise
+    region: content-part
+    store: GRY
+    tags: [misc]
+
+  # manual: Road map presentation slide, not a client screen.
+  - id: roadmap
+    file: content/docs/introduction/roadmap/images-en/roadmap.png
+    capture: manual
+    route: TODO
+    region: full
+    store: GRY
+    tags: [misc]
+
+  # manual: Separate Connection Tester desktop app window.
+  - id: connection-tester
+    file: content/docs/introduction/troubleshooting/images/connection_tester.png
+    capture: manual
+    route: TODO
+    region: full
+    store: GRY
+    tags: [misc]
+
+  # manual: Windows Event Viewer.
+  - id: event-viewer
+    file: content/docs/introduction/troubleshooting/images/event_viewer.png
+    capture: manual
+    route: TODO
+    region: full
+    store: GRY
+    tags: [misc]
+
+  # manual: Windows service Log On dialog.
+  - id: service-login
+    file: content/docs/introduction/troubleshooting/images/service_login.png
+    capture: manual
+    route: TODO
+    region: full
+    store: GRY
+    tags: [misc]
+
+  # failed: Population forecasting is now built in (line editor Forecast method Population) but off on
+  # this stack. Needs the population forecasting preference, population served, a BCG vaccine course
+  # with demographic and rates, and an internal order line on POPULATION; then clip
+  # [data-testid=line-forecast].
+  - id: io-pop-forecast
+    file: content/docs/plugins/general plugins/images/io_pop_forecast.png
+    capture: manual
+    route: replenishment/internal-order
+    region: modal-part
+    clip: '[data-testid="line-forecast"]'
+    store: GRY
+    tags: [misc]
+
+  # manual: Grafana dashboard table, external tool.
+  - id: forecast-demand-grafana
+    file: content/docs/plugins/general plugins/images/forecast_demand_grafana.png
+    capture: manual
+    route: TODO
+    region: full
+    store: GRY
+    tags: [misc]
