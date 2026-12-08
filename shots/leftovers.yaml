@@ -513,6 +513,20 @@ shots:
       - waitFor: '[data-testid="table-row"]'
       - blur: true
 
+  # ok: Export CSV split button on the outbound shipment list (ported from customer-returns-export;
+  # the older distribution.yaml recipe targets the demo server).
+  - id: outbound-shipments-export
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/export.png
+    tags: [distribution]
+    route: distribution/outbound-shipment
+    store: GRY
+    region: control
+    clip: ['[data-testid="export-csv-main"]', '[data-testid="export-csv-dropdown"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+
   # ok: House icon from the Slytherin Health Centre option in the New return customer picker. Now a
   # house in the primary (orange) colour, external customers get a truck; docs could mention the truck.
   - id: is-msupplystoreicon
