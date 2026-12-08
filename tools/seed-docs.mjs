@@ -19,7 +19,9 @@
  * DOCS-PAT-01..04, prescriptions (docs-rx-*) and inbound shipments (docs-in-*).
  * Programs (last section): patients DOCS-PAT-05..08 with enrolments, encounters
  * and contact traces at ENC; vaccine courses and the vaccination card patients
- * DOCS-PAT-09..10 at EVAX.
+ * DOCS-PAT-09..10 at EVAX. Then central data: the GAPS and supply level store
+ * properties with values on GRY and EVAX, demographic growth rates and
+ * indicators, and two activities (campaigns).
  */
 
 const BASE = process.env.OMS_URL;
@@ -1952,9 +1954,9 @@ const SUPPLIER_RETURNS = [
   const demographics = (await gql(`query($s: String!) { demographicIndicators(storeId: $s) { ... on DemographicIndicatorConnector { nodes { id name baseYear basePopulation } } } }`, { s: EVAX })).demographicIndicators.nodes;
   const general = demographics.find((d) => d.id === 'generalRow');
   if (general && !general.basePopulation) {
-    const r = await gql(`mutation($i: UpdateDemographicIndicatorInput!) { centralServer { demographic { updateDemographicIndicator(input: $i) { __typename } } } }`, { i: { id: 'generalRow', basePopulation: 250000 } });
+    const r = await gql(`mutation($i: UpdateDemographicIndicatorInput!) { centralServer { demographic { updateDemographicIndicator(input: $i) { __typename } } } }`, { i: { id: 'generalRow', basePopulation: 500000 } });
     ok(r.centralServer.demographic.updateDemographicIndicator, 'DemographicIndicatorNode', 'General Population base population');
-    console.log('made  demographic General Population: base population 250,000');
+    console.log('made  demographic General Population: base population 500,000');
   }
   for (const d of [
     { id: 'docs-demo-newborns', name: 'Newborns', populationPercentage: 3.6 },
@@ -1962,7 +1964,7 @@ const SUPPLIER_RETURNS = [
   ]) {
     if (demographics.some((x) => x.id === d.id)) { console.log(`skip  demographic ${d.name} exists`); continue; }
     const r = await gql(`mutation($i: InsertDemographicIndicatorInput!) { centralServer { demographic { insertDemographicIndicator(input: $i) { __typename } } } }`,
-      { i: { ...d, baseYear: general?.baseYear ?? new Date().getFullYear(), basePopulation: Math.round(250000 * d.populationPercentage / 100) } });
+      { i: { ...d, baseYear: general?.baseYear ?? new Date().getFullYear(), basePopulation: 500000 } });
     ok(r.centralServer.demographic.insertDemographicIndicator, 'DemographicIndicatorNode', `demographic ${d.name}`);
     console.log(`made  demographic ${d.name} (${d.populationPercentage}%)`);
   }
@@ -2076,3 +2078,137 @@ const SUPPLIER_RETURNS = [
   }
 }
 
+
+// ---------------------------------------------------------------------------
+// Store properties, demographics and activities (Settings > Configuration,
+// the store editor's Properties tab, Manage > Indicators and demographics,
+// Manage > Activities). All central data, written through the same mutations
+// the client uses, with the client's fixed ids, so every call is an upsert.
+{
+  // --- Store properties ------------------------------------------------------
+  // The GAPS property set and the supply level property, exactly as
+  // Settings > Configuration's Initialise and supply level editor send them
+  // (frontend/src/sections/settings/configuration/propertySets.ts: ids, keys,
+  // value types, allowed values and remote_editable verbatim, English names).
+  // GAPS includes the population based forecasting set, so both rows of
+  // Configuration read Re-initialise afterwards.
+  const levels = (values) => ({ allowedValues: values.join(','), valueType: 'STRING' });
+  const avail = ['> 16 hours', '8-16 hours', '< 8 hours', 'No availability', 'Unknown'];
+  const fuel = ['No availability', 'Available', 'Irregular', 'Unknown'];
+  const coverage = ['High', 'Medium', 'Low', 'Unknown'];
+  const NAME_PROPERTIES = [
+    { id: '0ed01a18-c9ac-4b51-bb56-d5fea4f15feb', key: 'latitude', name: 'Latitude', valueType: 'FLOAT', remoteEditable: false },
+    { id: '9d595b3e-2eca-4b1a-983e-77aa34b14e62', key: 'longitude', name: 'Longitude', valueType: 'FLOAT', remoteEditable: false },
+    { id: '0e6fa1d3-4762-4b19-a832-1fe8a391e75b', key: 'facility_type', name: 'Facility Type', remoteEditable: false,
+      ...levels(['National Vaccine Store', 'Regional Vaccine Store', 'Referral Hospital', 'Municipal Warehouse', 'Maternal Clinic']) },
+    { id: '098d1c23-1257-451a-a449-500ab3907337', key: 'ownership_type', name: 'Ownership Type', remoteEditable: false,
+      ...levels(['Government', 'NGO', 'Private', 'Faith-based']) },
+    { id: 'c5e363fc-40c9-4m1c-b29a-76d74534b077', key: 'packaging_level', name: 'Packaging Level', remoteEditable: true,
+      ...levels(['Primary (1)', 'Secondary (2)', 'Tertiary (3)']) },
+    { id: '7716cecc-7d62-4f1b-93fa-a55a275079b4', key: 'population_served', name: 'Population Served', valueType: 'FLOAT', remoteEditable: true },
+    { id: '4396d231-ffc2-485b-9a86-5ccafed0b6d6', key: 'buffer_stock', name: 'Stock Safety Buffer (months)', valueType: 'FLOAT', remoteEditable: false },
+    { id: 'd4d252eb-40c6-491c-bd2a-65c74534b966', key: 'supply_interval', name: 'Supply Interval (Months between deliveries)', valueType: 'INTEGER', remoteEditable: false },
+    { id: 'd700e86a-28c9-40a9-830c-f8a9793c63a0', key: 'electricity_availability', name: 'Electricity Availability', remoteEditable: true, ...levels(avail) },
+    { id: 'cbb104cd-c5f7-4c7a-af5e-ef4ad1b428e0', key: 'solar_availability', name: 'Solar Availability', remoteEditable: true, ...levels(avail) },
+    { id: '633f4741-91ad-46a6-b302-8d1979eb3be4', key: 'gas_availability', name: 'Gas Availability', remoteEditable: true, ...levels(fuel) },
+    { id: 'a4338ad6-b6eb-46f0-bd8a-217f2820978d', key: 'kerosene_availability', name: 'Kerosene Availability', remoteEditable: true, ...levels(fuel) },
+    { id: '86cb041d-96d3-40f1-874e-4189f4796790', key: 'penta_3', name: 'Penta-3 Coverage', remoteEditable: true, ...levels(coverage) },
+    { id: '9cc3ac59-061e-4e3f-af13-d2b6d9a52dea', key: 'zero_dose', name: 'Zero Dose Coverage', remoteEditable: true, ...levels(coverage) },
+    // Settings > Configuration > Supply levels (buildSupplyLevelInput).
+    { id: '3285c231-ffc2-485b-9a86-5ccafed9a5c5', key: 'supply_level', name: 'Supply Level', remoteEditable: false,
+      ...levels(['Regional Warehouse', 'Station 2', 'Health Facility']) },
+  ].map((p) => ({ allowedValues: null, propertyId: p.key, ...p }));
+  const haveProps = (await gql(`{ nameProperties { ... on NamePropertyConnector { nodes { id remoteEditable property { key allowedValues } } } } }`)).nameProperties.nodes;
+  const sameProp = (p) => haveProps.some((h) => h.id === p.id && h.remoteEditable === p.remoteEditable && (h.property.allowedValues ?? null) === p.allowedValues);
+  if (NAME_PROPERTIES.every(sameProp)) console.log(`skip  store properties: GAPS set and supply levels configured`);
+  else {
+    const r = await gql(`mutation($i: [ConfigureNamePropertyInput!]!) { centralServer { general { configureNameProperties(input: $i) { __typename } } } }`, { i: NAME_PROPERTIES });
+    ok(r.centralServer.general.configureNameProperties, 'Success', 'configure name properties');
+    console.log(`made  store properties: GAPS set and supply levels (${NAME_PROPERTIES.length} properties)`);
+  }
+
+  // Values on stores. GRY is a Station 2 government warehouse; EVAX is a
+  // Health Facility serving 30,000 (store_population_served.png); both in use,
+  // so the supply level editor shows them as "(in use)" and Regional Warehouse
+  // as free. Merged into what a store already has, not replaced.
+  const STORE_VALUES = {
+    GRY: { supply_level: 'Station 2', facility_type: 'Municipal Warehouse', ownership_type: 'Government', population_served: 250000, buffer_stock: 3, supply_interval: 3,
+      packaging_level: 'Secondary (2)', electricity_availability: '> 16 hours', solar_availability: '< 8 hours', gas_availability: 'Available', kerosene_availability: 'No availability', penta_3: 'High', zero_dose: 'Low' },
+    EVAX: { supply_level: 'Health Facility', facility_type: 'Maternal Clinic', ownership_type: 'Government', population_served: 30000, buffer_stock: 2, supply_interval: 1, electricity_availability: '8-16 hours' },
+  };
+  for (const [code, values] of Object.entries(STORE_VALUES)) {
+    const name = (await gql(`query($s: String!, $c: String!) { names(storeId: $s, filter: { code: { equalTo: $c }, isStore: true }) { ... on NameConnector { nodes { id properties } } } }`, { s: storeId, c: code })).names.nodes[0];
+    if (!name) throw new Error(`no store name ${code}`);
+    const have = JSON.parse(name.properties || '{}');
+    if (Object.entries(values).every(([k, v]) => have[k] === v)) { console.log(`skip  store property values on ${code}`); continue; }
+    const r = await gql(`mutation($s: String!, $id: String!, $p: String!) { updateNameProperties(storeId: $s, input: { id: $id, properties: $p }) { __typename ... on UpdateNamePropertiesError { error { description } } } }`,
+      { s: storeId, id: name.id, p: JSON.stringify({ ...have, ...values }) });
+    ok(r.updateNameProperties, 'NameNode', `store property values on ${code}`);
+    console.log(`made  store property values on ${code} (${Object.keys(values).join(', ')})`);
+  }
+
+  // --- Demographics ----------------------------------------------------------
+  // General population 500,000, two more indicators (Pregnant women, Children
+  // under 5; add_indicator.png types 65+ into a new row, so no 65+ here) and
+  // five growth rates for the base year the screen reads (2024). Every row is
+  // written as the client's Save writes it: base population = the baseline,
+  // projections compounded year on year to whole persons (demographics/draft.ts).
+  const BASE_YEAR = 2024;
+  const BASELINE = 500000;
+  const RATES = { year1: 1.4, year2: 1.4, year3: 1.3, year4: 1.3, year5: 1.2 };
+  const projections = (pct) => {
+    let prev = Math.round((BASELINE * pct) / 100);
+    const out = {};
+    for (const n of [1, 2, 3, 4, 5]) out[`year${n}Projection`] = prev = Math.round(prev * (1 + RATES[`year${n}`] / 100));
+    return out;
+  };
+  const projection = (await gql(`query($y: Int!) { demographicProjectionByBaseYear(baseYear: $y) { __typename ... on DemographicProjectionNode { id year1 year2 year3 year4 year5 } } }`, { y: BASE_YEAR })).demographicProjectionByBaseYear;
+  if (projection.__typename === 'DemographicProjectionNode') {
+    if (Object.entries(RATES).every(([k, v]) => projection[k] === v)) console.log('skip  demographic growth rates set');
+    else {
+      const r = await gql(`mutation($i: UpdateDemographicProjectionInput!) { centralServer { demographic { updateDemographicProjection(input: $i) { __typename } } } }`, { i: { id: projection.id, baseYear: BASE_YEAR, ...RATES } });
+      ok(r.centralServer.demographic.updateDemographicProjection, 'DemographicProjectionNode', 'demographic growth rates');
+      console.log(`made  demographic growth rates ${Object.values(RATES).join(', ')} %`);
+    }
+  } else {
+    const r = await gql(`mutation($i: InsertDemographicProjectionInput!) { centralServer { demographic { insertDemographicProjection(input: $i) { __typename } } } }`, { i: { id: 'docs-demo-projection', baseYear: BASE_YEAR, ...RATES } });
+    ok(r.centralServer.demographic.insertDemographicProjection, 'DemographicProjectionNode', 'demographic growth rates');
+    console.log(`made  demographic growth rates ${Object.values(RATES).join(', ')} %`);
+  }
+  const indicators = async () => (await gql(`query($s: String!) { demographicIndicators(storeId: $s, page: { first: 1000 }) { ... on DemographicIndicatorConnector { nodes { id name populationPercentage basePopulation year1Projection year5Projection } } } }`, { s: storeId })).demographicIndicators.nodes;
+  for (const d of [
+    { id: 'docs-demo-pregnant', name: 'Pregnant women', populationPercentage: 4 },
+    { id: 'docs-demo-under-5', name: 'Children under 5', populationPercentage: 14.5 },
+  ]) {
+    if ((await indicators()).some((x) => x.id === d.id)) { console.log(`skip  demographic ${d.name} exists`); continue; }
+    const r = await gql(`mutation($i: InsertDemographicIndicatorInput!) { centralServer { demographic { insertDemographicIndicator(input: $i) { __typename } } } }`,
+      { i: { ...d, baseYear: BASE_YEAR, basePopulation: BASELINE, ...projections(d.populationPercentage) } });
+    ok(r.centralServer.demographic.insertDemographicIndicator, 'DemographicIndicatorNode', `demographic ${d.name}`);
+    console.log(`made  demographic ${d.name} (${d.populationPercentage}%)`);
+  }
+  for (const row of await indicators()) {
+    const pct = row.id === 'generalRow' ? 100 : row.populationPercentage;
+    const figures = { basePopulation: BASELINE, ...projections(pct) };
+    if (row.basePopulation === BASELINE && row.year1Projection === figures.year1Projection && row.year5Projection === figures.year5Projection) {
+      console.log(`skip  demographic ${row.name}: population and projections set`);
+      continue;
+    }
+    const r = await gql(`mutation($i: UpdateDemographicIndicatorInput!) { centralServer { demographic { updateDemographicIndicator(input: $i) { __typename } } } }`,
+      { i: { id: row.id, ...figures } });
+    ok(r.centralServer.demographic.updateDemographicIndicator, 'DemographicIndicatorNode', `demographic ${row.name} projections`);
+    console.log(`made  demographic ${row.name}: base population ${BASELINE}, projections to ${figures.year5Projection}`);
+  }
+
+  // --- Activities (campaigns) ------------------------------------------------
+  // The list otherwise holds only the e2e allocation fixtures.
+  const campaigns = (await gql(`query($s: String!) { campaigns(storeId: $s, page: { first: 1000 }) { ... on CampaignConnector { nodes { id } } } }`, { s: storeId })).campaigns.nodes;
+  for (const c of [
+    { id: 'docs-campaign-flu', name: 'Flu vaccine', code: 'FLU-2026', kind: 'CAMPAIGN' },
+    { id: 'docs-campaign-summer', name: 'Summer vaccinations', code: 'SUMVAX-2026', kind: 'CAMPAIGN' },
+  ]) {
+    if (campaigns.some((x) => x.id === c.id)) { console.log(`skip  activity ${c.name} exists`); continue; }
+    const r = await gql(`mutation($i: UpsertCampaignInput!) { centralServer { campaign { upsertCampaign(input: $i) { __typename ... on UpsertCampaignError { error { description } } } } } }`, { i: c });
+    ok(r.centralServer.campaign.upsertCampaign, 'CampaignNode', `activity ${c.name}`);
+    console.log(`made  activity ${c.name} (${c.code})`);
+  }
+}
