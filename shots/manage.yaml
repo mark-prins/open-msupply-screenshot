@@ -442,7 +442,7 @@ shots:
       - waitFor: '[data-testid="global-preference-customTranslationsV2"]'
       - click: '[data-testid="global-preference-customTranslationsV2"]'
       - waitFor: 'dialog[open] [data-testid="custom-translations-add"]'
-      - fill: {selector: '[data-testid="custom-translations-add"]', text: 'log in'}
+      - fill: {selector: '[data-testid="custom-translations-add"]', text: 'login'}
       - waitFor: '[role="option"][data-key="button.login"]'
 
   # ok: button.login added and 'Log me in!' typed (never saved). Table now has a Delete column header.
