@@ -1,0 +1,12 @@
+Manage screenshots (activities, central data, custom fields, demographics, stores, global
+preferences, sites) for the new (Solid) web client.
+
+These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+reference data plus tools/overlay.json, then tools/seed-docs.mjs, tools/approvals.sql and
+tools/programs.sql), a central server. Store GRY unless a shot says otherwise.
+
+Written by authoring agents (tools/author/BRIEF.md + batches/manage.md) and reviewed against
+the old images, 2026-12-08. The comment above each shot is its review status and note.
+Shots marked capture: manual need something the stack or the web client can't give (mSupply
+desktop, Windows, Grafana, hardware, printed labels, an uninitialised or remote server); the
+note says what.

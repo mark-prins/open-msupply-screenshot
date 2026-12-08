@@ -1,0 +1,622 @@
+# Settings and sync screenshots (configuration, devices, display, support, synchronisation
+# settings, the footer sync status and sync window) for the new (Solid) web client.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+# reference data plus tools/overlay.json, then tools/seed-docs.mjs, tools/approvals.sql and
+# tools/programs.sql), a central server. Store GRY unless a shot says otherwise.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/settings.md) and reviewed against
+# the old images, 2026-12-08. The comment above each shot is its review status and note.
+# Shots marked capture: manual need something the stack or the web client can't give (mSupply
+# desktop, Windows, Grafana, hardware, printed labels, an uninitialised or remote server); the
+# note says what.
+
+shots:
+  # ok: Lower nav group (Catalogue, Manage, Settings, Help) with a box on Settings instead of the old
+  # arrow (an arrow does not fit inside the narrow drawer crop). There is no Sync nav item any more:
+  # sync lives in the app footer, so the docs' Sync row is gone.
+  - id: admin-nav
+    file: content/docs/settings/images/admin_nav.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: nav-part
+    clip: '[data-testid="drawer"] ul[class*="_lower_"]'
+    pad: {top: 8, right: 0, bottom: 8, left: 8}
+    steps:
+      - waitFor: '[data-testid="accordion-trigger-display-settings"]'
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="nav-settings"]'
+        radius: 8
+
+  # ok: Central-server section list: six sections now, including Health Supply Hub after Configuration.
+  # Docs text listing the sections may need Health Supply Hub added.
+  - id: settings-collapsed-central
+    file: content/docs/settings/configuration/images/settings_collapsed_central.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', 'div[class^="_root_"]:has(> div > h2 > [data-testid="accordion-trigger-display-settings"])']
+    pad: {top: 0, right: 0, bottom: 16, left: 0}
+    hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    steps:
+      - waitFor: '[data-testid="accordion-trigger-configuration"]'
+      - waitFor: '[data-testid="app-version"]'
+      - blur: true
+
+  # manual: The docs stack now seeds the GAPS properties, so Configuration reads Re-initialise and the
+  # unconfigured state cannot be shown on it. work/settings/out/en/gaps-unconfigured.png was recaptured
+  # with this recipe (without capture: manual) from the e2e stack on :3142, which runs the same develop
+  # front end and has no name properties: Initialise on both rows, three rows where the old image showed
+  # only GAPS.
+  - id: gaps-unconfigured
+    file: content/docs/settings/configuration/images/gaps_unconfigured.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    capture: manual
+    clip: 'div[class^="_item_"]:has(> h2 > [data-testid="accordion-trigger-configuration"])'
+    pad: {top: 0, right: 8, bottom: 0, left: 8}
+    steps:
+      - click: '[data-testid="accordion-trigger-configuration"]'
+      - waitFor: '[data-testid="initialise-gaps"]:not([disabled])'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Configuration section after the seed configures the GAPS set: GAPS and population based
+  # forecasting both read Re-initialise and stay ENABLED, so docs text 'the Initialise button will
+  # become disabled' is wrong.
+  - id: gaps-configured
+    file: content/docs/settings/configuration/images/gaps_configured.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    clip: 'div[class^="_item_"]:has(> h2 > [data-testid="accordion-trigger-configuration"])'
+    pad: {top: 0, right: 8, bottom: 0, left: 8}
+    steps:
+      - click: '[data-testid="accordion-trigger-configuration"]'
+      - waitFor: '[data-testid="initialise-gaps"]:not([disabled])'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Configuration section with an arrow to the supply levels Edit button. GAPS and forecasting now
+  # read Re-initialise (the seed configures them) where the old image showed Initialise; the image is
+  # about the Edit button, so that does not matter.
+  - id: supply-level
+    file: content/docs/settings/configuration/images/supply_level.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    clip: 'div[class^="_item_"]:has(> h2 > [data-testid="accordion-trigger-configuration"])'
+    pad: {top: 0, right: 8, bottom: 0, left: 8}
+    steps:
+      - click: '[data-testid="accordion-trigger-configuration"]'
+      - waitFor: '[data-testid="initialise-gaps"]:not([disabled])'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="configure-supply-levels"]'
+        from: right
+        length: 100
+
+  # ok: Configure supply levels with the seeded values: Regional Warehouse, Station 2 (in use at GRY)
+  # and Health Facility (in use at EVAX); in-use rows show '(in use)' with the delete disabled. Footer
+  # is now Cancel / Save.
+  - id: supply-level-configuration
+    file: content/docs/settings/configuration/images/supply_level_configuration.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: modal
+    steps:
+      - click: '[data-testid="accordion-trigger-configuration"]'
+      - waitFor: '[data-testid="initialise-gaps"]:not([disabled])'
+      - networkIdle: true
+      - click: '[data-testid="configure-supply-levels"]'
+      - waitFor: '[data-testid="supply-levels-modal"][open]'
+      - blur: true
+
+  # ok: GRY store editor (store picker > Edit this store), Supply Level select open on the three seeded
+  # levels with Station 2 selected; clipped to the field and its options, because the editor now lists
+  # the whole GAPS set alphabetically with Supply Level last (old image: a store with only Supply
+  # level). Docs text 'click the edit button in the app footer' is wrong: Edit moved into the store
+  # picker.
+  - id: supply-level-store-properties
+    file: content/docs/settings/configuration/images/supply_level_store_properties.png
+    tags: [manage]
+    route: ''
+    store: GRY
+    region: modal-part
+    clip: ['dialog[open] [data-testid="store-property-supply_level"]', '[role="listbox"]']
+    pad: {top: 36, right: 16, bottom: 16, left: 16}
+    steps:
+      - waitFor: '[data-testid="dashboard-widget-replenishment"]'
+      - click: '[data-testid="store-selector-trigger"]'
+      - click: '[data-testid="store-edit-current"]'
+      - waitFor: '[data-testid="store-editor"][open]'
+      - waitFor: '[data-testid="store-property-supply_level"]'
+      - networkIdle: true
+      - click: '[data-testid="store-property-supply_level"]'
+      - waitFor: '[role="listbox"] [role="option"]'
+      - wait: 300
+
+  # ok: Settings page, all sections collapsed. Central server, so it lists six sections (adds
+  # Configuration and Health Supply Hub) where the old remote-site image had four; heading is now
+  # Settings, not Admin, and the header shows the server QR, URL and version.
+  - id: admin-collapsed
+    file: content/docs/settings/devices/images/admin_collapsed.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', 'div[class^="_root_"]:has(> div > h2 > [data-testid="accordion-trigger-display-settings"])']
+    pad: {top: 0, right: 0, bottom: 16, left: 0}
+    hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    steps:
+      - waitFor: '[data-testid="accordion-trigger-devices"]'
+      - waitFor: '[data-testid="app-version"]'
+      - blur: true
+
+  # ok: Devices section header plus the Zebra label printing group, IP address typed (not saved).
+  # Port/height/width defaults show; Test now has a lightning icon and is secondary.
+  - id: devices-label-printing
+    file: content/docs/settings/devices/images/devices_label_printing.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    clip: ['[data-testid="accordion-trigger-devices"]', 'section:has([data-testid="printer-address"])']
+    pad: {top: 8, right: 8, bottom: 8, left: 8}
+    steps:
+      - click: '[data-testid="accordion-trigger-devices"]'
+      - waitFor: '[data-testid="printer-address"]'
+      # Typed only, never saved.
+      - fill: {selector: '[data-testid="printer-address"]', text: '192.168.1.227'}
+      - blur: true
+
+  # partial: The scanner UI was redesigned: one row per input (Manual input, Built-in, USB, Keyboard,
+  # Camera) with state chips and Pair a scanner / Test scanner, no 'Scanner Type' switch and no Detect
+  # button. Crop is the Barcode scanner group only. Docs text for this whole section needs rewriting.
+  # Camera 'Mode' select shows because the stack is a dev build.
+  - id: devices-scanner-not-connected
+    file: content/docs/settings/devices/images/devices_scanner_not_connected.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    clip: 'section:has([data-testid="scanner-list"])'
+    pad: 8
+    steps:
+      - click: '[data-testid="accordion-trigger-devices"]'
+      - waitFor: '[data-testid="scanner-list"] li'
+      - scrollTo: '[data-testid="test-scanner"]'
+      - blur: true
+
+  # manual: The pairing barcode (pair-by-scanning) only exists in the desktop (Electron) app's USB
+  # scanner row; a browser shows 'Pair a scanner' (WebHID chooser) instead. Needs a capture from Open
+  # mSupply desktop: Settings > Devices > USB scanner > Pair by scanning.
+  - id: devices-scanner-barcode
+    file: content/docs/settings/devices/images/devices_scanner_barcode.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    capture: manual
+
+  # manual: Toast after a successful pairing needs real scanner hardware (desktop app or WebHID
+  # chooser). Capture by hand on a machine with a scanner; the new client may name the scanner in the
+  # row rather than toast.
+  - id: devices-scanner-found
+    file: content/docs/settings/devices/images/devices_scanner_found.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: toast
+    capture: manual
+
+  # manual: Needs a paired, connected USB scanner (hardware). Capture by hand: Settings > Devices >
+  # Barcode scanner with the USB scanner row showing Connected.
+  - id: devices-scanner-connected
+    file: content/docs/settings/devices/images/devices_scanner_connected.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    capture: manual
+
+  # ok: Same recipe as admin-collapsed (other docs page). Six sections on this central server; heading
+  # Settings not Admin.
+  - id: admin-collapsed--2
+    file: content/docs/settings/display/images/admin_collapsed.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', 'div[class^="_root_"]:has(> div > h2 > [data-testid="accordion-trigger-display-settings"])']
+    pad: {top: 0, right: 0, bottom: 16, left: 0}
+    hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    steps:
+      - waitFor: '[data-testid="accordion-trigger-devices"]'
+      - waitFor: '[data-testid="app-version"]'
+      - blur: true
+
+  # ok: Display settings expanded: Language is now a globe-and-name picker, Custom theme / Custom logo
+  # toggles sit left of their labels, and there is a new Dark mode toggle the docs do not mention.
+  - id: display-settings
+    file: content/docs/settings/display/images/display_settings.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    clip: 'div[class^="_item_"]:has(> h2 > [data-testid="accordion-trigger-display-settings"])'
+    pad: {top: 0, right: 8, bottom: 0, left: 8}
+    steps:
+      - click: '[data-testid="accordion-trigger-display-settings"]'
+      - waitFor: '[data-testid="custom-logo-toggle"]'
+      - blur: true
+
+  # ok: Language menu open over the Display settings section. Menu has a 'Select language' heading, RTL
+  # badges and more languages (Dari, Lao...), and scrolls; the crop includes the collapsed sections
+  # below because the menu overlaps them.
+  - id: change-language
+    file: content/docs/settings/display/images/change_language.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    clip: ['div[class^="_item_"]:has(> h2 > [data-testid="accordion-trigger-display-settings"])', '[role="listbox"], [role="menu"], [popover]:popover-open']
+    pad: 8
+    steps:
+      - click: '[data-testid="accordion-trigger-display-settings"]'
+      - waitFor: '[data-testid="custom-logo-toggle"]'
+      - click: '[data-testid="settings-language"]'
+      - waitFor: '[data-testid="settings-language-option-fr"]'
+
+  # failed: Needs a saved custom logo (displaySettings customLogo), which this batch must not save. Seed
+  # needs: updateDisplaySettings with a sample SVG logo, ideally on a separate stack or restored
+  # afterwards, as it changes the drawer logo in every other shot. Recipe would then be route login,
+  # logsOut: true, region full.
+  - id: custom-logo-login
+    file: content/docs/settings/display/images/custom_logo_login.png
+    tags: [login]
+    route: login
+    store: GRY
+    region: full
+    capture: manual
+
+  # failed: Needs a saved custom logo, as for custom-logo-login. Recipe stub clips
+  # [data-testid="nav-brand"]; once a logo is seeded, drop capture: manual and verify the crop includes
+  # the first nav rows.
+  - id: custom-logo-nav
+    file: content/docs/settings/display/images/custom_logo_nav.png
+    route: settings
+    store: GRY
+    region: nav-part
+    clip: '[data-testid="nav-brand"]'
+    capture: manual
+
+  # ok: Custom logo toggled on (local only) with a sample SVG typed into the editor; never saved. The
+  # old image also showed a WFP-branded drawer, which needs a saved logo (see custom-logo-nav).
+  - id: edit-logo
+    file: content/docs/settings/display/images/edit_logo.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    clip: 'div[class^="_item_"]:has(> h2 > [data-testid="accordion-trigger-display-settings"])'
+    pad: {top: 0, right: 8, bottom: 0, left: 8}
+    steps:
+      - click: '[data-testid="accordion-trigger-display-settings"]'
+      - waitFor: '[data-testid="custom-logo-toggle"]'
+      # Toggling ON only reveals the editor; nothing is saved until Save.
+      - click: 'label:has([data-testid="custom-logo-toggle"]) span[class^="_track_"]'
+      - waitFor: '[data-testid="custom-logo-editor"]'
+      - fill:
+          selector: '[data-testid="custom-logo-editor"]'
+          text: "<svg viewBox=\"0 0 207 209.9\" xmlns=\"http://www.w3.org/2000/svg\">
+
+            \  <circle cx=\"103.5\" cy=\"104.9\" r=\"96\" fill=\"#3e7bfa\"/>
+
+            \  <path d=\"M60.2 120.3c12.4-22.1 30.8-36.5 55.1-43.2 14.6-4 29.3-3.9 44.1 0.4-8.6 9.7-18.9 17.3-30.8 22.8-21.5 9.9-44.3 13.2-68.4 20z\" fill=\"#fff\"/>
+
+            \  <path d=\"M70.4 150.1c18.2-8.3 37.6-11.6 58.3-9.9 9.1 0.8 17.9 2.7 26.4 5.8-23.3 13.4-51.6 15.1-84.7 4.1z\" fill=\"#fff\"/>
+
+            </svg>"
+      - blur: true
+
+  # partial: Custom theme toggled on (local only); the editor seeds a one-line document {"brand":
+  # "#0b6e99"} instead of the old full MUI palette sample. Docs text 'you will see a sample of the
+  # current theme' no longer matches: the theme format changed.
+  - id: edit-theme
+    file: content/docs/settings/display/images/edit_theme.png
+    tags: [settings]
+    route: settings
+    store: GRY
+    region: content-part
+    clip: 'div[class^="_item_"]:has(> h2 > [data-testid="accordion-trigger-display-settings"])'
+    pad: {top: 0, right: 8, bottom: 0, left: 8}
+    steps:
+      - click: '[data-testid="accordion-trigger-display-settings"]'
+      - waitFor: '[data-testid="custom-theme-toggle"]'
+      # Toggling ON only reveals the editor, pre-filled; nothing is saved until Save.
+      - click: 'label:has([data-testid="custom-theme-toggle"]) span[class^="_track_"]'
+      - waitFor: '[data-testid="custom-theme-editor"]'
+      - blur: true
+
+  # ok: Display, Synchronisation (collapsed) and Support (expanded): Server log View and Download
+  # database. New Installed plugins block below them is included; docs text could mention it.
+  - id: support-server-log
+    file: content/docs/settings/support/images/support_server_log.png
+    tags: [settings]
+    route: settings
+    region: content-part
+    store: GRY
+    clip:
+      - 'div:has(> h2 > [data-testid="accordion-trigger-display-settings"])'
+      - 'div:has(> h2 > [data-testid="accordion-trigger-support"])'
+    steps:
+      - click: '[data-testid="accordion-trigger-support"]'
+      - waitFor: '[data-testid="server-log-view"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Server log modal with the file dropdown open. Now lists the rotated .gz files too, has a Server
+  # log field label and a 'Select...' placeholder; buttons are Save, Copy to clipboard, OK.
+  - id: support-select-log
+    file: content/docs/settings/support/images/support_select_log.png
+    tags: [settings]
+    route: settings
+    region: modal
+    store: GRY
+    steps:
+      - click: '[data-testid="accordion-trigger-support"]'
+      - click: '[data-testid="server-log-view"]'
+      - waitFor: '[data-testid="server-log-modal"][open]'
+      - click: '[data-testid="server-log-file"]'
+      - waitFor: '[role="option"]'
+
+  # failed: The loading spinner is gone before any step can capture it on the local stack (the log loads
+  # at once), so the capture equals support-log-contents. Needs a tool step that delays a network
+  # request (e.g. hold the server-log query) to be reproducible; marked capture: manual.
+  - id: support-log-loading
+    file: content/docs/settings/support/images/support_log_loading.png
+    tags: [settings]
+    capture: manual
+    route: settings
+    region: modal
+    store: GRY
+
+  # ok: remote_server.log loaded. New 'This log is too large to show in full' notice above the text;
+  # lines wrap instead of truncating. Log content changes every run.
+  - id: support-log-contents
+    file: content/docs/settings/support/images/support_log_contents.png
+    tags: [settings]
+    route: settings
+    region: modal
+    store: GRY
+    steps:
+      - click: '[data-testid="accordion-trigger-support"]'
+      - click: '[data-testid="server-log-view"]'
+      - waitFor: '[data-testid="server-log-modal"][open]'
+      - click: '[data-testid="server-log-file"]'
+      - click: '[role="option"]:has-text("remote_server.log"):not(:has-text(".gz"))'
+      - waitFor: '[data-testid="server-log-content"]:not(:empty)'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Download database row with an arrow from the right at the Download button (the old arrow came
+  # from the left; moved so it does not cross the label).
+  - id: download-database
+    file: content/docs/settings/support/images/download_database.png
+    tags: [settings]
+    route: settings
+    region: content-part
+    store: GRY
+    clip: 'div[class^="_row_"]:has(> div > [data-testid="download-database"])'
+    pad: {top: 8, right: 0, bottom: 8, left: 8}
+    steps:
+      - click: '[data-testid="accordion-trigger-support"]'
+      - waitFor: '[data-testid="download-database"]'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="download-database"]'
+        from: right
+        length: 80
+  # partial: Display settings header plus the expanded Synchronisation section. Values are the e2e
+  # datafile's (URL http://0.0.0.0:0, site name 'Sync is disabled (datafile initialise from file',
+  # interval 100,000,000); seed realistic sync settings. New: Maintenance mode, Pause sync, Pause sync
+  # API, Pause processors switches and a Show advanced options (batch size) disclosure; Save is blue,
+  # not orange.
+  - id: administration
+    file: content/docs/settings/synchronisation/images/administration.png
+    tags: [settings]
+    route: settings
+    region: content-part
+    store: GRY
+    clip:
+      - 'div:has(> h2 > [data-testid="accordion-trigger-display-settings"])'
+      - 'div:has(> h2 > [data-testid="accordion-trigger-synchronisation"])'
+    steps:
+      - click: '[data-testid="accordion-trigger-synchronisation"]'
+      - waitFor: '[data-testid="sync-settings-url"]'
+      - networkIdle: true
+      - blur: true
+
+  # partial: The badge is gone: the footer sync cell now says the state in words ('N records queued', or
+  # 'Synced ... ago'). Count is live and varies between runs (12 to 18000+ seen while other agents
+  # worked). Docs text about the badge, its colours and the threshold needs rewriting.
+  - id: sync-badge-normal-full
+    file: content/docs/sync/synchronisation/images/sync_badge_normal_full.png
+    tags: [sync]
+    route: help
+    region: control
+    store: GRY
+    clip: '[data-testid="footer-sync"]'
+    pad: 4
+    steps:
+      - waitFor: '[data-testid="footer-sync"][data-tone="neutral"]'
+
+  # failed: No collapsed form: the sync status lives in the footer, which does not change when the
+  # drawer collapses. Drop the image from the docs; capture: manual.
+  - id: sync-badge-normal-collapsed
+    file: content/docs/sync/synchronisation/images/sync_badge_normal_collapsed.png
+    tags: [sync]
+    capture: manual
+    route: help
+    region: control
+    store: GRY
+
+  # failed: The 'no connection' state (footer cell dimmed with a Wi-Fi-off glyph) needs the last sync to
+  # have failed with a connection error; not reachable without pressing Sync or changing settings.
+  # capture: manual.
+  - id: sync-badge-connection-error
+    file: content/docs/sync/synchronisation/images/sync_badge_connection_error.png
+    tags: [sync]
+    capture: manual
+    route: help
+    region: control
+    store: GRY
+
+  # failed: The error state (red bar, crossed-circle glyph, 'Sync error') needs a failed last sync or a
+  # last successful sync older than the error threshold (days). Not reachable honestly here. capture:
+  # manual.
+  - id: sync-badge-error
+    file: content/docs/sync/synchronisation/images/sync_badge_error.png
+    tags: [sync]
+    capture: manual
+    route: help
+    region: control
+    store: GRY
+
+  # partial: There is no Sync entry in the nav any more (FTR-03.18). Captured the footer sync cell with
+  # an arrow at its details (double chevron) button, which opens the sync modal. Docs text must change:
+  # 'click the details button at the right of the sync status in the footer'. Check whether Ctrl+Alt+S
+  # still opens it.
+  - id: sync-nav
+    file: content/docs/sync/synchronisation/images/sync_nav.png
+    tags: [sync]
+    route: help
+    region: footer-app
+    store: GRY
+    clip: '[data-testid="footer-sync"]'
+    pad: {top: 70, right: 8, bottom: 8, left: 120}
+    steps:
+      - waitFor: '[data-testid="footer-sync-details"]'
+    annotate:
+      - type: arrow
+        to: '[data-testid="footer-sync-details"]'
+        from: above-left
+        length: 70
+
+  # ok: Sync modal opened from the footer details button: status line, phases (central server: Push,
+  # Pull central, Pull remote, Integrate; no V6 phases), last successful sync, Cancel / Settings / Sync
+  # now. The records count is live.
+  - id: sync-status
+    file: content/docs/sync/synchronisation/images/sync_status.png
+    tags: [sync]
+    route: help
+    region: modal
+    store: GRY
+    freeze:
+      - {selector: '[data-testid="footer-sync-details"]', text: 'just now'}
+      - {selector: '[data-testid="footer-sync-now"]', pattern: '\d[\d,.\u00a0\u202f ]*\d|\d', text: '12'}
+      - {selector: '[data-testid="sync-status-line"]', pattern: '\d[\d,.\u00a0\u202f ]*\d|\d', text: '12'}
+      - {selector: '[data-testid="sync-last-successful"]', pattern: '\d{1,2}:\d{2}', text: '09:30'}
+    steps:
+      - waitFor: '[data-testid="footer-sync-details"]'
+      - click: '[data-testid="footer-sync-details"]'
+      - waitFor: '[data-testid="sync-modal"][open] [data-testid="sync-last-successful"]'
+      - blur: true
+
+  # ok: Top of the sync modal with an arrow at the close X, which is now small and in the phases card's
+  # corner. A Cancel button also closes it.
+  - id: sync-status-close
+    file: content/docs/sync/synchronisation/images/sync_status_close.png
+    tags: [sync]
+    route: help
+    region: modal-part
+    store: GRY
+    freeze:
+      - {selector: '[data-testid="footer-sync-details"]', text: 'just now'}
+      - {selector: '[data-testid="footer-sync-now"]', pattern: '\d[\d,.\u00a0\u202f ]*\d|\d', text: '12'}
+      - {selector: '[data-testid="sync-status-line"]', pattern: '\d[\d,.\u00a0\u202f ]*\d|\d', text: '12'}
+      - {selector: '[data-testid="sync-last-successful"]', pattern: '\d{1,2}:\d{2}', text: '09:30'}
+    clip: ['[data-testid="sync-modal-close"]', '[data-testid="sync-phases"]']
+    pad: {top: 24, right: 24, bottom: 8, left: 24}
+    steps:
+      - waitFor: '[data-testid="footer-sync-details"]'
+      - click: '[data-testid="footer-sync-details"]'
+      - waitFor: '[data-testid="sync-modal"][open] [data-testid="sync-last-successful"]'
+      - blur: true
+    annotate:
+      - type: arrow
+        to: '[data-testid="sync-modal-close"]'
+        from: left
+        length: 90
+
+  # failed: Needs a sync run in flight; only reachable by pressing Sync now, which is not allowed.
+  # capture: manual.
+  - id: sync-in-progress
+    file: content/docs/sync/synchronisation/images/sync_in_progress.png
+    tags: [sync]
+    capture: manual
+    route: help
+    region: modal
+    store: GRY
+
+  # failed: Needs the last sync to have failed (an error alert in the sync modal); not reachable without
+  # pressing Sync. capture: manual.
+  - id: sync-error
+    file: content/docs/sync/synchronisation/images/sync_error.png
+    tags: [sync]
+    capture: manual
+    route: help
+    region: modal
+    store: GRY
+
+  # failed: Same as sync-error, with the error's detail disclosure expanded. capture: manual.
+  - id: sync-error-detail
+    file: content/docs/sync/synchronisation/images/sync_error_detail.png
+    tags: [sync]
+    capture: manual
+    route: help
+    region: modal-part
+    store: GRY
+
+  # ok: Full Settings page, all sections collapsed. Header shows QR, Server and Version (Interface and
+  # Server versions); there is no Site line any more. New sections Configuration and Health Supply Hub.
+  # No Sync entry in the nav; sync is in the footer.
+  - id: settings-page
+    file: content/docs/sync/synchronisation/images/settings_page.png
+    tags: [settings]
+    route: settings
+    region: full
+    store: GRY
+    steps:
+      - waitFor: '[data-testid="server-qr"]'
+      - waitFor: '[data-testid="accordion-trigger-devices"]'
+      - networkIdle: true
+
+  # ok: QR clicked and enlarged below the header server info, as in the old image.
+  - id: qr-expanded
+    file: content/docs/sync/synchronisation/images/qr_expanded.png
+    tags: [settings]
+    route: settings
+    region: content-part
+    store: GRY
+    clip: ['[data-testid="server-qr-expanded"]', '[data-testid="page-header-buttons"]']
+    pad: {top: 8, right: 16, bottom: 16, left: 16}
+    steps:
+      - waitFor: '[data-testid="server-qr"]'
+      - click: '[data-testid="server-qr"]'
+      - waitFor: '[data-testid="server-qr-expanded"]'
+      - blur: true

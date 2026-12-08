@@ -1,0 +1,733 @@
+# Images the earlier batches skipped on the catalogue, cold chain, dispensary, distribution and
+# inventory pages (shared list controls, GAPS, notifications, store icons and so on), for the
+# new (Solid) web client.
+
+# These target the docs stack from tools/local-stack.sh (the monorepo's develop frontend, the e2e
+# reference data plus tools/overlay.json, then tools/seed-docs.mjs, tools/approvals.sql and
+# tools/programs.sql), a central server. Store GRY unless a shot says otherwise.
+
+# Written by authoring agents (tools/author/BRIEF.md + batches/leftovers.md) and reviewed against
+# the old images, 2026-12-08. The comment above each shot is its review status and note.
+# Shots marked capture: manual need something the stack or the web client can't give (mSupply
+# desktop, Windows, Grafana, hardware, printed labels, an uninitialised or remote server); the
+# note says what.
+
+shots:
+
+  # ok: Asset catalogue pager '< 1 2 3 >', via a route with first=100 so the 255 assets make three pages
+  # (default 50 gives '1 2 ... 6'). The image is shared with dispensary/clinicians (agent b's area); one
+  # capture serves both pages.
+  - id: list-pagenumbers
+    file: content/docs/images/list_pagenumbers.png
+    tags: [catalogue]
+    # 100 rows per page so the 255 catalogue assets make exactly three pages.
+    route: 'catalogue/assets?query=%7B%22first%22%3A100%7D'
+    store: GRY
+    region: control
+    clip: ['[data-testid="pagination-previous"]', '[data-testid="pagination-next"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - waitFor: '[data-testid="table-pagination"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Asset catalogue: rows per page now lives in the table settings (gear) popover, default 50; crop
+  # shows the gear and the open Settings popover. Docs text 'bottom right of the page' needs changing.
+  # Shared with dispensary/clinicians.
+  - id: rows-per-page-select
+    file: content/docs/images/rows-per-page-select.png
+    tags: [catalogue]
+    route: catalogue/assets
+    store: GRY
+    region: control
+    clip: ['[data-testid="table-settings"]', '[popover]:popover-open']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-settings"]'
+      - waitFor: '[data-testid="rows-per-page-select"]'
+      - blur: true
+
+  # ok: Equipment list Export CSV split button (main + dropdown arrow); the old button read 'Export'.
+  # Docs text already says 'Export CSV'.
+  - id: export
+    file: content/docs/coldchain/equipment/equipment/images/export.png
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    store: GRY
+    region: control
+    clip: ['[data-testid="export-csv-main"]', '[data-testid="export-csv-dropdown"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # manual: Photo/scan of a printed QR asset label; not a screen.
+  - id: sample-qr-label
+    file: content/docs/coldchain/equipment/equipment/images/sample_qr_label.jpg
+    tags: [cold-chain]
+    route: cold-chain/equipment
+    region: full
+    store: GRY
+    capture: manual
+
+  # manual: mSupply Dashboard (Grafana) 'CCE capacity overview' panel with the Installed capacity column
+  # spotlit; not an Open mSupply client screen. Capture from the dashboard by hand.
+  - id: cce-installed-volume-capacity
+    file: content/docs/coldchain/gaps/images/cce_installed_volume_capacity.png
+    route: dashboard
+    region: full
+    store: GRY
+    capture: manual
+  # manual: mSupply Dashboard (Grafana) 'CCE capacity overview' panel with the Functioning capacity
+  # columns spotlit; not an Open mSupply client screen. Capture from the dashboard by hand.
+  - id: cce-functioning-capacity
+    file: content/docs/coldchain/gaps/images/cce_functioning_capacity.png
+    route: dashboard
+    region: full
+    store: GRY
+    capture: manual
+
+  # ok: Hillside Health Centre (EVAX) store editor from Manage > Stores, Population Served 30,000
+  # (seeded) boxed instead of the old spotlight. Fields are alphabetical and in one column, so the crop
+  # is the whole editor rather than the old header-to-Electricity crop.
+  - id: store-population-served
+    file: content/docs/coldchain/gaps/images/store_population_served.png
+    tags: [manage]
+    route: manage/stores
+    store: GRY
+    filter: {codeOrName: {like: Hillside}}
+    region: modal
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-code"]:text-is("EVAX")'
+      - networkIdle: true
+      - click: '[data-testid="table-row"] [data-testid="cell-code"]:text-is("EVAX")'
+      - waitFor: '[data-testid="store-editor-name"]:not(:empty)'
+      - waitFor: '[data-testid="store-property-population_served"]'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="store-property-population_served"]'
+
+  # ok: Same full-screen grid, boxes on the four indicator percentages (Children under 1 3.4, Children
+  # under 5 14.5, Newborns 3.6, Pregnant women 4 %) instead of the old spotlight on Name/Percentage.
+  # 'Add New Indicator' is now 'New indicator'.
+  - id: demographics-population-indicators
+    file: content/docs/coldchain/gaps/images/demographics_population_indicators.png
+    tags: [manage]
+    route: manage/indicators-demographics
+    store: GRY
+    region: content-part
+    clip: ['div[data-datatable] thead', '[data-testid="table-row"]:last-child']
+    pad: 10
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-name"]'
+      - networkIdle: true
+      - click: '[data-testid="table-fullscreen"]'
+      - wait: 300
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="table-row"]:nth-child(2) [data-testid="cell-percentage"] :has(> input)'
+        pad: 3
+      - type: box
+        around: '[data-testid="table-row"]:nth-child(3) [data-testid="cell-percentage"] :has(> input)'
+        pad: 3
+      - type: box
+        around: '[data-testid="table-row"]:nth-child(4) [data-testid="cell-percentage"] :has(> input)'
+        pad: 3
+      - type: box
+        around: '[data-testid="table-row"]:nth-child(5) [data-testid="cell-percentage"] :has(> input)'
+        pad: 3
+
+  # ok: Full-screen grid so all five year columns fit at 1440px (no page header); the five seeded growth
+  # rates (1.4, 1.4, 1.3, 1.3, 1.2 %) are boxed in the Year 1-5 column headers (no 'Growth on previous
+  # year' row any more), projections follow from the 500,000 general population.
+  - id: demographics-population-growth
+    file: content/docs/coldchain/gaps/images/demographics_population_growth.png
+    tags: [manage]
+    route: manage/indicators-demographics
+    store: GRY
+    region: content-part
+    clip: ['div[data-datatable] thead', '[data-testid="table-row"]:last-child']
+    pad: 10
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-name"]'
+      - waitFor: '[data-testid="growth-rate-year-1"]'
+      - networkIdle: true
+      # Full-screen table so all five year columns fit at 1440px.
+      - click: '[data-testid="table-fullscreen"]'
+      - wait: 300
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - blur: true
+    annotate:
+      - type: box
+        around: ':has(> [data-testid="growth-rate-year-1"])'
+        pad: 3
+      - type: box
+        around: ':has(> [data-testid="growth-rate-year-2"])'
+        pad: 3
+      - type: box
+        around: ':has(> [data-testid="growth-rate-year-3"])'
+        pad: 3
+      - type: box
+        around: ':has(> [data-testid="growth-rate-year-4"])'
+        pad: 3
+      - type: box
+        around: ':has(> [data-testid="growth-rate-year-5"])'
+        pad: 3
+
+  # ok: Routine Immunisation course list (BCG, DPT, Measles Rubella) with row checkboxes, cropped to
+  # header plus rows; old spotlight on the checkbox/name column dropped. Old list had 8 courses; 'Add
+  # vaccine course' is now 'New vaccine course'.
+  - id: program-vaccine-courses
+    file: content/docs/coldchain/gaps/images/program_vaccine_courses.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: content-part
+    filter: {name: {like: Routine Imm}}
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:last-child']
+    pad: {top: 0, right: 0, bottom: 12, left: 0}
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("Routine Immunisation")'
+      - waitFor: '[data-testid="new-vaccine-course-button"]'
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("DPT")'
+      # Move the pointer off the rows so the clicked row keeps no hover tint.
+      - hover: '[data-testid="table-row-count"]'
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - blur: true
+
+  # ok: Full window, DPT 'Edit vaccine course details' over Routine Immunisation at EVAX, unsaved:
+  # target demographic, coverage 90 / wastage 10, GAPS ticked, 3 doses. Now has Course details / Rates
+  # per store tabs and Save instead of OK; programme name is Routine Immunisation, not 'National
+  # immunization schedule (GAPS)'.
+  - id: program-vaccine-courses-detail
+    file: content/docs/coldchain/gaps/images/program_vaccine_courses_detail.png
+    tags: [programs]
+    route: programs/immunisations
+    store: EVAX
+    region: full
+    filter: {name: {like: Routine Imm}}
+    steps:
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("Routine Immunisation")'
+      - waitFor: '[data-testid="new-vaccine-course-button"]'
+      - click: '[data-testid="table-row"] [data-testid="cell-name"]:text-is("DPT")'
+      - waitFor: '[data-testid="vaccine-course-edit-modal"] [data-testid="table-row"]'
+      - blur: true
+
+  # manual: mSupply Dashboard (Grafana) 'Capacity Forecasting' table by supply level; not an Open
+  # mSupply client screen.
+  - id: forecast-expected-demand-sl
+    file: content/docs/coldchain/gaps/images/forecast_expected_demand_sl.png
+    route: dashboard
+    region: full
+    store: GRY
+    capture: manual
+
+  # manual: mSupply Dashboard (Grafana) 'Capacity Forecasting' surplus columns by supply level; not an
+  # Open mSupply client screen.
+  - id: forecast-surplus-sl
+    file: content/docs/coldchain/gaps/images/forecast_surplus_sl.png
+    route: dashboard
+    region: full
+    store: GRY
+    capture: manual
+
+  # manual: mSupply Dashboard (Grafana) 'Capacity Forecasting 5C' table by facility; not an Open mSupply
+  # client screen.
+  - id: forecast-facilities
+    file: content/docs/coldchain/gaps/images/forecast_facilities.png
+    route: dashboard
+    region: full
+    store: GRY
+    capture: manual
+
+  # manual: mSupply Dashboard (Grafana) 'Capacity Forecasting' surplus columns by facility; not an Open
+  # mSupply client screen.
+  - id: forecast-surplus-facilities
+    file: content/docs/coldchain/gaps/images/forecast_surplus_facilities.png
+    route: dashboard
+    region: full
+    store: GRY
+    capture: manual
+
+  # ok: Breach band at the top of Home with noHide (config hides it), cropped to the band, drawer top
+  # and first cards. Band adds 'Total unacknowledged: 28' and 'View details' (was 'View Details');
+  # relative time changes run to run.
+  - id: notification-bar
+    file: content/docs/coldchain/notifications/images/notification_bar.png
+    tags: [dashboard]
+    route: dashboard
+    store: GRY
+    region: full
+    # noHide drops config.json's hide, so the breach band shows.
+    noHide: true
+    hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    # Top of the window, like the old image: band, drawer top and the first dashboard cards.
+    clip: ['[data-testid="nav-brand"]', '[data-testid="coldchain-notification-breach"]', '[data-testid="nav-reports"]']
+    pad: {top: 0, right: 0, bottom: 8, left: 0}
+    steps:
+      - waitFor: '[data-testid="coldchain-notification-breach"]'
+      - networkIdle: true
+
+  # failed: Needs a user without the view-temperature-logs permission at a vaccine-module store (and a
+  # per-shot login, which the runner lacks). The Solid client shows this as the standing
+  # coldchain-notification-error row in the band, not an orange toast. Recipe parked as capture: manual.
+  - id: notification-warning
+    file: content/docs/coldchain/notifications/images/notification_warning.png
+    tags: [dashboard]
+    route: dashboard
+    store: GRY
+    region: control
+    capture: manual
+    hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+    clip: '[data-testid="coldchain-notification-error"]'
+    steps:
+      - waitFor: '[data-testid="coldchain-notification-error"]'
+
+  # manual: Legacy mSupply desktop user permissions (API Access group, 'Cold chain API access' ticked);
+  # not in the web client. Capture from mSupply desktop.
+  - id: coldchain-permission
+    file: content/docs/coldchain/sensors/images/coldchain_permission.png
+    route: dashboard
+    region: full
+    store: GRY
+    capture: manual
+
+  # manual: The macOS file-chooser sheet over Monitoring with four numbered callouts (click import,
+  # select the Fridge-tag drive, click the .txt, click Open). OS dialog, not capturable with Playwright;
+  # the button now reads 'Import fridge sensor'.
+  - id: import-fridge-tag-1-select
+    file: content/docs/coldchain/sensors/images/import_fridge_tag_1_select.png
+    tags: [cold-chain]
+    route: cold-chain/monitoring
+    region: full
+    store: GRY
+    capture: manual
+
+  # ok: Clinicians list row count, now '55 rows' next to the table toolbar at the top right, not
+  # 'Showing 1-20 of N' at the bottom left. Docs text location needs updating.
+  - id: list-showing
+    file: content/docs/images/list_showing.png
+    tags: [dispensary]
+    route: dispensary/clinicians
+    store: GRY
+    region: control
+    clip: '[data-testid="table-row-count"]'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Dispensing row count ('11 rows'), now at the top right of the table, not the bottom left. Docs
+  # text location needs updating.
+  - id: os-list-showing
+    file: content/docs/dispensary/dispensing/images/os_list_showing.png
+    tags: [dispensary]
+    route: dispensary/prescription
+    store: GRY
+    region: control
+    clip: '[data-testid="table-row-count"]'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Dispensing pager '< 1 2 3 4 5 6 >' with route query first=2 so the 11 prescriptions span 6 pages
+  # (the pager hides with one page). The page size of 2 does not show in the crop.
+  - id: os-list-pagenumbers
+    file: content/docs/dispensary/dispensing/images/os_list_pagenumbers.png
+    tags: [dispensary]
+    # Two rows per page so the seeded prescriptions span several pages.
+    route: 'dispensary/prescription?query=%7B%22first%22%3A2%7D'
+    store: GRY
+    region: control
+    clip: ['[data-testid="pagination-previous"]', '[data-testid="pagination-next"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - waitFor: '[data-testid="table-pagination"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Rows per page moved from the bottom-right pager into the table Settings (gear) popover at the
+  # top right of the table, default 50. Docs text ('bottom right of the page') needs updating.
+  - id: dispensing-rows-per-page-select
+    file: content/docs/dispensary/dispensing/images/rows-per-page-select.png
+    tags: [dispensary]
+    route: dispensary/prescription
+    store: GRY
+    region: control
+    clip: ['[data-testid="table-settings"]', '[popover]:popover-open']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-settings"]'
+      - waitFor: '[data-testid="rows-per-page-select"]'
+      - blur: true
+
+  # ok: Export CSV split button on the Dispensing list. Docs say 'the export button'; it is now labelled
+  # Export CSV with a dropdown.
+  - id: dispensing-export
+    file: content/docs/dispensary/dispensing/images/export.png
+    tags: [dispensary]
+    route: dispensary/prescription
+    store: GRY
+    region: control
+    clip: ['[data-testid="export-csv-main"]', '[data-testid="export-csv-dropdown"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+
+  # manual: Photo of a printed ZPL prescription label; needs a label printer. Keep the existing photo.
+  - id: prescription-label
+    file: content/docs/dispensary/dispensing/images/prescription_label.jpg
+    tags: [dispensary]
+    route: dispensary/prescription
+    region: full
+    store: GRY
+    capture: manual
+
+  # ok: Dispensing list from the header down to docs-rx-cancelled (fourth row), ring on its Cancelled
+  # status badge. The row is greyed like the old image. Page is now Dispensing; button New dispensing
+  # record.
+  - id: prescription-cancelled
+    file: content/docs/dispensary/dispensing/images/prescription_cancelled.png
+    tags: [dispensary]
+    route: dispensary/prescription
+    store: GRY
+    region: content-part
+    clip: ['div[class^="_page_"] > div[class^="_main_"] > header', '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-is("docs-rx-cancelled"))']
+    pad: {bottom: 20}
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - waitFor: '[data-testid="table-row"]'
+      - waitFor: '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-is("docs-rx-cancelled"))'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: ring
+        around: '[data-testid="table-row"]:has([data-testid="cell-theirReference"]:text-is("docs-rx-cancelled")) [data-testid="cell-status"]'
+
+  # ok: Patients list row count, top right of the table. Docs text location needs updating.
+  - id: patients-list-showing
+    file: content/docs/dispensary/patients/images/list_showing.png
+    tags: [dispensary]
+    route: dispensary/patients
+    store: GRY
+    region: control
+    clip: '[data-testid="table-row-count"]'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Patients pager '< 1 2 ... 31 >' with route query first=2. Reviewer may prefer a larger page size
+  # for fewer pages; the crop is otherwise the same control.
+  - id: patients-list-pagenumbers
+    file: content/docs/dispensary/patients/images/list_pagenumbers.png
+    tags: [dispensary]
+    route: 'dispensary/patients?query=%7B%22first%22%3A2%7D'
+    store: GRY
+    region: control
+    clip: ['[data-testid="pagination-previous"]', '[data-testid="pagination-next"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - waitFor: '[data-testid="table-pagination"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Table Settings popover with Rows per page (50) on the patients list; rows per page is no longer
+  # at the bottom right.
+  - id: patients-rows-per-page-select
+    file: content/docs/dispensary/patients/images/rows-per-page-select.png
+    tags: [dispensary]
+    route: dispensary/patients
+    store: GRY
+    region: control
+    clip: ['[data-testid="table-settings"]', '[popover]:popover-open']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="table-settings"]'
+      - waitFor: '[data-testid="rows-per-page-select"]'
+      - blur: true
+
+  # partial: New patient form (create-patient-modal) from the patients list, prefilled Anna Zylber. The
+  # 3-step wizard is gone: Identifiers/Patient details/Contact/Status cards, duplicate check in the
+  # footer. Code is pre-generated (GRY000N) and changes between runs; Code 2 and Date of death fields
+  # are no longer on the form. Docs text describes the old wizard.
+  - id: patients-creation-detail
+    file: content/docs/dispensary/patients/images/patient_creation_detail.png
+    tags: [dispensary]
+    route: dispensary/patients
+    store: GRY
+    region: modal
+    clip: '[data-testid="create-patient-modal"]'
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-patient-button"]'
+      - waitFor: '[data-testid="patient-search-dialog"]'
+      - fill: {selector: '[data-testid="patient-search-first-name"]', text: Anna}
+      - fill: {selector: '[data-testid="patient-search-last-name"]', text: Zylber}
+      - waitFor: '[data-testid="nothing-here-create-button"]'
+      - click: '[data-testid="nothing-here-create-button"]'
+      - waitFor: '[data-testid="create-patient-modal"]'
+      - networkIdle: true
+      - blur: true
+
+  # failed: The 'Patient Data Retrieval ... Fetching patient data (Done) / View patient' dialog does not
+  # exist in the new client: choosing a patient from 'At other facilities' shows 'Getting patient...'
+  # (patient-search-linking) and then opens the patient. Also the other-facilities search never appears
+  # on a central server, so even that state needs a remote site. Docs text needs rewriting; no seed
+  # change helps.
+  - id: fetch-patient-done
+    file: content/docs/dispensary/patients/images/fetch_patient_done.png
+    tags: [dispensary]
+    route: dispensary/patients
+    region: modal
+    store: GRY
+    capture: manual
+
+  # ok: Export CSV split button (main plus dropdown) on the Customer Returns list. Old button read
+  # Export; docs already say Export CSV.
+  - id: customer-returns-export
+    file: content/docs/distribution/customer returns/images/export.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: control
+    clip: ['[data-testid="export-csv-main"]', '[data-testid="export-csv-dropdown"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+
+  # ok: House icon from the Slytherin Health Centre option in the New return customer picker. Now a
+  # house in the primary (orange) colour, external customers get a truck; docs could mention the truck.
+  - id: is-msupplystoreicon
+    file: content/docs/distribution/customer returns/images/is_msupplystoreicon.png
+    tags: [distribution]
+    route: distribution/customer-return
+    store: GRY
+    region: control
+    clip: '[role="listbox"] [role="option"]:has([data-testid="item-option-name"]:text-is("Slytherin Health Centre")) svg'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-return-button"]'
+      - waitFor: '[data-testid="customer-search-modal"] [data-testid="customer-search-input"]'
+      - fill: {selector: '[data-testid="customer-search-modal"] [data-testid="customer-search-input"]', text: 'Sly'}
+      - networkIdle: true
+      - waitFor: '[role="listbox"] [role="option"]'
+
+  # ok: Hold toggle (on-hold-button) from the footer of the docs-lines outbound shipment, left unticked.
+  # Shared image, same control on customer returns.
+  - id: holdcheckbox
+    file: content/docs/images/holdcheckbox.png
+    tags: [distribution]
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-lines}}
+    openFirstRow: true
+    store: GRY
+    region: control
+    clip: '[data-testid="on-hold-button"]'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="status-crumbs"]'
+      - waitFor: '[data-testid="on-hold-button"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Columns, Settings (gear) and Fullscreen icons from the top right of the docs-lines outbound line
+  # table, as the old three icons. Docs call it 'Show / hide columns' / 'Edit columns'; the first icon
+  # opens the columns panel.
+  - id: table-filter-button
+    file: content/docs/images/table_filter_button.png
+    tags: [distribution]
+    route: distribution/outbound-shipment
+    filter: {theirReference: {equalTo: docs-lines}}
+    openFirstRow: true
+    store: GRY
+    region: control
+    clip: ['[data-testid="table-columns"]', '[data-testid="table-fullscreen"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+  # manual: Android system Settings > Apps > Open mSupply > App permissions with Camera allowed. Needs a
+  # screenshot from an Android tablet; not the web client.
+  - id: app-camera-permission-controller
+    file: content/docs/distribution/outbound-shipments/barcode scanning/images/App_camera_Permission_controller.jpg
+    tags: [distribution]
+    route: distribution/outbound-shipment
+    region: full
+    store: GRY
+    capture: manual
+
+  # manual: Sample GS1-128 barcode artwork, not a screen. Keep the existing image.
+  - id: gs1-128
+    file: content/docs/distribution/outbound-shipments/barcode scanning/images/GS1-128.png
+    tags: [distribution]
+    route: distribution/outbound-shipment
+    region: full
+    store: GRY
+    capture: manual
+
+  # manual: Sample GS1 QR code artwork, not a screen. Keep the existing image.
+  - id: gs1-qr
+    file: content/docs/distribution/outbound-shipments/barcode scanning/images/GS1-QR.png
+    tags: [distribution]
+    route: distribution/outbound-shipment
+    region: full
+    store: GRY
+    capture: manual
+
+  # partial: SLB2611 pack 100 stock line detail with a GTIN typed into Barcode (not saved, form left
+  # with Cancel/Save) and boxed. The Scan button beside Barcode only renders on camera (Android)
+  # devices, so it is missing; the old image highlighted it. Docs '[-] button' step needs an Android
+  # capture or rewording.
+  - id: view-stock-adding-barcode
+    file: content/docs/distribution/outbound-shipments/barcode scanning/images/view_stock_adding_barcode.jpg
+    tags: [inventory]
+    route: inventory/stock
+    region: content
+    store: GRY
+    filter: {search: {like: SLB2611}}
+    openRow: '[data-testid="table-row"]:has([data-testid="cell-packSize"]:text-is("100"))'
+    steps:
+      - hide: ['[data-testid="drawer-toggle"]', '[data-testid="drawer-edge-toggle"]']
+      - waitFor: '[data-testid="field-barcode"]'
+      - networkIdle: true
+      # Stands in for the scanned code; never saved (Close, not Save).
+      - fill: {selector: '[data-testid="field-barcode"]', text: '18423629010011'}
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="field-barcode"]'
+
+  # ok: House icon from the Gryffindor Dispensary option in the New shipment customer picker. Same icon
+  # as is-msupplystoreicon, now orange.
+  - id: outbound-shipments-is-msupplystoreicon
+    file: content/docs/distribution/outbound-shipments/outbound-shipments/images/is_msupplystoreicon.png
+    tags: [distribution]
+    route: distribution/outbound-shipment
+    store: GRY
+    region: control
+    clip: '[role="listbox"] [role="option"]:has([data-testid="item-option-name"]:text-is("Gryffindor Dispensary")) svg'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - click: '[data-testid="new-shipment-button"]'
+      - waitFor: '[data-testid="customer-search-modal"] [data-testid="customer-search-input"]'
+      - fill: {selector: '[data-testid="customer-search-modal"] [data-testid="customer-search-input"]', text: 'Gryffindor'}
+      - networkIdle: true
+      - waitFor: '[role="listbox"] [role="option"]'
+
+  # manual: mSupply desktop Store preferences tab filtered to 'iss' with 'Store: Able to issue in
+  # foreign currency' ticked. Capture from mSupply desktop.
+  - id: store-pref-issue-in-foreign-currencies
+    file: content/docs/images/store-pref-issue-in-foreign-currencies.png
+    tags: [distribution]
+    route: distribution/outbound-shipment
+    region: full
+    store: GRY
+    capture: manual
+
+  # ok: Export CSV split button on the customer Requisitions list.
+  - id: requisitions-export
+    file: content/docs/distribution/requisitions/images/export.png
+    tags: [distribution]
+    route: distribution/customer-requisition
+    store: GRY
+    region: control
+    clip: ['[data-testid="export-csv-main"]', '[data-testid="export-csv-dropdown"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - blur: true
+
+  # ok: Inbound line editor (docs-in-lines, 031661) location picker open, list scrolled to the fridges
+  # so '% used' shows; All / Empty / Available tabs. Visible rows read 0 % used (BULK-01 83 % is just
+  # above); no 'Remove' row any more. Viewport cuts the list at five rows.
+  - id: location-picker
+    file: content/docs/inventory/locations/images/location_picker.png
+    tags: [inventory]
+    route: replenishment/inbound-shipment
+    store: GRY
+    filter: {theirReference: {equalTo: docs-in-lines}}
+    openFirstRow: true
+    region: modal-part
+    clip: ['dialog[open] [data-testid="cell-location"]', '[role="listbox"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-itemCode"]'
+      - networkIdle: true
+      - click: '[data-testid="table-row"]:has([data-testid="cell-itemCode"]:text-is("031661")) [data-testid="cell-itemName"]'
+      - waitFor: 'dialog[open] [data-testid="cell-location"]'
+      - networkIdle: true
+      - click: 'dialog[open] [data-testid="cell-location"] input'
+      - waitFor: '[role="listbox"] [role="option"]'
+      # Scroll the list to the seeded locations that have a volume, so '% used' shows.
+      - scrollTo: '[role="listbox"] [role="option"]:has-text("FRIDGE-1 -20")'
+      - hover: '[role="listbox"] [role="option"]:has-text("FRIDGE-1 +5")'
+
+  # ok: Table toolbar with the group toggle (table-group-toggle) boxed, between the row count and the
+  # column/settings icons; old used a spotlight.
+  - id: stock-group-by-item
+    file: content/docs/inventory/stock view/images/stock_group_by_item.png
+    tags: [inventory]
+    route: inventory/stock
+    store: GRY
+    region: control
+    clip: '[data-testid="table-group-toggle"]'
+    pad: {top: 40, right: 160, bottom: 40, left: 160}
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+    annotate:
+      - type: box
+        around: '[data-testid="table-group-toggle"]'
+
+  # ok: Stock list Export CSV split button (main + Excel dropdown arrow), matching the docs text.
+  - id: stock-view-export
+    file: content/docs/inventory/stock view/images/export.png
+    tags: [inventory]
+    route: inventory/stock
+    store: GRY
+    region: control
+    clip: ['[data-testid="export-csv-main"]', '[data-testid="export-csv-dropdown"]']
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"]'
+      - networkIdle: true
+      - blur: true
+
+  # ok: Monthly pharmacy count stocktake, Export/Print button (outlined, printer icon). Docs text
+  # already says 'Export/Print'.
+  - id: stocktakes-print-button
+    file: content/docs/images/print_button.png
+    tags: [inventory]
+    route: inventory/stocktakes
+    store: GRY
+    filter: {description: {equalTo: Monthly pharmacy count}}
+    openFirstRow: true
+    region: control
+    clip: '[data-testid="export-or-print-button"]'
+    pad: 8
+    steps:
+      - waitFor: '[data-testid="table-row"] [data-testid="cell-batch"]'
+      - networkIdle: true
+      - blur: true
